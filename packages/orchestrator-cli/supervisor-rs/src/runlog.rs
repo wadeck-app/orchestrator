@@ -1,4 +1,4 @@
-// The run log, with the size-based rotation of src/log-rotation.ts and RunLogger in src/logger.ts (see runlog.go).
+// The run log, with the size-based rotation of src/log-rotation.ts and RunLogger in src/logger.ts.
 //
 //   - segment 1 is the plain run file (spec.logPath), segment n >= 2 is logPath + "." + n;
 //   - a line goes whole into one segment: it starts the next segment when it would take a non-empty segment over the
@@ -96,13 +96,13 @@ pub fn drop_marker_text(dropped: i64, keep: i64, max_bytes: i64) -> String {
 fn append_options() -> OpenOptions {
     let mut o = OpenOptions::new();
     o.append(true);
-    // Go opens files with FILE_SHARE_READ|FILE_SHARE_WRITE (no FILE_SHARE_DELETE): a segment a reader holds cannot be deleted.
+    // Files are opened with FILE_SHARE_READ|FILE_SHARE_WRITE (no FILE_SHARE_DELETE): a segment a reader holds cannot be deleted.
     #[cfg(windows)]
     {
         use std::os::windows::fs::OpenOptionsExt;
         o.share_mode(3);
     }
-    // Go creates every segment with 0o644; std's default is 0o666 & !umask.
+    // Every segment is created with 0o644; std's default is 0o666 & !umask.
     #[cfg(unix)]
     {
         use std::os::unix::fs::OpenOptionsExt;
@@ -111,16 +111,16 @@ fn append_options() -> OpenOptions {
     o
 }
 
-/// Go's error text for a failed open: "open <path>: <os message>" (the os message without Rust's " (os error N)").
+/// The error text for a failed open: "open <path>: <os message>" (the os message without Rust's " (os error N)").
 pub fn os_msg(e: &io::Error) -> String {
     let s = e.to_string();
     let msg = match s.rfind(" (os error ") {
         Some(i) if s.ends_with(')') => s[..i].to_string(),
         _ => s,
     };
-    // Go's syscall error tables on Linux and macOS are the system's messages with a lower-case first letter ("no such
-    // file or directory"); Rust prints strerror as is ("No such file or directory"). Seen for ENOENT in the CI
-    // differential on both OSes; other errnos are assumed to follow the same rule (not checked one by one). Windows
+    // The status.json error text on Linux and macOS is the system's message with a lower-case first letter ("no such
+    // file or directory"); Rust prints strerror as is ("No such file or directory"). Seen for ENOENT
+    // on both OSes; other errnos are assumed to follow the same rule (not checked one by one). Windows
     // messages are the same text in both languages.
     #[cfg(unix)]
     {
@@ -273,7 +273,7 @@ impl RunLog {
         self.seg = n;
         self.marker_bytes = 0;
         if created {
-            // Go's int arithmetic wraps; so does this one rather than panic in a debug build.
+            // The count arithmetic wraps rather than panics in a debug build.
             let dropped = (n as i64).wrapping_sub(self.rot.keep_segments);
             if dropped >= 1 {
                 self.drop_segments_up_to(dropped as usize);
@@ -309,7 +309,7 @@ pub fn copy_lines(log: &Mutex<RunLog>, r: impl Read, prefix: &str) {
         if let Some((ts, entry)) = RunLog::entry_of(now, prefix, &line) {
             log.lock().unwrap_or_else(|e| e.into_inner()).write_entry(&ts, &entry);
         }
-        // Go stops at the first read error or EOF, after writing what was read.
+        // Reading stops at the first read error or EOF, after writing what was read.
         if !matches!(got, Ok(n) if n > 0) {
             return;
         }

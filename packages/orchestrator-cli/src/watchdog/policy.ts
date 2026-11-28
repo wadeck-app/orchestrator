@@ -1,5 +1,5 @@
 /**
- * Crash policy of the Node watchdog: port of the Go launcher's CrashRestart (singleton-daemon-kit/go-launcher/crashrestart.go).
+ * Crash policy of the Node watchdog: back-off delays and a restart budget within a window.
  * Pure: no clock, no file, no process.
  */
 

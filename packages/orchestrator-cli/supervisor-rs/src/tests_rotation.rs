@@ -1,4 +1,4 @@
-// Port of rotation_test.go: size-based rotation of the run log, the supervisor's half. The rules are the ones of
+// Size-based rotation of the run log, the supervisor's half. The rules are the ones of
 // RunLogger in src/logger.ts (the daemon writes to the same run): a line goes whole into one segment, a segment holds up
 // to the limit exactly, a line longer than the limit sits alone, the oldest segments beyond keepSegments are deleted and
 // the segment that follows opens with one marker line.
@@ -151,7 +151,7 @@ fn nothing_is_dropped_while_there_are_fewer_segments_than_kept() {
 fn the_segment_after_a_drop_opens_with_one_marker_line() {
     let d = TempDir::new();
     let first = one_line_per_segment(d.path(), 8, 3);
-    // Same shape as markerRe in the Go test, checked without a regex crate.
+    // The marker line shape, checked without a regex crate.
     let text = read_text(&segment_path(&first, 6));
     let line = text.split('\n').next().unwrap();
     assert_eq!(

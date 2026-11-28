@@ -1,10 +1,10 @@
 // Minimal JSON: a strict parser into a Value tree (hand-written, or serde_json behind the `serde_json` feature, to
-// measure what the crate costs) and Go-compatible string quoting for status.json.
+// measure what the crate costs) and the string quoting status.json expects (see `quote`).
 
 pub enum Value {
     Null,
     // The payload of Bool and Arr is the parsed value itself (kept so the tree is complete), but the supervisor
-    // only reads their kind() to build Go-style type errors; only the tests read the payload.
+    // only reads their kind() to build "cannot unmarshal <kind> into ..." type errors; only the tests read the payload.
     #[cfg_attr(not(test), allow(dead_code))]
     Bool(bool),
     /// The number as written.
@@ -16,7 +16,7 @@ pub enum Value {
 }
 
 impl Value {
-    /// The JSON kind as Go names it in "cannot unmarshal <kind> into ...".
+    /// The JSON kind as named in "cannot unmarshal <kind> into ..." (the text the daemon and the tests expect).
     pub fn kind(&self) -> &'static str {
         match self {
             Value::Null => "null",
@@ -29,7 +29,7 @@ impl Value {
     }
 }
 
-/// A string as Go's json.Marshal writes it: <, > and & as \u00XX, U+2028/2029 escaped, control characters escaped.
+/// A string as status.json carries it: <, > and & as \u00XX, U+2028/2029 escaped, control characters escaped.
 pub fn quote(s: &str) -> String {
     let mut out = String::with_capacity(s.len() + 2);
     out.push('"');
@@ -90,7 +90,7 @@ impl Parser<'_> {
         what.to_string()
     }
 
-    /// Go's "invalid character 'x' <context>", or its "unexpected end of JSON input" at the end.
+    /// The error text "invalid character 'x' <context>", or "unexpected end of JSON input" at the end.
     fn bad(&self, context: &str) -> String {
         match self.b.get(self.i) {
             None => "unexpected end of JSON input".to_string(),

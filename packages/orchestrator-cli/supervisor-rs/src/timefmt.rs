@@ -28,7 +28,7 @@ fn parts(t: Duration) -> (i64, u32, u32, u32, u32, u32, u32) {
     (y, mo, d, (rem / 3600) as u32, (rem % 3600 / 60) as u32, (rem % 60) as u32, t.subsec_nanos())
 }
 
-/// Go's time.RFC3339Nano in UTC: 2026-11-21T10:00:00.123456789Z (fraction trimmed of trailing zeros, absent when zero).
+/// RFC 3339 with nanoseconds in UTC: 2026-11-21T10:00:00.123456789Z (fraction trimmed of trailing zeros, absent when zero).
 pub fn rfc3339_nano(t: Duration) -> String {
     let (y, mo, d, h, mi, s, ns) = parts(t);
     let mut out = format!("{y:04}-{mo:02}-{d:02}T{h:02}:{mi:02}:{s:02}");
@@ -40,7 +40,7 @@ pub fn rfc3339_nano(t: Duration) -> String {
     out
 }
 
-/// The run log's stamp, Go layout "2006-01-02 15:04:05", UTC.
+/// The run log's stamp, layout "YYYY-MM-DD HH:MM:SS", UTC.
 pub fn log_stamp(t: Duration) -> String {
     let (y, mo, d, h, mi, s, _) = parts(t);
     format!("{y:04}-{mo:02}-{d:02} {h:02}:{mi:02}:{s:02}")

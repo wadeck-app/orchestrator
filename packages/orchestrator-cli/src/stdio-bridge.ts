@@ -1,7 +1,7 @@
 /**
  * Copies what the daemon writes on its stdout and stderr into its log.
  *
- * Under the launcher the daemon has no console: with none, its stdio is the NUL device (kit launcher.go, openNulStdio), and
+ * Under the launcher the daemon has no console: with none, its stdio is the NUL device, and
  * with one it is a terminal nobody keeps. So every console.error and process.stderr.write of the daemon was lost, among them
  * the lines that say a cron job "will NEVER fire". Patching the two streams, rather than the call sites, also catches Node's
  * own warnings and anything a dependency prints.

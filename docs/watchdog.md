@@ -1,6 +1,6 @@
 # Node watchdog
 
-The only parent of the daemon. It replaced the Go launcher (removed in phase C of the migration), whose contract it keeps. `orch start` and start at login both run it.
+The only parent of the daemon (the Go launcher it replaced was removed in phase C of the migration). `orch start` and start at login both run it.
 
 Remove one release after phase C: the detection of a start-at-login entry that still names the Go launcher (`inspectStartupEntry` in `src/startup.ts`, state `outdated`), and the `--launcher` / `ORCH_LAUNCHER` error in `src/watchdog/launch.ts`.
 
@@ -30,15 +30,15 @@ A watchdog started before `nvm use` or a node switch keeps its node and its pack
 | Stop signal (Windows) | Nothing to forward. Logged, no crash; the daemon keeps running; stop it with `orch stop` (HTTP quit). Once a signal was received nothing is restarted |
 | Node, bundle or spawn failure | ERROR with what to do, exit 1, no restart |
 
-The Go launcher's `config.update` sentinel is not ported: nothing writes it.
+Only the `config.restart` sentinel is handled: nothing writes a `config.update` one.
 
-`crashed.json` (`"source": "launcher"`, the field kept from the Go launcher): created exclusively. A file written by the daemon is never replaced; an older watchdog/launcher one (dated before the crashed run) is replaced; invalid JSON is left with a warning to delete it.
+`crashed.json` (`"source": "launcher"`): created exclusively. A file written by the daemon is never replaced; an older watchdog/launcher one (dated before the crashed run) is replaced; invalid JSON is left with a warning to delete it.
 
 ## Files
 
 | File | Content |
 |---|---|
-| `<configDir>/logs/YYYY-MM-DD-launcher.log` | `[HH:MM:SS] [ INFO] [launcher] message`, name and format kept from the Go launcher. Fallback: `<tmp>/orchestrator-launcher-fallback.log` with the reason. Also on stderr |
+| `<configDir>/logs/YYYY-MM-DD-launcher.log` | `[HH:MM:SS] [ INFO] [launcher] message`. Fallback: `<tmp>/orchestrator-launcher-fallback.log` with the reason. Also on stderr |
 | `<configDir>/config.launcher-pid` | Watchdog pid, decimal, written at each start. Removed at exit if it is still ours |
 
 Daemon environment: inherited, plus `ORCH_CONFIG_DIR=<configDir>`. Daemon stdout/stderr: the watchdog's own when it has them, the null device otherwise.

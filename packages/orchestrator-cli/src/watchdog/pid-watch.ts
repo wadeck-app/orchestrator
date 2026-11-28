@@ -1,8 +1,7 @@
 /**
- * Daemon side of the Node watchdog on Windows. The Go launcher put the daemon in a Job Object, so a dead launcher took the
- * daemon with it. The watchdog passes its pid in ORCH_WATCHDOG_PID, and the daemon polls it: once the watchdog is gone the
+ * Daemon side of the Node watchdog on Windows. A dead watchdog must not leave its daemon running unseen. The watchdog passes its pid in ORCH_WATCHDOG_PID, and the daemon polls it: once the watchdog is gone the
  * daemon stops through its normal stop path and exits 0. An exit 0 without `config.restart` is a stop nobody restarts, which is
- * the intended outcome. Without the variable (Go launcher, manual run) nothing happens.
+ * the intended outcome. Without the variable (manual run) nothing happens.
  *
  * Observed on Windows 10 (probe, 2026-11-22): libuv already puts a child that is not detached in a kill-on-close job, so a
  * killed watchdog takes its daemon down at once, forcibly. This watch is the graceful path for a daemon that outlives the

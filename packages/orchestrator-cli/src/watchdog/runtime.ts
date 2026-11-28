@@ -13,7 +13,7 @@ import type { DaemonHandle, WatchdogFs, WatchdogLog } from './watchdog.js';
 // Set in the daemon's environment on Windows: the daemon stops by itself when this pid is gone (see pid-watch.ts).
 export { WATCHDOG_PID_ENV };
 export const LAUNCHER_PID_FILE = 'config.launcher-pid';
-/** Set by the npm shim for the Go launcher; honoured here too so a test or a checkout can name the bundle. */
+/** Lets a test or a checkout name the daemon bundle to run. */
 export const BUNDLE_OVERRIDE_ENV = 'LAUNCHER_BUNDLE_OVERRIDE';
 
 const errText = (e: unknown): string => (e instanceof Error ? e.message : String(e));
@@ -23,7 +23,7 @@ const errText = (e: unknown): string => (e instanceof Error ? e.message : String
 // ---------------------------------------------------------------------------
 
 /**
- * The config dir named by the arguments, same rules as the Go launcher's main.go.tmpl: `--config <dir>`, `--config=<dir>`, or
+ * The config dir named by the arguments: `--config <dir>`, `--config=<dir>`, or
  * the first argument that is not a flag. Null when none is given.
  */
 export function configDirFromArgs(args: readonly string[]): string | null {
@@ -39,7 +39,7 @@ export function configDirFromArgs(args: readonly string[]): string | null {
   return args.find((arg) => !arg.startsWith('--')) ?? null;
 }
 
-/** ~/.config/orchestrator, or $XDG_CONFIG_HOME/orchestrator (the Go launcher's DefaultConfigDir). */
+/** ~/.config/orchestrator, or $XDG_CONFIG_HOME/orchestrator. */
 export function defaultConfigDir(env: NodeJS.ProcessEnv, home: string): string {
   const xdg = env['XDG_CONFIG_HOME'];
   return xdg !== undefined && xdg !== '' ? path.join(xdg, 'orchestrator') : path.join(home, '.config', 'orchestrator');
@@ -92,7 +92,7 @@ export function daemonEnv(base: NodeJS.ProcessEnv, opts: { configDir: string; pl
 }
 
 /**
- * Where the daemon's stdout and stderr go (the Go launcher's rule): the watchdog's own when they are usable, the null device when
+ * Where the daemon's stdout and stderr go: the watchdog's own when they are usable, the null device when
  * the watchdog has none (started with stdio 'ignore' by `orch start`, where the daemon's console output is copied into its log).
  */
 export function daemonStdio(fstat: (fd: number) => unknown = fs.fstatSync): 'inherit' | 'ignore' {
@@ -107,7 +107,7 @@ export function daemonStdio(fstat: (fd: number) => unknown = fs.fstatSync): 'inh
 }
 
 // ---------------------------------------------------------------------------
-// Log: same file, same line format as the Go launcher (logger.go)
+// Log: logs/YYYY-MM-DD-launcher.log, lines "[HH:MM:SS] [ INFO] [launcher] message"
 // ---------------------------------------------------------------------------
 
 const pad2 = (n: number): string => String(n).padStart(2, '0');
@@ -186,7 +186,7 @@ export const realFs: WatchdogFs = {
   remove: (file) => { fs.rmSync(file, { force: true }); },
 };
 
-/** config.launcher-pid: the watchdog pid, decimal, no newline (the Go launcher's format). Removed only if it is still ours. */
+/** config.launcher-pid: the watchdog pid, decimal, no newline. Removed only if it is still ours. */
 export function createPidFile(configDir: string, pid: number, io: Pick<WatchdogFs, 'readText' | 'remove' | 'writeFile'> = realFs): { write(): void; remove(): void } {
   const file = path.join(configDir, LAUNCHER_PID_FILE);
   return {

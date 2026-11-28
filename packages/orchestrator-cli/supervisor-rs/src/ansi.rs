@@ -1,11 +1,11 @@
-// Hand-written equivalent of the Go regexp (leftmost-first alternation) in ansi.go:
+// Hand-written matcher for this regexp (leftmost-first alternation):
 //
 //   \x1b[\]PX^_][^\x07\x1b]*(?:\x07|\x1b\\|$)   OSC / DCS / SOS / PM / APC strings (ended by BEL, ST or the end of text)
 //   \x1b\[[0-?]*[ -/]*[@-~]                      CSI
 //   \x1b[ -/]*[0-~]                              any other short ESC sequence
 //   \x1b                                         a lone ESC
 //
-// Works on bytes: the job's output is not guaranteed to be UTF-8 and Go's regexp leaves such bytes alone too.
+// Works on bytes: the job's output is not guaranteed to be UTF-8, and bytes that are not valid UTF-8 are left alone.
 
 const ESC: u8 = 0x1b;
 const BEL: u8 = 0x07;

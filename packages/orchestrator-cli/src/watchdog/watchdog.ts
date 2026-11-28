@@ -1,9 +1,8 @@
 /**
- * The supervision loop of the Node watchdog: port of superviseDaemon, checkSentinels and writeCrashMarker of the Go launcher
- * (singleton-daemon-kit/go-launcher: crashrestart.go, launcher.go). Every effect is injected, as in the Go seam: the tests
- * start no process and wait for no delay.
+ * The supervision loop of the Node watchdog: supervise the daemon, check the sentinels, write the crash marker. Every effect
+ * is injected: the tests start no process and wait for no delay.
  *
- * `config.update` (the Go launcher's second sentinel) is deliberately not ported: nothing in orchestrator writes it.
+ * Only the `config.restart` sentinel is handled: nothing in orchestrator writes a `config.update` one.
  */
 import path from 'node:path';
 
@@ -11,7 +10,7 @@ import { describeDuration, describeExit, describeWindow, recordCrash, type Crash
 
 export const RESTART_SENTINEL = 'config.restart';
 export const CRASH_MARKER_FILE = 'crashed.json';
-/** The "source" of a marker written here. Same value as the Go launcher's: a marker with another source is the daemon's own. */
+/** The "source" of a marker written here. A marker with another source is the daemon's own. */
 export const MARKER_SOURCE = 'launcher';
 
 export interface WatchdogFs {
@@ -180,9 +179,9 @@ function checkRestartSentinel(configDir: string, fs: WatchdogFs, log: WatchdogLo
 /**
  * Leaves <configDir>/crashed.json for the status command. Never fails the watchdog: a marker that cannot be written is a warning.
  *
- * Which report wins (same rules as the Go launcher):
+ * Which report wins:
  *  - no file: this one is written, exclusively, so a daemon writing at the same instant is not overwritten;
- *  - a file this watchdog (or the Go launcher) wrote, dated before runStart: it reports an earlier crash nobody cleared, so it
+ *  - a file a watchdog or launcher wrote, dated before runStart: it reports an earlier crash nobody cleared, so it
  *    is replaced by this one;
  *  - anything else is kept: the daemon's own report (it says why), a launcher report not older than the run, a file that is
  *    not valid JSON (warned, with the file to delete).

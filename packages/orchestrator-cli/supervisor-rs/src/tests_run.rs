@@ -1,4 +1,4 @@
-// Port of run_test.go. The supervisor owns one job outside the daemon, so that the daemon can restart at any moment.
+// The supervisor owns one job outside the daemon, so that the daemon can restart at any moment.
 // These tests pin the file contract the daemon relies on: what is written when the job ends normally, fails, is
 // killed on request, times out, or never starts.
 
@@ -354,7 +354,7 @@ fn heartbeat_carries_a_counter_that_keeps_growing() {
 fn records_the_kill_reason_even_when_the_job_died_before_the_next_look() {
     let d = TempDir::new();
     // A heartbeat this slow makes the supervisor look for `kill` only every 250 ms, and the job ends sooner: it ends
-    // within 10 ms of the `stop` file. (The Go test uses a 100 ms job, which leaves a "running" status of about
+    // within 10 ms of the `stop` file. (A short fixed job, e.g. 100 ms, leaves a "running" status of about
     // 100 ms plus node's start-up to be seen: when the cargo test threads run in parallel on a loaded macOS runner,
     // the test thread missed it and timed out, CI run 44919114424. This job stays running until the test lets it go.)
     let stop = d.path().join("stop");
@@ -460,7 +460,7 @@ fn kill_reason_of_an_empty_file_is_unspecified() {
     assert_eq!(kill_reason(&path, &mut || {}), "unspecified");
 }
 
-// Parity extras (not in the Go tests): the daemon's `context` block and unknown fields are accepted and ignored.
+// The daemon's `context` block and unknown fields are accepted and ignored.
 #[test]
 fn accepts_the_context_block_and_ignores_unknown_fields() {
     let d = TempDir::new();
@@ -476,7 +476,7 @@ fn accepts_the_context_block_and_ignores_unknown_fields() {
     assert_eq!(read_status(dir.path()).str("state"), "exited");
 }
 
-// Go creates status.json, the heartbeat and every run log segment with 0o644 (os.WriteFile / os.OpenFile); std's default
+// status.json, the heartbeat and every run log segment are created with 0o644; std's default
 // is 0o666 & !umask, so 0o664 under the usual umask 002. umask is process-wide while the tests run on parallel threads:
 // this test is the only one that reads modes, and a umask of 0 only makes the other tests' files more permissive, so
 // they cannot fail from it. With umask 0, std's default would give 0o666: the assertion tells the two behaviours apart.
@@ -510,7 +510,7 @@ fn creates_status_heartbeat_and_log_segments_with_mode_0644() {
     assert_eq!(mode("run.log.2"), 0o644, "run log, segment 2 (created by the rotation)");
 }
 
-// Go computes time.Duration(n) * time.Second in int64 nanoseconds, which wraps: these pin the same arithmetic.
+// Durations are computed as n * unit in int64 nanoseconds, which wraps: these pin that arithmetic.
 #[test]
 fn go_duration_wraps_like_go_int64_nanoseconds() {
     use crate::run::go_duration;
@@ -530,7 +530,7 @@ fn a_timeout_that_wraps_in_go_is_a_deadline_already_past() {
     assert_eq!(deadline_of(t0, 0), None);
     assert_eq!(deadline_of(t0, -5), None);
     assert_eq!(deadline_of(t0, 3), Some(t0 + Duration::from_secs(3)));
-    // Go: the wrapped duration is negative (or zero), the deadline is before (or at) the start: the first poll ends the job.
+    // The wrapped duration is negative (or zero), the deadline is before (or at) the start: the first poll ends the job.
     assert_eq!(deadline_of(t0, i64::MAX), Some(t0));
     assert_eq!(deadline_of(t0, 1 << 55), Some(t0));
     // A huge product that does not wrap is a deadline centuries away: never reached, and no panic.
@@ -554,11 +554,11 @@ fn kill_grace_follows_go_duration_arithmetic() {
     assert_eq!(kill_grace(0), Some(Duration::from_millis(300)));
     assert_eq!(kill_grace(-4), Some(Duration::from_millis(300)));
     assert_eq!(kill_grace(50), Some(Duration::from_millis(50)));
-    // i64::MAX ms * 1e6 wraps to -1e6 ns: Go's Sleep returns at once.
+    // i64::MAX ms * 1e6 wraps to -1e6 ns: no sleep.
     assert_eq!(kill_grace(i64::MAX), None);
 }
 
-// Go's time.Ticker drops the ticks missed during a stall and resumes on its original grid.
+// The heartbeat drops the ticks missed during a stall (no catch-up burst) and resumes on its original grid.
 #[test]
 fn next_tick_keeps_the_steady_rhythm_and_drops_missed_ticks() {
     use crate::run::next_tick;

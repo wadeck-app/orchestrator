@@ -1,5 +1,5 @@
 // orchestrator-supervisor runs ONE job outside the daemon, so the daemon can be stopped, updated and started again
-// at any moment without touching the job. Rust port of run.go, same file contract:
+// at any moment without touching the job. The file contract:
 //
 //   spec.json     written by the daemon before starting us: what to run, where the output goes, the timeout.
 //   status.json   written by us, atomically, at every change: who runs the job and how it ended.
@@ -26,8 +26,8 @@ pub const DEFAULT_KILL_GRACE_MS: i64 = 300;
 const MAX_CONTROL_POLL_MS: u64 = 250;
 const KILL_READ_ATTEMPTS: u32 = 100;
 
-/// spec.json. The `context` block the daemon adds (jobId, label, trigger, ...) is read by nobody here: like the Go
-/// supervisor, any unknown field is accepted and ignored.
+/// spec.json. The `context` block the daemon adds (jobId, label, trigger, ...) is read by nobody here: any unknown
+/// field is accepted and ignored.
 #[derive(Default, Debug)]
 pub struct Spec {
     /// Run through the platform shell (cmd.exe /d /s /c, sh -c).
@@ -42,7 +42,7 @@ pub struct Spec {
     pub kill_grace_ms: i64,
 }
 
-/// status.json. state is "running", "exited" or "failed-to-start". Field order and omitempty rules are Go's.
+/// status.json. state is "running", "exited" or "failed-to-start". The field order is fixed and empty optional fields are omitted (the daemon and the tests expect that shape).
 #[derive(Clone, Default, Debug)]
 pub struct Status {
     pub state: String,
@@ -100,8 +100,8 @@ impl Status {
     }
 }
 
-/// Go's `time.Duration(n) * unit`: int64 nanoseconds, so a huge n wraps around instead of failing. None when the result is
-/// zero or negative (Go: a timer or a sleep of that length is already over; NewTicker panics, see `run`).
+/// `n * unit` in int64 nanoseconds, so a huge n wraps around instead of failing. None when the result is
+/// zero or negative (a timer or a sleep of that length is already over; a heartbeat period like that is refused, see `run`).
 pub fn go_duration(n: i64, unit_ns: i64) -> Option<Duration> {
     let ns = n.wrapping_mul(unit_ns);
     if ns > 0 {
@@ -111,17 +111,17 @@ pub fn go_duration(n: i64, unit_ns: i64) -> Option<Duration> {
     }
 }
 
-/// How long the unix end_tree waits between SIGTERM and SIGKILL: Go's `time.Duration(orDefault(KillGraceMs, 300)) *
-/// time.Millisecond`, None when that wraps to zero or less (Go's time.Sleep then returns at once).
+/// How long the unix end_tree waits between SIGTERM and SIGKILL: killGraceMs (default 300) in milliseconds,
+/// None when that wraps to zero or less (no sleep then).
 #[cfg_attr(windows, allow(dead_code))]
 pub fn kill_grace(kill_grace_ms: i64) -> Option<Duration> {
     go_duration(if kill_grace_ms > 0 { kill_grace_ms } else { DEFAULT_KILL_GRACE_MS }, 1_000_000)
 }
 
-/// The instant of the job's deadline for `timeout_seconds`, as Go computes it: `startedAt.Add(time.Duration(seconds) *
-/// time.Second)` where the product wraps in int64 nanoseconds. A product that wraps to zero or less is a deadline
+/// The instant of the job's deadline for `timeout_seconds`, as computed here: the start plus `seconds` where the product
+/// wraps in int64 nanoseconds. A product that wraps to zero or less is a deadline
 /// already past: the job is ended at the first control poll. None: no deadline (not positive, or beyond what an Instant
-/// can hold, where Go's wall clock holds up to 292 years: the same as never).
+/// can hold, up to 292 years being the limit of the nanosecond arithmetic: the same as never).
 pub fn deadline_of(started_at: Instant, timeout_seconds: i64) -> Option<Instant> {
     if timeout_seconds <= 0 {
         return None;
@@ -137,9 +137,9 @@ fn instant_after(now: Instant, d: Duration) -> Instant {
     now.checked_add(d).unwrap_or_else(|| now + Duration::from_secs(365 * 24 * 3600))
 }
 
-/// The next tick of a ticker whose tick `due` has just been handled at `now`. Go's time.Ticker drops the ticks a slow
-/// receiver missed (a laptop suspend, a stopped process) and goes on at the next point of its original grid: one beat after
-/// a stall, not one per missed period. In steady state (now before due + period) this is exactly due + period.
+/// The next tick of a ticker whose tick `due` has just been handled at `now`. The heartbeat drops the ticks missed
+/// during a stall (a laptop suspend, a stopped process) and goes on at the next point of its original grid: one beat after
+/// a stall, never a burst of catch-up beats, one per missed period. In steady state (now before due + period) this is exactly due + period.
 pub fn next_tick(due: Instant, period: Duration, now: Instant) -> Instant {
     let behind = now.saturating_duration_since(due).as_nanos();
     let skipped = behind / period.as_nanos().max(1);
@@ -155,7 +155,7 @@ fn stamp(t: Duration) -> String {
 }
 
 /// os.WriteFile(path, data, 0o644): create or truncate for writing. On unix the mode is 0o644 whatever the umask lets
-/// through (std's default is 0o666, so 0o664 under umask 002); an existing file keeps its mode, as in Go.
+/// through (std's default is 0o666, so 0o664 under umask 002); an existing file keeps its mode.
 fn create_file(path: &Path) -> io::Result<fs::File> {
     let mut o = fs::OpenOptions::new();
     o.write(true).create(true).truncate(true);
@@ -185,9 +185,9 @@ pub fn write_status(run_dir: &Path, st: &Status) -> io::Result<()> {
     Err(last.unwrap())
 }
 
-// Go's encoding/json type errors, field by field.
+// The JSON type errors the daemon and the tests expect, field by field.
 fn type_error(field: &str, ty: &str, v: &Value) -> String {
-    // Go names the literal only when a number does not fit the integer it goes into.
+    // The literal is named only when a number does not fit the integer it goes into.
     let kind = match v {
         Value::Num(n) if ty == "int" => format!("number {n}"),
         other => other.kind().to_string(),
@@ -195,7 +195,7 @@ fn type_error(field: &str, ty: &str, v: &Value) -> String {
     format!("json: cannot unmarshal {kind} into Go struct field {field} of type {ty}")
 }
 
-/// The last non-null member called `name` (Go matches keys case-insensitively and lets a later duplicate win).
+/// The last non-null member called `name` (keys match case-insensitively and a later duplicate wins).
 fn member<'a>(obj: &'a [(String, Value)], name: &str) -> Vec<&'a Value> {
     obj.iter().filter(|(k, v)| k.eq_ignore_ascii_case(name) && !matches!(v, Value::Null)).map(|(_, v)| v).collect()
 }
@@ -286,7 +286,7 @@ fn touch(path: &Path, beat: u64) {
     }
 }
 
-/// Go's %q for the characters that can show up in a command or a path.
+/// Double-quoted text with backslash escapes, for the characters that can show up in a command or a path.
 fn go_quote(s: &str) -> String {
     let mut out = String::from("\"");
     for c in s.chars() {
@@ -378,8 +378,8 @@ pub fn run(run_dir_text: &str) -> i32 {
     if !spec.cwd.is_empty() {
         cmd.current_dir(&spec.cwd);
     }
-    // The supervisor, not the daemon, reads the job's output, so it keeps flowing while the daemon is away. Go gives a
-    // job no stdin (the null device): std would inherit ours.
+    // The supervisor, not the daemon, reads the job's output, so it keeps flowing while the daemon is away. The
+    // job gets no stdin (the null device): std would inherit ours.
     cmd.stdin(Stdio::null()).stdout(Stdio::piped()).stderr(Stdio::piped());
     let started_at = Instant::now();
     let started_stamp = stamp(sys_now());
@@ -431,11 +431,11 @@ pub fn run(run_dir_text: &str) -> i32 {
         let _ = tx.send(child.wait());
     });
 
-    // Go: time.NewTicker panics when the period wrapped to zero or less (heartbeatMs near 2^63 / 1e6 and above), after
-    // status.json said "running" and with the job left alone. Not reproduced: say so and use the default.
+    // A period that wrapped to zero or less (heartbeatMs near 2^63 / 1e6 and above) cannot drive a ticker: say so on
+    // stderr and use the default, the job is left alone.
     let heartbeat_ms = if spec.heartbeat_ms > 0 { spec.heartbeat_ms } else { DEFAULT_HEARTBEAT_MS };
     let heartbeat = go_duration(heartbeat_ms, 1_000_000).unwrap_or_else(|| {
-        eprintln!("orchestrator-supervisor: heartbeatMs {heartbeat_ms} is out of range (Go would panic here): using {DEFAULT_HEARTBEAT_MS} ms");
+        eprintln!("orchestrator-supervisor: heartbeatMs {heartbeat_ms} is out of range: using {DEFAULT_HEARTBEAT_MS} ms");
         Duration::from_millis(DEFAULT_HEARTBEAT_MS as u64)
     });
     let poll = heartbeat.min(Duration::from_millis(MAX_CONTROL_POLL_MS));

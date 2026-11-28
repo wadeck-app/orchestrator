@@ -1,6 +1,6 @@
 'use strict';
 
-// Under the launcher the daemon has no console: its stdout and stderr are the NUL device (launcher.go, openNulStdio), or a
+// Under the launcher the daemon has no console: its stdout and stderr are the NUL device, or a
 // terminal nobody keeps. So every console.error / process.stderr.write of the daemon -- 24 call sites, among them "this cron
 // job will NEVER fire" -- was lost, and `orch logs` never showed a line of them. bridgeStdio copies what the daemon writes on
 // its two streams into its log, whoever wrote it, and leaves the stream itself untouched.

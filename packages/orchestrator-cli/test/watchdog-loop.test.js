@@ -1,7 +1,6 @@
 'use strict';
 
-// The supervision loop of the Node watchdog (src/watchdog/watchdog.ts), port of crashrestart_test.go and the sentinel tests of
-// launcher_test.go. The daemon, the clock and the sleep are injected: no process is started and no test waits. The files
+// The supervision loop of the Node watchdog (src/watchdog/watchdog.ts): crash restarts and sentinels. The daemon, the clock and the sleep are injected: no process is started and no test waits. The files
 // (sentinel, crash marker, pid file) are real, in a throwaway directory.
 const { test, describe, afterEach } = require('node:test');
 const assert = require('node:assert/strict');

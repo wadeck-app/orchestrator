@@ -1,6 +1,6 @@
 'use strict';
 
-// The crash policy of the Node watchdog (src/watchdog/policy.ts): port of the Go launcher's CrashRestart.
+// The crash policy of the Node watchdog (src/watchdog/policy.ts).
 // Pure functions, no clock and no process.
 const { test, describe } = require('node:test');
 const assert = require('node:assert/strict');

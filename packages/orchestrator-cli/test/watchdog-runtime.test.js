@@ -1,6 +1,6 @@
 'use strict';
 
-// The helpers behind the Node watchdog entry point (src/watchdog/runtime.ts) and the default start of `orch start` (watchdog, or the Go launcher with --launcher)
+// The helpers behind the Node watchdog entry point (src/watchdog/runtime.ts) and the default start of `orch start` (always the watchdog; --launcher is an error)
 // (src/watchdog/launch.ts, platform-binary.ts findWatchdogEntry). Nothing here starts a daemon.
 const { test, describe, afterEach } = require('node:test');
 const assert = require('node:assert/strict');

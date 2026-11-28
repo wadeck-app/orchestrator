@@ -1,6 +1,6 @@
 // Platform part: how the job is started, how its tree is ended, how its end is reported.
 // Both branches are built and tested: the Windows one locally, the unix one (Linux, macOS) by CI (build, unit tests and
-// the differential against the Go supervisor). A change to the unix branch cannot be compiled on a Windows machine.
+// the status.json text checks). A change to the unix branch cannot be compiled on a Windows machine.
 
 use crate::run::Spec;
 use std::process::Command;
@@ -22,7 +22,7 @@ mod imp {
         cmd
     }
 
-    /// Go reports a failed start as "fork/exec <resolved program>: <os error>"; the program is cmd.exe found on PATH.
+    /// A failed start is reported as "fork/exec <resolved program>: <os error>"; the program is cmd.exe found on PATH.
     pub fn start_error_prefix() -> String {
         let found = std::env::var_os("PATH").and_then(|p| std::env::split_paths(&p).map(|d| d.join("cmd.exe")).find(|c| c.is_file()));
         match found {
@@ -42,7 +42,7 @@ mod imp {
             .status();
     }
 
-    /// Go's ExitCode() is the unsigned code widened to int: 0xC0000005 is 3221225477, not negative.
+    /// The exit code is the unsigned code widened to i64: 0xC0000005 is 3221225477, not negative.
     pub fn exit_of(st: &ExitStatus) -> (Option<i64>, String) {
         (Some(st.code().unwrap_or(0) as u32 as i64), String::new())
     }
@@ -68,8 +68,8 @@ mod imp {
         cmd
     }
 
-    /// Go reports a failed start as "fork/exec /bin/sh: <os error>". Seen in the CI differential (Linux and macOS, a
-    /// missing cwd): `fork/exec /bin/sh: no such file or directory`.
+    /// A failed start is reported as "fork/exec /bin/sh: <os error>". Seen on Linux and macOS with a
+    /// missing cwd: `fork/exec /bin/sh: no such file or directory`.
     pub fn start_error_prefix() -> String {
         "fork/exec /bin/sh: ".to_string()
     }
@@ -79,7 +79,7 @@ mod imp {
         unsafe {
             kill(-(pid as i32), SIGTERM);
         }
-        // Go's time.Sleep returns at once for a duration that wrapped to zero or less.
+        // No sleep when the grace duration wrapped to zero or less.
         if let Some(grace) = crate::run::kill_grace(spec.kill_grace_ms) {
             std::thread::sleep(grace);
         }
@@ -89,11 +89,11 @@ mod imp {
     }
 
     // @formatter:off
-    // The names of Go's syscall.Signal.String() are the `signals` table of the platform's zerrors file, copied as is.
-    // Index 0 is empty (Go has no entry for 0) and so is any number the table does not name: Go then prints "signal N".
+    // The signal names status.json carries are the platform's own table (the `signals` array of its syscall error table),
+    // copied as is. Index 0 is empty and so is any number the table does not name: the text is then "signal N".
     // Shipped unix targets (PLATFORM_TARGETS): linux-x64 and darwin-arm64.
 
-    /// GOROOT/src/syscall/zerrors_linux_amd64.go, `var signals` (Go 1.26.5).
+    /// Signal names of Linux x86-64.
     #[cfg(target_os = "linux")]
     const SIGNALS: [&str; 32] = [
         "", "hangup", "interrupt", "quit", "illegal instruction", "trace/breakpoint trap", "aborted", "bus error",
@@ -104,7 +104,7 @@ mod imp {
         "I/O possible", "power failure", "bad system call",
     ];
 
-    /// GOROOT/src/syscall/zerrors_darwin_arm64.go, `var signals` (Go 1.26.5).
+    /// Signal names of macOS arm64.
     #[cfg(target_os = "macos")]
     const SIGNALS: [&str; 32] = [
         "", "hangup", "interrupt", "quit", "illegal instruction", "trace/BPT trap", "abort trap", "EMT trap",
@@ -117,9 +117,9 @@ mod imp {
     // @formatter:on
 
     #[cfg(not(any(target_os = "linux", target_os = "macos")))]
-    compile_error!("no Go signal-name table for this unix: copy the `signals` array of GOROOT/src/syscall/zerrors_<os>_<arch>.go into proc.rs");
+    compile_error!("no signal-name table for this unix: add the `signals` array of this OS and architecture to proc.rs");
 
-    /// Go's Signal.String(): the table entry, or "signal N" for a number outside the table or without a name.
+    /// The signal's name: the table entry, or "signal N" for a number outside the table or without a name.
     fn signal_name(sig: i32) -> String {
         match usize::try_from(sig).ok().and_then(|i| SIGNALS.get(i)) {
             Some(name) if !name.is_empty() => name.to_string(),
@@ -176,7 +176,7 @@ mod imp {
             assert_eq!(signal_name(31), "user defined signal 2");
         }
 
-        // Go: a number outside the table, or 0 / negative, prints "signal N".
+        // A number outside the table, or 0 / negative, prints "signal N".
         #[test]
         fn unnamed_numbers_fall_back_to_signal_n() {
             assert_eq!(signal_name(0), "signal 0");

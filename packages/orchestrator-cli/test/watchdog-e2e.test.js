@@ -1,8 +1,8 @@
 'use strict';
 
 // The REAL watchdog bundle (esbuild, same options as scripts/bundle.ts) started with plain `node`, supervising a FAKE daemon
-// bundle (test/helpers/fake-watchdog-daemon.js) that exits with a scripted sequence. Counterpart of launcher-e2e.test.js, which
-// drives the Go launcher and the real daemon: here the real daemon is not needed, the watchdog's contract is.
+// bundle (test/helpers/fake-watchdog-daemon.js) that exits with a scripted sequence. The real daemon is not needed here, the
+// watchdog's contract is.
 //
 // The watchdog is started the way `orch start --watchdog` starts it (stdio ignored, windowsHide), in a throwaway config dir.
 // ORCH_WATCHDOG_DELAYS_MS and ORCH_WATCHDOG_WINDOW_MS are the test-only variables that shorten the 2s/10s/30s back-off.
@@ -295,7 +295,7 @@ describe('the real watchdog bundle with a fake daemon', () => {
   });
 
   if (process.platform === 'win32') {
-    // What the Go launcher's Job Object gave. Observed on this host (probe, 2026-11-22): a Node parent gets it too, because libuv
+    // A dead watchdog must take its daemon with it. Observed on this host (probe, 2026-11-22): a Node parent gets it too, because libuv
     // puts every child that is not detached in a kill-on-close job. The daemon the watchdog starts is such a child.
     test('Windows: killing the watchdog takes the daemon down with it; no node process is left', async () => {
       const s = scenario();

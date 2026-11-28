@@ -1,7 +1,7 @@
 /**
- * Entry point of dist/orchestrator-watchdog.cjs: `node orchestrator-watchdog.cjs [configDir]` (EXPERIMENTAL, opt-in).
+ * Entry point of dist/orchestrator-watchdog.cjs: `node orchestrator-watchdog.cjs [configDir]`.
  *
- * A pure-Node replacement of the Go launcher with the same contract: it runs `node dist/orchestrator.cjs <configDir>`, starts it
+ * The only parent of the daemon (pure Node): it runs `node dist/orchestrator.cjs <configDir>`, starts it
  * again after `config.restart`, restarts it after a crash with a back-off (2s, 10s, 30s, at most 3 in 10 minutes) and
  * leaves when the daemon stops for good. See docs/watchdog.md. The loop is in watchdog.ts; this file only wires the real effects.
  */

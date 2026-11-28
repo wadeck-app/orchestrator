@@ -5,7 +5,7 @@
  *    runs `node orchestrator-start.cjs <configDir> [hint]`; it finds the CURRENT installed package's
  *    dist/orchestrator-watchdog.cjs at every login and runs it IN-PROCESS (one resident node, the pid in config.launcher-pid is
  *    this process). Registering the watchdog's own path instead would freeze it: an `nvm use`, a node upgrade or a moved npm
- *    prefix leaves a path that is gone (the bug the Go launcher avoided by resolving its bundle dynamically).
+ *    prefix leaves a path that is gone; hence the dynamic lookup at every login.
  *  - Windows only, `<configDir>/orchestrator-start.vbs`: the Run value is `wscript.exe //nologo "<vbs>"`; the script starts the
  *    bootstrap with window style 0 (SW_HIDE, no console flash) without a shell (docs/windows-hidden-process.md).
  *
@@ -38,7 +38,7 @@ function pad2(n) { return (n < 10 ? '0' : '') + n; }
 function distIn(modulesDir) { return path.join.apply(path, [modulesDir].concat(PKG_DIST)); }
 
 /**
- * The dist folders that may hold the CURRENT install, in the order the Go launcher looked for its bundle: the override, then the
+ * The dist folders that may hold the CURRENT install, in lookup order: the override, then the
  * modules of the node that runs us (a Windows installer or nvm-windows keeps them next to node.exe, a unix prefix in ../lib),
  * then the npm prefix of the environment (Windows default: %APPDATA%\npm, outside node's folder), and last the install seen when
  * the entry was written (argv[3]: it can be stale after an nvm use, so it comes last). Each entry: { dir, via }.

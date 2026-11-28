@@ -155,8 +155,8 @@ describe('crash marker', () => {
     assert.throws(() => readCrashMarker(dir), new RegExp(`${CRASH_MARKER_FILE}`));
   });
 
-  // The shape the Go launcher writes when the daemon died without a report of its own (singleton-daemon-kit
-  // crashrestart.go): an extra "source", the version unknown, no stack.
+  // The shape the watchdog writes when the daemon died without a report of its own: an extra "source", the version
+  // unknown, no stack.
   test('a marker written by the launcher is read, source included', () => {
     const dir = tmpDir();
     const launcherMarker = {
