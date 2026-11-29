@@ -8,5 +8,7 @@
     "noEmit": true,
     "types": ["node"]
   },
-  "include": ["src/**/*", "test/**/*", "scripts/**/*", "tailwind.config.ts", "vitest.config.ts"]
+  "include": ["src/**/*", "test/**/*", "scripts/**/*", "tailwind.config.ts", "vitest.config.ts"],
+  // The dsl-view candidates need the dsl-view sources of dsl-ui and Storybook types: checked by tsconfig.candidates.json (npm run typecheck:candidates).
+  "exclude": ["src/dsl-view-candidates"]
 }

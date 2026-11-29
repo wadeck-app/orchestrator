@@ -12,7 +12,9 @@
     "css": "tsx scripts/build-css.ts",
     "entries": "tsx scripts/generate-entries.ts",
     "typecheck": "tsc --noEmit -p tsconfig.json",
-    "test": "vitest run"
+    "test": "vitest run",
+    "typecheck:candidates": "tsc --noEmit -p tsconfig.candidates.json",
+    "test:candidates": "vitest run --config vitest.candidates.config.ts"
   },
   "dependencies": {
     "@wadeck-app/dsl-renderer": "latest",

@@ -1,0 +1,17 @@
+{
+  // Typechecks the dsl-view candidates (LogPane and its tests and stories) the way dsl-ui will see them: against the dsl-view sources of dsl-ui
+  // and the Storybook types of the dsl-view checkout, which this repository does not install.
+  // Run: npm run typecheck:candidates. The normal tsconfig.json leaves the whole folder out.
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    // The candidates keep the relative imports of components/display (so that LogPane.patch applies as it is): resolve them against components/ of dsl-ui too (src/dsl-view-candidates/LogPane.tsx and components/display/LogPane.tsx are then siblings of the same virtual tree).
+    "rootDirs": ["src", "../../../dsl-view/packages/dsl-ui/src/components"],
+    "paths": {
+      "@wadeck-app/dsl-ui": ["../../../dsl-view/packages/dsl-ui/src/index.ts"],
+      "@dsl-ui/*": ["../../../dsl-view/packages/dsl-ui/src/*"],
+      "@storybook/react": ["../../../dsl-view/node_modules/@storybook/react/dist/index.d.ts"]
+    }
+  },
+  "include": ["src/test-setup.ts", "src/dsl-view-candidates/LogPane.*", "src/dsl-view-candidates/linkifyLine.*", "vitest.candidates.config.ts"],
+  "exclude": []
+}
