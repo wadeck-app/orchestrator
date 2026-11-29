@@ -440,3 +440,9 @@ Started a copy of the real launcher with a temp config dir to test bundle lookup
 **Problem:** On macOS only, run 46256718295 (commit 60f9252, which changed nothing outside dsl-lib-orch) failed this test once: quiet mode printed `[atomicWriteJson] Attempt 1/3 failed (ENOENT ... rename '<tmpdir>/orch-selfcheck-reg-<ms>.json.tmp' -> '<tmpdir>/orch-selfcheck-reg-<ms>.json'), retrying in 100ms`.
 **Fix:** None yet, cause unproven. Not a regression of that commit: self-check (src/self-check.ts:58) writes a `Date.now()`-named file straight into the shared `os.tmpdir()`, and the test passes `configDir: os.tmpdir()`. Candidate causes to test, not facts: another writer or a cleanup touching the shared tmpdir between write and rename; a delayed write of the registry racing the self-check's own `unlinkSync`.
 **Context:** Second macOS-only red with no code cause found (the first was on bd64589). If it recurs, give self-check and these tests a private `mkdtemp` directory first; that removes the shared-dir hypothesis.
+
+### Windows CI: startup-bootstrap-e2e read config.launcher-pid while it was still empty ("0 !== 5424")
+
+**Problem:** Run 46260289066 (commit ac2dd5d, UI-only) failed `startup-bootstrap-e2e.test.js` on Windows: `Number(readFileSync('config.launcher-pid'))` was 0, the pid expected 5424.
+**Fix:** The test now waits for the file to hold text (`launcherPidOf`). `writeFileSync` truncates then writes, so a reader between the two sees an empty string and `Number('')` is 0; the fake watchdog writes wd.json first, which the test waits for, then launcher-pid.
+**Context:** Deduced from the numbers and the code (an empty read gives exactly 0), not observed. Never turn a file read into a number without checking it is non-empty when a writer may be mid-write.

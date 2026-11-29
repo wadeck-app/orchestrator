@@ -75,6 +75,18 @@ async function until(what, predicate, ms = 20_000) {
   throw new Error(`timed out after ${ms} ms waiting for ${what}`);
 }
 
+/**
+ * config.launcher-pid as a number, once the fake watchdog has WRITTEN it. writeFileSync truncates then writes, so a read between
+ * the two sees an empty file, which Number() turns into 0 (Windows CI: "0 !== 5424", the file existed but was still empty).
+ */
+async function launcherPidOf(s) {
+  const text = await until('config.launcher-pid to be written', () => {
+    const file = path.join(s.configDir, 'config.launcher-pid');
+    return fs.existsSync(file) ? fs.readFileSync(file, 'utf8').trim() : '';
+  });
+  return Number(text);
+}
+
 /** The environment of a login: no npm prefix, no override, an empty %APPDATA%, nothing of ORCH_*. */
 function loginEnv(extra = {}) {
   const env = {};
@@ -125,7 +137,7 @@ function startLogin(s, { env, hint, node = nodeCopy }) {
 async function assertRunsWatchdog(s, child, { dist }) {
   const wd = await until('the fake watchdog to start', () => s.wd());
   assert.equal(wd.pid, child.pid, 'the process the entry started IS the watchdog: one resident node, no second process');
-  assert.equal(Number(fs.readFileSync(path.join(s.configDir, 'config.launcher-pid'), 'utf8')), child.pid);
+  assert.equal(await launcherPidOf(s), child.pid);
   assert.deepEqual(wd.argv, [s.configDir], 'the watchdog gets the config dir and nothing else (not the hint)');
   // process.execPath is the real path: a temp dir under a symlink (macOS /var -> /private/var) is not spelled the same way.
   assert.equal(fs.realpathSync(wd.execPath), fs.realpathSync(nodeCopy));
@@ -236,7 +248,7 @@ if (process.platform === 'win32') {
       assert.equal(shell.status, 0, `${shell.stdout}${shell.stderr}`);
       const wd = await until('the watchdog started through wscript', () => s.wd());
       pids.push(wd.pid);
-      assert.equal(Number(fs.readFileSync(path.join(s.configDir, 'config.launcher-pid'), 'utf8')), wd.pid);
+      assert.equal(await launcherPidOf(s), wd.pid);
       assert.deepEqual(wd.argv, [s.configDir]);
       assert.equal(wd.execPath, nodeCopy);
       assert.ok(alive(wd.pid));
