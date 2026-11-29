@@ -33,6 +33,8 @@ export default defineConfig({
     environment: 'jsdom',
     globals: true,
     setupFiles: ['./src/test-setup.ts'],
-    include: ['src/dsl-view-candidates/useConfirmNotifyDialog.test.tsx', 'src/dsl-view-candidates/toastFlash.test.tsx'],
+    // Radix (Tooltip of IconButton) is loaded from the dsl-view checkout: left external it would import that checkout's own React, a second copy, and every hook fails.
+    server: { deps: { inline: [/@radix-ui/] } },
+    include: ['src/dsl-view-candidates/useConfirmNotifyDialog.test.tsx', 'src/dsl-view-candidates/toastFlash.test.tsx', 'src/dsl-view-candidates/LogPane.test.tsx', 'src/dsl-view-candidates/stripAnsi.test.ts'],
   },
 });

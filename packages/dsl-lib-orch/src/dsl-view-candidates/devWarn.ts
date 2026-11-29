@@ -30,9 +30,21 @@ export function devWarn(message: WarnMessage): void {
 	console.warn(typeof message === 'function' ? message() : message);
 }
 
-/** Writes the warning once per distinct message. Development and test builds only. */
-export function devWarnOnce(message: WarnMessage): void {
+/**
+ * Writes the warning once per distinct message, or, when a `key` is given, once per key: a warning whose text embeds a value
+ * that keeps changing (a ticking input) passes a stable key, so the set of remembered warnings stays bounded and the message
+ * is not even built again. Development and test builds only.
+ */
+export function devWarnOnce(message: WarnMessage, key?: string): void {
 	if (process.env.NODE_ENV === 'production') {
+		return;
+	}
+	if (key !== undefined) {
+		if (warned.has(key)) {
+			return;
+		}
+		warned.add(key);
+		console.warn(typeof message === 'function' ? message() : message);
 		return;
 	}
 	const text = typeof message === 'function' ? message() : message;

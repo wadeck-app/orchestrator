@@ -56,8 +56,8 @@ export default defineConfig({
           globals: true,
           setupFiles: ['./src/test-setup.ts'],
           include: ['src/**/*.test.tsx', 'src/**/*.test.ts'],
-          // Needs a dsl-ui newer than the installed one (DialogButton): run by vitest.candidates.config.ts against the dsl-view sources.
-          exclude: [...configDefaults.exclude, 'src/dsl-view-candidates/useConfirmNotifyDialog.test.tsx'],
+          // Need a dsl-ui newer than the installed one (DialogButton; SearchBar ariaLabel/onKeyDown): run by vitest.candidates.config.ts against the dsl-view sources.
+          exclude: [...configDefaults.exclude, 'src/dsl-view-candidates/useConfirmNotifyDialog.test.tsx', 'src/dsl-view-candidates/LogPane.test.tsx'],
         },
       },
       {

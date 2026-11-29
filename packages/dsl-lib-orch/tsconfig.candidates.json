@@ -16,6 +16,8 @@
     "src/dsl-view-candidates/ThresholdValue.stories.tsx",
     "src/dsl-view-candidates/useConfirmNotifyDialog.*",
     "src/dsl-view-candidates/toastFlash.*",
+    "src/dsl-view-candidates/LogPane.*",
+    "src/dsl-view-candidates/stripAnsi.*",
     "vitest.candidates.config.ts"
   ],
   "exclude": []
