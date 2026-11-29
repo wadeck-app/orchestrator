@@ -446,3 +446,9 @@ Started a copy of the real launcher with a temp config dir to test bundle lookup
 **Problem:** Run 46260289066 (commit ac2dd5d, UI-only) failed `startup-bootstrap-e2e.test.js` on Windows: `Number(readFileSync('config.launcher-pid'))` was 0, the pid expected 5424.
 **Fix:** The test now waits for the file to hold text (`launcherPidOf`). `writeFileSync` truncates then writes, so a reader between the two sees an empty string and `Number('')` is 0; the fake watchdog writes wd.json first, which the test waits for, then launcher-pid.
 **Context:** Deduced from the numbers and the code (an empty read gives exactly 0), not observed. Never turn a file read into a number without checking it is non-empty when a writer may be mid-write.
+
+### A module's dsl-ui is the SHELL's, not its own: a new dsl-ui export used before the host has it crashes the page
+
+**Problem:** Module 644 imported useToastFlash / useConfirmNotifyDialog (dsl-ui 434, `latest`) while app-core's shell served dsl-ui 429: the module bundle takes @wadeck-app/dsl-ui from the host at runtime (singleton), so JobCardGrid and MutationFeedback failed to render ("(0 , x.useToastFlash) is not a function"). CI, the unit tests and the local build were all green because they use the installed 434.
+**Fix:** Declare the minimum in manifest.json `dslLib.shared` (">=2026.11.29-434" for dsl-ui and dsl-renderer; the shell refuses a module whose range it does not satisfy, with a reason, instead of crashing a page) and pin it with src/backend/manifest-dsl-lib.test.ts. After publishing a module that uses a new dsl-ui export, open the real app-core page BEFORE saying it works: the shell version is the one that counts (`curl localhost:4850/build-info.json` shows dslUi).
+**Context:** `app-core-cli check`/`package` do not yet compare the module's installed dsl-ui with the shell's (gap on app-core's list). When bumping the lock to a new dsl-ui, also raise the range here.
