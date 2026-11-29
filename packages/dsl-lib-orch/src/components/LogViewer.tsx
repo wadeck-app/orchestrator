@@ -1,13 +1,12 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { X, RotateCw, ArrowDown, Pause, CircleOff, ChevronsLeftRight, ChevronsRightLeft, Maximize2, Minimize2 } from 'lucide-react';
-import { ChipButton, CompactSelect, SearchBar, ThemeScope } from '@wadeck-app/dsl-ui';
+import { ChipButton, CompactSelect, SearchBar, ThemeScope, useConfirmNotifyDialog } from '@wadeck-app/dsl-ui';
 // Aliased: `isJobRunning` is already this component's state value.
 import { getErrorMessage, isJobRunning as jobHasOpenRun, type ProgressEstimate, type RuntimeEntry } from '../types.js';
 import { JobProgress } from './JobProgress.js';
 import { LOG_FILL_HEIGHT_CLASS } from './log-fill-height.js';
 import { useWidePane, widthClass } from './log-pane-width.js';
-import { useConfirm } from '../use-confirm.js';
 import { getApiBase } from '../runtime-config.js';
 import { postRestart, readErrorSentence } from '../trigger-job.js';
 // The pane paints with its own palette: a colour sequence a job wrote (older run files still hold some) would show
@@ -201,7 +200,7 @@ export function LogViewer({ jobId, apiBase = getApiBase(), fill = false, progres
   const [autoScroll, setAutoScroll] = useState(true);
   const [killing, setKilling] = useState(false);
   const [restarting, setRestarting] = useState(false);
-  const { ask, notify, dialog } = useConfirm();
+  const { confirm, notify, dialog } = useConfirmNotifyDialog();
   const [widePane, toggleWidePane] = useWidePane();
   const containerRef = useRef<HTMLPreElement>(null);
 
@@ -311,13 +310,14 @@ export function LogViewer({ jobId, apiBase = getApiBase(), fill = false, progres
 
   // Asks, then kills. The gate used to be a bare confirm(), which blocks the page and cannot be
   // styled -- inside a terminal pane it also arrives in the browser's chrome, nothing like what the
-  // reader is looking at. See useConfirm.
+  // reader is looking at. See useConfirmNotifyDialog (dsl-ui).
   const handleKillJob = (): void => {
-    ask({
+    void confirm({
       title: `Kill running job "${jobId}"?`,
       message: 'The process and its children stop immediately. The run is recorded as cancelled.',
       confirmLabel: 'Kill',
-      onConfirm: () => { void killNow(); },
+    }).then((yes) => {
+      if (yes) { void killNow(); }
     });
   };
 
@@ -326,14 +326,14 @@ export function LogViewer({ jobId, apiBase = getApiBase(), fill = false, progres
     try {
       const res = await fetch(`${apiBase}/api/jobs/${jobId}/kill`, { method: 'POST' });
       if (!res.ok) {
-        // The app's own dialog, for the same reason as the confirmation above. See useConfirm.
-        notify({ title: 'Could not kill the process', message: await readErrorSentence(res, `Failed to kill job (HTTP ${res.status})`) });
+        // The app's own dialog, for the same reason as the confirmation above. See useConfirmNotifyDialog (dsl-ui).
+        void notify({ title: 'Could not kill the process', message: await readErrorSentence(res, `Failed to kill job (HTTP ${res.status})`) });
         return;
       }
       // Hide the button right away; the status poll re-shows it if a new run starts.
       setIsJobRunning(false);
     } catch (err) {
-      notify({ title: 'Could not kill the process', message: getErrorMessage(err) });
+      void notify({ title: 'Could not kill the process', message: getErrorMessage(err) });
     } finally {
       setKilling(false);
     }
@@ -342,12 +342,13 @@ export function LogViewer({ jobId, apiBase = getApiBase(), fill = false, progres
   // Ends the running instance and starts the job again, the same daemon call as the job page's Restart. Asks first,
   // like Kill: the run in progress is lost.
   const handleRestartJob = (): void => {
-    ask({
+    void confirm({
       title: 'Restart this job?',
       message: `Restart "${jobId}"? The running instance is ended, then started again.`,
       confirmLabel: 'Yes, restart',
       confirmVariant: 'primary',
-      onConfirm: () => { void restartNow(); },
+    }).then((yes) => {
+      if (yes) { void restartNow(); }
     });
   };
 
@@ -356,15 +357,15 @@ export function LogViewer({ jobId, apiBase = getApiBase(), fill = false, progres
     try {
       const result = await postRestart(jobId, apiBase);
       if (result.started) {
-        notify({ title: 'Restarted', message: `"${jobId}" was restarted (new pid ${result.pid ?? 'unknown'}).` });
+        void notify({ title: 'Restarted', message: `"${jobId}" was restarted (new pid ${result.pid ?? 'unknown'}).` });
       } else {
-        notify({
+        void notify({
           title: 'Not restarted',
           message: `${result.wasRunning ? 'The running instance was ended but the job was not started again. ' : ''}${result.reason ?? 'The daemon gave no reason.'}`,
         });
       }
     } catch (err) {
-      notify({ title: 'Restart failed', message: getErrorMessage(err) });
+      void notify({ title: 'Restart failed', message: getErrorMessage(err) });
     } finally {
       setRestarting(false);
     }

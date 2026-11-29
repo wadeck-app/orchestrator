@@ -1,7 +1,7 @@
 import React from 'react';
 import { render, screen, waitFor, act } from '@testing-library/react';
 import { describe, it, expect, beforeEach, vi } from 'vitest';
-import { ToastProvider } from '@wadeck-app/dsl-ui';
+import { DEFAULT_TOAST_FLASH_KEY, ToastProvider } from '@wadeck-app/dsl-ui';
 import { MutationFeedback } from './MutationFeedback.js';
 
 /*
@@ -14,7 +14,8 @@ import { MutationFeedback } from './MutationFeedback.js';
  * message goes through sessionStorage rather than straight to the toast.
  */
 
-const FLASH_KEY = 'orch.flash';
+// dsl-ui's default key: a flash stored by the build before this one (under 'orch.flash') is not shown, and expires by itself.
+const FLASH_KEY = DEFAULT_TOAST_FLASH_KEY;
 
 function mount(props: React.ComponentProps<typeof MutationFeedback>) {
   return render(
@@ -88,7 +89,7 @@ describe('MutationFeedback success path', () => {
   });
 
   it('shows a queued message on mount and consumes it', async () => {
-    sessionStorage.setItem(FLASH_KEY, JSON.stringify({ message: 'Job created', at: Date.now() }));
+    sessionStorage.setItem(FLASH_KEY, JSON.stringify({ kind: 'success', message: 'Job created', at: Date.now() }));
 
     mount({});
 
@@ -106,7 +107,7 @@ describe('MutationFeedback success path', () => {
   it('drops a stale message rather than announcing it out of context', async () => {
     sessionStorage.setItem(
       FLASH_KEY,
-      JSON.stringify({ message: 'Job created', at: Date.now() - 60_000 }),
+      JSON.stringify({ kind: 'success', message: 'Job created', at: Date.now() - 60_000 }),
     );
 
     mount({});

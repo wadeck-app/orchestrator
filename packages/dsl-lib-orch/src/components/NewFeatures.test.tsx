@@ -1,5 +1,5 @@
 import React from 'react';
-import { render, screen, act } from '@testing-library/react';
+import { render, screen, act, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
 import { describe, it, expect, vi, afterEach } from 'vitest';
@@ -66,9 +66,9 @@ describe('Run now button animation (Feature: no flash)', () => {
     void user.click(screen.getByRole('button'));
     await act(async () => { await Promise.resolve(); });
 
-    // During loading: MUST show Loader2 spinner (animate-spin class)
-    const spinner = document.querySelector('.animate-spin');
-    expect(spinner).toBeTruthy();
+    // During loading: MUST show the spinner (animate-spin class). dsl-ui shows the wait animation only after a short delay
+    // (a request that ends sooner never flashes it), so the spinner is waited for, not expected on the first frame.
+    await waitFor(() => { expect(document.querySelector('.animate-spin')).toBeTruthy(); });
 
     // Must NOT show "Run now" text while loading
     expect(screen.queryByText('Run now')).toBeNull();

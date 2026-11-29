@@ -1,5 +1,5 @@
 import React from 'react';
-import { render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
 import { describe, it, expect, vi, afterEach } from 'vitest';
@@ -155,6 +155,20 @@ describe.each(VARIANTS)('%s Kill flow', (_name, Detail) => {
     await clickKill();
     const confirm = killButtons().at(-1)!;
     await userEvent.dblClick(confirm);
+
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
+  // A second question over a pending one (reachable with a synthetic click that skips the modal overlay) must replace it: a stale
+  // kill surviving behind a new dialog is what a confirmation exists to prevent.
+  it('a question asked over a pending one replaces it: one confirmation posts one kill', async () => {
+    const fetchMock = vi.spyOn(globalThis, 'fetch').mockReturnValue(new Promise<Response>(() => {}));
+    render(view({}));
+
+    fireEvent.click(killButtons()[0]!);
+    fireEvent.click(killButtons()[0]!);
+    expect(screen.getAllByText(QUESTION)).toHaveLength(1);
+    await confirmKill();
 
     expect(fetchMock).toHaveBeenCalledTimes(1);
   });

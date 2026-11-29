@@ -1,5 +1,5 @@
-import React, { useEffect, useRef, useState } from 'react';
-import { Progress, Tooltip } from '@wadeck-app/dsl-ui';
+import React, { useRef } from 'react';
+import { Progress, Tooltip, formatDurationText, formatRemainingText, useTickingClock } from '@wadeck-app/dsl-ui';
 import type { ProgressEstimate } from '../types.js';
 
 export interface JobProgressProps {
@@ -27,52 +27,15 @@ const TWO_DIGITS = (n: number): string => String(n).padStart(2, '0');
  * "in <1 min", "in 6 min", "in 2 h 05 min" up to six hours; then whole hours ("in 14 h", rounded up like the minutes) and, from a day,
  * days and hours ("in 1 d 2 h"). Once the end time has passed, how long ago: "due now" within the first minute, then "+3 min over",
  * "+1 h 05 min over" (the next poll replaces the estimate with the daemon's own reading).
+ *
+ * The wording is dsl-ui's (`formatRemainingText`) except the first minute past the end, which dsl-ui spells "now"
+ * at exactly zero and "+38 s over" after: here it stays "due now", the text the cards have always shown.
  */
 export function formatRemaining(ms: number): string {
-  if (ms <= 0) {
-    return formatOverrun(-ms);
-  }
-  if (ms < 60_000) {
-    return 'in <1 min';
-  }
-  const minutes = Math.ceil(ms / 60_000);
-  if (minutes < 60) {
-    return `in ${minutes} min`;
-  }
-  if (minutes < 360) {
-    return `in ${Math.floor(minutes / 60)} h ${TWO_DIGITS(minutes % 60)} min`;
-  }
-  const hours = Math.ceil(minutes / 60);
-  if (hours < 24) {
-    return `in ${hours} h`;
-  }
-  const days = Math.floor(hours / 24);
-  return hours % 24 === 0 ? `in ${days} d` : `in ${days} d ${hours % 24} h`;
-}
-
-/** How long past the end time: "due now" under a minute, then whole minutes, "1 h 05 min" from an hour, hours from six. */
-function formatOverrun(ms: number): string {
-  if (ms < 60_000) {
+  if (ms <= 0 && -ms < 60_000) {
     return 'due now';
   }
-  const minutes = Math.floor(ms / 60_000);
-  if (minutes < 60) {
-    return `+${minutes} min over`;
-  }
-  if (minutes < 360) {
-    return `+${Math.floor(minutes / 60)} h ${TWO_DIGITS(minutes % 60)} min over`;
-  }
-  return `+${Math.floor(minutes / 60)} h over`;
-}
-
-/** "4 s", "10 min", "1 h 05 min": a duration the daemon measured, for "usual up to ...". */
-function formatSpan(ms: number): string {
-  const seconds = Math.round(ms / 1000);
-  if (seconds < 60) {
-    return `${seconds} s`;
-  }
-  const minutes = Math.round(seconds / 60);
-  return minutes < 60 ? `${minutes} min` : `${Math.floor(minutes / 60)} h ${TWO_DIGITS(minutes % 60)} min`;
+  return formatRemainingText(ms);
 }
 
 /**
@@ -89,7 +52,7 @@ function overdueText(progress: ProgressEstimate, now: number): string | null {
   const sincePoll = Math.max(0, now - Date.parse(progress.serverNow));
   const total = overrun + (Number.isNaN(sincePoll) ? 0 : sincePoll);
   const span = total < 60_000 ? `${Math.floor(total / 1000)} s` : `${Math.floor(total / 60_000)} min`;
-  return `+${span} over (usual up to ${formatSpan(target)})`;
+  return `+${span} over (usual up to ${formatDurationText(target)})`;
 }
 
 const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
@@ -128,23 +91,17 @@ const CAP = 0.99;
  * Shared by JobProgress and the cells of the list view, so a card and a table row never disagree on the countdown.
  */
 export function useProgressNow(progress: ProgressEstimate | null | undefined, nowMs?: number): number {
-  const [, setTick] = useState(0);
   const skew = useRef<{ serverNow: string; ms: number } | null>(null);
-
-  // An end time to count down to, or an overrun to count on: both change every second.
-  const ticks = progress != null && nowMs === undefined && (progress.etaAt !== null || typeof progress.detail?.overrunMs === 'number');
-  useEffect(() => {
-    if (!ticks) {
-      return;
-    }
-    const id = setInterval(() => setTick(t => t + 1), 1000);
-    return () => clearInterval(id);
-  }, [ticks]);
 
   if (progress != null && (skew.current === null || skew.current.serverNow !== progress.serverNow)) {
     skew.current = { serverNow: progress.serverNow, ms: Date.parse(progress.serverNow) - Date.now() };
   }
-  return nowMs ?? Date.now() + (skew.current === null || Number.isNaN(skew.current.ms) ? 0 : skew.current.ms);
+  // An end time to count down to, or an overrun to count on: both change every second. `nowMs` replaces the clock and the tick.
+  return useTickingClock({
+    active: progress != null && (progress.etaAt !== null || typeof progress.detail?.overrunMs === 'number'),
+    offsetMs: skew.current === null || Number.isNaN(skew.current.ms) ? 0 : skew.current.ms,
+    nowMs,
+  });
 }
 
 /** What to write when there is no percentage: the daemon's one-sentence `detail.summary` if it sent one, else the reason. */

@@ -1,10 +1,9 @@
 import React, { useEffect, useState } from 'react';
 import { FileText } from 'lucide-react';
-import { ChipButton, ColumnHelpers, DataTable, type TableColumn } from '@wadeck-app/dsl-ui';
+import { ChipButton, ColumnHelpers, DataTable, type TableColumn, ThresholdValue } from '@wadeck-app/dsl-ui';
 import { getErrorMessage, isRunActive, isRunCancelled, isRunSkipped, latestRun, runEndReason, type RuntimeEntry } from '../types.js';
 import { getApiBase } from '../runtime-config.js';
 import { RunTelemetry } from './RunTelemetry.js';
-import { PeakCell, type PeakVerdict } from './PeakCell.js';
 import { JobStatusBadge } from './JobStatusBadge.js';
 import { LateMarker } from './LateMarker.js';
 import { JobStatusPill } from './JobStatusPill.js';
@@ -55,6 +54,12 @@ function useBaseline(jobId: string | undefined): BaselineState {
     return () => { cancelled = true; };
   }, [jobId]);
   return result;
+}
+
+/** How a peak compares with the job's budget, and what to say about it. */
+interface PeakVerdict {
+  over: boolean;
+  tooltip: string | undefined;
 }
 
 /**
@@ -171,16 +176,20 @@ export function RunHistory({ entries, jobId, loadError }: RunHistoryProps): Reac
     {
       key: 'peakCpu',
       label: 'Peak CPU',
-      render: ({ entry, peakCpu }) => (
-        <PeakCell shown={peakCpu} verdict={judgePeak('CPU', peakCpu, entry.peakCpuPct, baseline.state === 'ready' ? baseline.baseline?.cpuPct : null, n => `${n.toFixed(1)}%`, baseline)} />
-      ),
+      render: ({ entry, peakCpu }) => {
+        const verdict = judgePeak('CPU', peakCpu, entry.peakCpuPct, baseline.state === 'ready' ? baseline.baseline?.cpuPct : null, n => `${n.toFixed(1)}%`, baseline);
+        // The verdict is ours (`exceeded`), so no `limit` is passed: the budget and its source are in the tooltip.
+        return <ThresholdValue value={peakCpu} exceeded={verdict.over} label="over budget" title={verdict.tooltip} />;
+      },
     },
     {
       key: 'peakRam',
       label: 'Peak RAM',
-      render: ({ entry, peakRam }) => (
-        <PeakCell shown={peakRam} verdict={judgePeak('RAM', peakRam, entry.peakRamMb, baseline.state === 'ready' ? baseline.baseline?.ramMb : null, n => `${n.toFixed(0)}MB`, baseline)} />
-      ),
+      render: ({ entry, peakRam }) => {
+        const verdict = judgePeak('RAM', peakRam, entry.peakRamMb, baseline.state === 'ready' ? baseline.baseline?.ramMb : null, n => `${n.toFixed(0)}MB`, baseline);
+        // The verdict is ours (`exceeded`), so no `limit` is passed: the budget and its source are in the tooltip.
+        return <ThresholdValue value={peakRam} exceeded={verdict.over} label="over budget" title={verdict.tooltip} />;
+      },
     },
     {
       key: 'result',

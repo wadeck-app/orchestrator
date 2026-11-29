@@ -7,9 +7,8 @@ import { TriggerButton } from './TriggerButton.js';
 import { DryRunButton } from './DryRunButton.js';
 import { RestartButton } from './RestartButton.js';
 import { JobToggle } from './JobToggle.js';
-import { ButtonAction, ButtonCancel, ButtonLink } from '@wadeck-app/dsl-ui';
+import { ButtonAction, ButtonCancel, ButtonLink, useConfirmNotifyDialog } from '@wadeck-app/dsl-ui';
 import { TYPE_BADGE_BASE, TYPE_COLORS } from './JobCard.js';
-import { useConfirm } from '../use-confirm.js';
 import { deleteJob } from '../job-delete.js';
 import { formatElapsed } from '../relative-time.js';
 import { appPath, getApiBase } from '../runtime-config.js';
@@ -55,7 +54,7 @@ export function RunningAlertDetail({ job, jobId, runHistory, progress, onAfterTr
   const [, setTick] = useState(0);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [killing, setKilling] = useState(false);
-  const { ask, dialog } = useConfirm();
+  const { confirm, dialog } = useConfirmNotifyDialog();
   const [justKilled, setJustKilled] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -85,14 +84,15 @@ export function RunningAlertDetail({ job, jobId, runHistory, progress, onAfterTr
 
   // Asks, then kills. The gate used to be a native confirm(), which blocks the page and cannot be
   // styled -- on a kill prompt that is exactly when the reader should be able to tell they are still
-  // in the dashboard. See useConfirm.
+  // in the dashboard. See useConfirmNotifyDialog (dsl-ui).
   const handleKill = (): void => {
     const pid = currentRun?.pid;
-    ask({
+    void confirm({
       title: 'Kill this process?',
       message: pid != null ? `PID ${pid}. The job stops immediately.` : 'The job stops immediately.',
       confirmLabel: 'Kill',
-      onConfirm: () => { void killNow(); },
+    }).then((yes) => {
+      if (yes) { void killNow(); }
     });
   };
 

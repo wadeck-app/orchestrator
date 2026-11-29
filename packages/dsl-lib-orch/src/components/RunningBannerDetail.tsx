@@ -7,9 +7,8 @@ import { DryRunButton } from './DryRunButton.js';
 import { RestartButton } from './RestartButton.js';
 import { JobToggle } from './JobToggle.js';
 import { JobProgress } from './JobProgress.js';
-import { ButtonAction, ButtonCancel, ButtonLink } from '@wadeck-app/dsl-ui';
+import { ButtonAction, ButtonCancel, ButtonLink, useConfirmNotifyDialog } from '@wadeck-app/dsl-ui';
 import { TYPE_BADGE_BASE, TYPE_COLORS } from './JobCard.js';
-import { useConfirm } from '../use-confirm.js';
 import { deleteJob } from '../job-delete.js';
 import { formatElapsed } from '../relative-time.js';
 import { appPath, getApiBase } from '../runtime-config.js';
@@ -48,7 +47,7 @@ export function RunningBannerDetail({ job, jobId, runHistory, progress, onAfterT
   const [, setTick] = useState(0);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [killing, setKilling] = useState(false);
-  const { ask, notify, dialog } = useConfirm();
+  const { confirm, notify, dialog } = useConfirmNotifyDialog();
   const [justKilled, setJustKilled] = useState(false);
 
   // The instance that is alive, not a newer one that already ended.
@@ -76,14 +75,15 @@ export function RunningBannerDetail({ job, jobId, runHistory, progress, onAfterT
 
   // Asks, then kills. The gate used to be a native confirm(), which blocks the page and cannot be
   // styled -- on a kill prompt that is exactly when the reader should be able to tell they are still
-  // in the dashboard. See useConfirm.
+  // in the dashboard. See useConfirmNotifyDialog (dsl-ui).
   const handleKill = (): void => {
     const pid = currentRun?.pid;
-    ask({
+    void confirm({
       title: 'Kill this process?',
       message: pid != null ? `PID ${pid}. The job stops immediately.` : 'The job stops immediately.',
       confirmLabel: 'Kill',
-      onConfirm: () => { void killNow(); },
+    }).then((yes) => {
+      if (yes) { void killNow(); }
     });
   };
 
@@ -109,13 +109,13 @@ export function RunningBannerDetail({ job, jobId, runHistory, progress, onAfterT
       }
       const res = await fetch(`${getApiBase()}/api/jobs/${jobId}/kill`, { method: 'POST' });
       if (!res.ok) {
-        // The app's own dialog, for the same reason as the confirmation above. See useConfirm.
-        notify({ title: 'Could not kill the process', message: await readErrorSentence(res, `Failed to kill job (HTTP ${res.status})`) });
+        // The app's own dialog, for the same reason as the confirmation above. See useConfirmNotifyDialog (dsl-ui).
+        void notify({ title: 'Could not kill the process', message: await readErrorSentence(res, `Failed to kill job (HTTP ${res.status})`) });
         return;
       }
       setJustKilled(true);
     } catch (err) {
-      notify({ title: 'Could not kill the process', message: getErrorMessage(err) });
+      void notify({ title: 'Could not kill the process', message: getErrorMessage(err) });
     } finally {
       setKilling(false);
     }
@@ -125,7 +125,7 @@ export function RunningBannerDetail({ job, jobId, runHistory, progress, onAfterT
     if (onDelete) { onDelete(); return; }
     if (!confirmDelete) { setConfirmDelete(true); return; }
     // Only a deletion that happened leaves the page: a refused PIN or a refused route is said, not followed by a page that no longer has its job.
-    void deleteJob(jobId).then(() => { window.location.href = appPath('/'); }, (err: unknown) => { notify({ title: 'Could not delete the job', message: getErrorMessage(err) }); });
+    void deleteJob(jobId).then(() => { window.location.href = appPath('/'); }, (err: unknown) => { void notify({ title: 'Could not delete the job', message: getErrorMessage(err) }); });
   };
 
   // After every hook: the page mounts this before its data arrives, and a return ahead of the hooks

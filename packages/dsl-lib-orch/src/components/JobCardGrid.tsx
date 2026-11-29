@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { LayoutGrid, LayoutList, FileText } from 'lucide-react';
-import { ButtonAction, ButtonLink, Checkbox, ColumnHelpers, DataTable, IconButton, Spinner, type TableColumn } from '@wadeck-app/dsl-ui';
+import { ButtonAction, ButtonLink, Checkbox, ColumnHelpers, DataTable, IconButton, Spinner, type TableColumn, useConfirmNotifyDialog } from '@wadeck-app/dsl-ui';
 import { getErrorMessage, isJobRunning, isRunCancelled, isRunFailed, isRunSkipped, latestRun, runEndReason, type RuntimeEntry } from '../types.js';
 import { postTrigger, readErrorSentence } from '../trigger-job.js';
 import type { JobWithHistory } from '../job-with-history.js';
@@ -10,7 +10,6 @@ import { JobStatusBadge } from './JobStatusBadge.js';
 import { JobEtaCell } from './JobEtaCell.js';
 import { JobProgressBarCell } from './JobProgressBarCell.js';
 import { relativeTime } from './JobCard.js';
-import { useConfirm } from '../use-confirm.js';
 import { deleteJob, elevateForJobWrites } from '../job-delete.js';
 import { CannotBeRead } from '../cannot-be-read.js';
 import type { SourceFailure } from '../source-failure.js';
@@ -202,7 +201,7 @@ export function JobCardGrid({ items, loadError, search = '', filter = 'all', fil
   const navigate = useNavigate();
   const [viewMode, setViewMode] = useState<ViewMode>(readViewMode);
   const [selected, setSelected] = useState<Set<string>>(new Set());
-  const { ask, notify, dialog } = useConfirm();
+  const { confirm, notify, dialog } = useConfirmNotifyDialog();
   useRefreshPastEta(items, onRefreshWanted);
 
   const toggleView = () => {
@@ -239,18 +238,19 @@ export function JobCardGrid({ items, loadError, search = '', filter = 'all', fil
     try {
       const refused = await handleTrigger(id, opts);
       if (refused) {
-        ask({
+        void confirm({
           title: `"${label}" is already running`,
           message: `${refused.running} of ${refused.maxConcurrency} allowed run${refused.maxConcurrency === 1 ? ' is' : 's are'} active, so nothing was started. Start another anyway?`,
           confirmLabel: 'Run anyway',
           confirmVariant: 'primary',
-          onConfirm: () => { void handleRowTrigger(id, label, { force: true }); },
+        }).then((yes) => {
+          if (yes) { void handleRowTrigger(id, label, { force: true }); }
         });
       }
     } catch (err) {
-      notify({ title: `Could not start "${label}"`, message: getErrorMessage(err) });
+      void notify({ title: `Could not start "${label}"`, message: getErrorMessage(err) });
     }
-  }, [handleTrigger, ask, notify]);
+  }, [handleTrigger, confirm, notify]);
 
   const handleToggle = useCallback(async (id: string, enabled: boolean) => {
     if (onToggle) { onToggle(id, enabled); return; }
@@ -289,45 +289,45 @@ export function JobCardGrid({ items, loadError, search = '', filter = 'all', fil
     if (failures.length > 0) {
       parts.push(`${failures.length} failed`);
     }
-    notify({
+    void notify({
       title: 'Not every job was started',
       message: failures.length > 0 ? `${parts.join(', ')}. ${[...new Set(failures)].join('; ')}` : `${parts.join(', ')}.`,
     });
   }, [selected, onBulkTrigger, onAfterBulk, notify]);
   // Asks in the app's own dialog rather than the browser's. A native confirm() blocks the page and
   // cannot be styled, which for "delete N jobs" is the moment the reader most needs to be sure what
-  // they are looking at. See useConfirm.
+  // they are looking at. See useConfirmNotifyDialog (dsl-ui).
   //
   // The prompt is outside the onBulkDelete branch on purpose: a page that owns the deletion still
   // wants it confirmed, and the earlier ordering made this dialog dead code anywhere the DSL wired
   // the output.
   const handleBulkDelete = useCallback(() => {
     const ids = [...selected];
-    ask({
+    void confirm({
       title: `Delete ${ids.length} job${ids.length === 1 ? '' : 's'}?`,
       message: 'Their definitions are removed. Run history and logs are not.',
       confirmLabel: 'Delete',
-      onConfirm: () => {
-        if (onBulkDelete) { onBulkDelete(ids); setSelected(new Set()); return; }
-        // The PIN once for the whole batch (inside app-core), then the deletions; the ones that failed are named, not dropped.
-        void (async () => {
-          try {
-            await elevateForJobWrites();
-          } catch (err) {
-            notify({ title: 'Nothing was deleted', message: getErrorMessage(err) });
-            return;
-          }
-          const results = await Promise.allSettled(ids.map(id => deleteJob(id)));
-          const failed = results.flatMap((r, i) => (r.status === 'rejected' ? [`"${ids[i]}": ${getErrorMessage(r.reason)}`] : []));
-          if (failed.length > 0) {
-            notify({ title: `${failed.length} of ${ids.length} not deleted`, message: failed.join(', ') });
-          }
-          setSelected(new Set());
-          onAfterBulk?.();
-        })();
-      },
+    }).then((yes) => {
+      if (!yes) { return; }
+      if (onBulkDelete) { onBulkDelete(ids); setSelected(new Set()); return; }
+      // The PIN once for the whole batch (inside app-core), then the deletions; the ones that failed are named, not dropped.
+      void (async () => {
+        try {
+          await elevateForJobWrites();
+        } catch (err) {
+          void notify({ title: 'Nothing was deleted', message: getErrorMessage(err) });
+          return;
+        }
+        const results = await Promise.allSettled(ids.map(id => deleteJob(id)));
+        const failed = results.flatMap((r, i) => (r.status === 'rejected' ? [`"${ids[i]}": ${getErrorMessage(r.reason)}`] : []));
+        if (failed.length > 0) {
+          void notify({ title: `${failed.length} of ${ids.length} not deleted`, message: failed.join(', ') });
+        }
+        setSelected(new Set());
+        onAfterBulk?.();
+      })();
     });
-  }, [selected, onBulkDelete, onAfterBulk, ask, notify]);
+  }, [selected, onBulkDelete, onAfterBulk, confirm, notify]);
 
   // dsl-ui's Spinner rather than a hand-rolled div, for the accessible name the raw one lacked.
   if (!items && loadError !== undefined) {

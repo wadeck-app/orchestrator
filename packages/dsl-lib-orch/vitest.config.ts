@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import react from '@vitejs/plugin-react';
-import { configDefaults, defineConfig } from 'vitest/config';
+import { defineConfig } from 'vitest/config';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const nodeModules = path.resolve(__dirname, '../../node_modules');
@@ -56,8 +56,6 @@ export default defineConfig({
           globals: true,
           setupFiles: ['./src/test-setup.ts'],
           include: ['src/**/*.test.tsx', 'src/**/*.test.ts'],
-          // Need a dsl-ui newer than the installed one (DialogButton; SearchBar ariaLabel/onKeyDown): run by vitest.candidates.config.ts against the dsl-view sources.
-          exclude: [...configDefaults.exclude, 'src/dsl-view-candidates/useConfirmNotifyDialog.test.tsx', 'src/dsl-view-candidates/LogPane.test.tsx'],
         },
       },
       {

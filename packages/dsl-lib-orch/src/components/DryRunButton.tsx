@@ -1,8 +1,7 @@
 import React, { useState } from 'react';
-import { ButtonAction } from '@wadeck-app/dsl-ui';
+import { ButtonAction, useConfirmNotifyDialog } from '@wadeck-app/dsl-ui';
 import { getErrorMessage, type Job } from '../types.js';
 import { postDryRun } from '../trigger-job.js';
-import { useConfirm } from '../use-confirm.js';
 
 export interface DryRunButtonProps {
   job: Job;
@@ -22,7 +21,7 @@ export interface DryRunButtonProps {
  */
 export function DryRunButton({ job, jobId, onDryRun }: DryRunButtonProps): React.ReactElement | null {
   const [running, setRunning] = useState(false);
-  const { notify, dialog } = useConfirm();
+  const { notify, dialog } = useConfirmNotifyDialog();
 
   if (job.dryRunSupported !== true) {
     return null;
@@ -36,14 +35,14 @@ export function DryRunButton({ job, jobId, onDryRun }: DryRunButtonProps): React
     setRunning(true);
     try {
       const result = await postDryRun(jobId);
-      notify({
+      void notify({
         title: 'Dry run',
         message: 'pid' in result
           ? `Started (pid ${result.pid ?? 'unknown'}). Its output is in the job's logs.`
           : `Finished with exit code ${result.exitCode ?? 'none (killed)'}. Its output is in the job's logs.`,
       });
     } catch (err) {
-      notify({ title: 'Dry run failed', message: getErrorMessage(err) });
+      void notify({ title: 'Dry run failed', message: getErrorMessage(err) });
     } finally {
       setRunning(false);
     }

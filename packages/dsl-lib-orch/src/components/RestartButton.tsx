@@ -1,9 +1,8 @@
 import React, { useState } from 'react';
-import { ButtonAction } from '@wadeck-app/dsl-ui';
+import { ButtonAction, useConfirmNotifyDialog } from '@wadeck-app/dsl-ui';
 import { getErrorMessage, type Job } from '../types.js';
 import { postRestart } from '../trigger-job.js';
 import { isLongRunning } from '../long-running.js';
-import { useConfirm } from '../use-confirm.js';
 
 export interface RestartButtonProps {
   job: Job;
@@ -27,7 +26,7 @@ export interface RestartButtonProps {
  */
 export function RestartButton({ job, jobId, running, onRestart }: RestartButtonProps): React.ReactElement | null {
   const [restarting, setRestarting] = useState(false);
-  const { ask, notify, dialog } = useConfirm();
+  const { confirm, notify, dialog } = useConfirmNotifyDialog();
 
   if (!running || !isLongRunning(job)) {
     return null;
@@ -42,30 +41,31 @@ export function RestartButton({ job, jobId, running, onRestart }: RestartButtonP
     try {
       const result = await postRestart(jobId);
       if (result.started) {
-        notify({
+        void notify({
           title: 'Restarted',
           message: `${job.label ?? jobId} was restarted (new pid ${result.pid ?? 'unknown'}).`,
         });
       } else {
-        notify({
+        void notify({
           title: 'Not restarted',
           message: `${result.wasRunning ? 'The running instance was ended but the job was not started again. ' : ''}${result.reason ?? 'The daemon gave no reason.'}`,
         });
       }
     } catch (err) {
-      notify({ title: 'Restart failed', message: getErrorMessage(err) });
+      void notify({ title: 'Restart failed', message: getErrorMessage(err) });
     } finally {
       setRestarting(false);
     }
   };
 
   const handleClick = (): void => {
-    ask({
+    void confirm({
       title: 'Restart this job?',
       message: `Restart ${job.label ?? jobId}? The running instance is ended, then started again.`,
       confirmLabel: 'Yes, restart',
       confirmVariant: 'primary',
-      onConfirm: () => { void restartNow(); },
+    }).then((yes) => {
+      if (yes) { void restartNow(); }
     });
   };
 

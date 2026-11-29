@@ -434,3 +434,9 @@ Started a copy of the real launcher with a temp config dir to test bundle lookup
 **Problem:** A background `queue wait ci ... | tail -3` reported "exit code 0" while the wait had failed with exit 3 ("no run seen"), so the notification said nothing about a run that was still in progress.
 **Fix:** Run `queue wait ci` without a pipe (redirect to a file if the output is long), and cross-check the run with GitHub MCP `actions_list` (`list_workflow_runs`, then `list_workflow_jobs` with the run id) before saying CI is green.
 **Context:** A pipeline answers with the exit code of its last command. The relay delivers no `workflow_run` event for `wadeck-app/orchestrator`, so exit 3 is expected here and the API is the real check (runs 532-534 were confirmed green that way).
+
+### macOS CI flake: "CLI_SELF_CHECK_QUIET suppresses all output" (cli.test.js:740)
+
+**Problem:** On macOS only, run 46256718295 (commit 60f9252, which changed nothing outside dsl-lib-orch) failed this test once: quiet mode printed `[atomicWriteJson] Attempt 1/3 failed (ENOENT ... rename '<tmpdir>/orch-selfcheck-reg-<ms>.json.tmp' -> '<tmpdir>/orch-selfcheck-reg-<ms>.json'), retrying in 100ms`.
+**Fix:** None yet, cause unproven. Not a regression of that commit: self-check (src/self-check.ts:58) writes a `Date.now()`-named file straight into the shared `os.tmpdir()`, and the test passes `configDir: os.tmpdir()`. Candidate causes to test, not facts: another writer or a cleanup touching the shared tmpdir between write and rename; a delayed write of the registry racing the self-check's own `unlinkSync`.
+**Context:** Second macOS-only red with no code cause found (the first was on bd64589). If it recurs, give self-check and these tests a private `mkdtemp` directory first; that removes the shared-dir hypothesis.

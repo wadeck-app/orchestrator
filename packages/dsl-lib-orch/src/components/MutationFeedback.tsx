@@ -1,58 +1,5 @@
 import React from 'react';
-import { useToast } from '@wadeck-app/dsl-ui';
-
-/**
- * Where a success message waits while the browser navigates.
- *
- * The DSL's navigate brain assigns `window.location.href`, which is a FULL page load: React state,
- * and any toast in it, is destroyed. So a "saved" toast raised before the redirect can never be
- * seen. sessionStorage carries it across the load, and the next page that mounts this component
- * shows it - the ordinary flash-message pattern, for exactly the ordinary reason.
- */
-const FLASH_KEY = 'orch.flash';
-/**
- * A flash older than this is dropped instead of shown.
- *
- * Without it, a success that did NOT navigate (or a navigation that failed) would leave a message
- * in storage to be announced on some unrelated page minutes later, describing something the user
- * has long forgotten doing.
- */
-const FLASH_MAX_AGE_MS = 10_000;
-
-interface Flash {
-  message: string;
-  at: number;
-}
-
-function readFlash(): string | null {
-  let raw: string | null = null;
-  try {
-    raw = sessionStorage.getItem(FLASH_KEY);
-    sessionStorage.removeItem(FLASH_KEY);
-  } catch {
-    return null;   // storage disabled or unavailable; nothing to show
-  }
-  if (!raw) {
-    return null;
-  }
-  try {
-    const flash = JSON.parse(raw) as Flash;
-    if (typeof flash.message !== 'string' || typeof flash.at !== 'number') {
-      return null;
-    }
-    return Date.now() - flash.at <= FLASH_MAX_AGE_MS ? flash.message : null;
-  } catch {
-    return null;
-  }
-}
-
-function writeFlash(message: string): void {
-  try {
-    sessionStorage.setItem(FLASH_KEY, JSON.stringify({ message, at: Date.now() } satisfies Flash));
-  } catch {
-    // Storage unavailable. The redirect still happens; only the confirmation is lost.
-  }
-}
+import { flash, useToast, useToastFlash } from '@wadeck-app/dsl-ui';
 
 export interface MutationFeedbackProps {
   /** `$brains.<id>.$pending` - true while the request is in flight. */
@@ -83,16 +30,9 @@ export function MutationFeedback({ pending, error, successMessage }: MutationFee
   const wasPending = React.useRef(false);
   const reportedError = React.useRef<string | null>(null);
 
-  // A message left by the page we navigated away from.
-  React.useEffect(() => {
-    const flash = readFlash();
-    if (flash) {
-      toast.success(flash);
-    }
-    // Once, on mount. `toast` is rebuilt every render by its provider, so depending on it would
-    // re-announce the flash on every render.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  // A message left by the page we navigated away from. The wait across the full page load (sessionStorage, dropped when
+  // older than 10 s, shown once) is dsl-ui's flash; it is stored under dsl-ui's default key.
+  useToastFlash();
 
   React.useEffect(() => {
     if (error && error !== reportedError.current) {
@@ -109,7 +49,7 @@ export function MutationFeedback({ pending, error, successMessage }: MutationFee
     const justFinished = wasPending.current && pending === false;
     wasPending.current = pending === true;
     if (justFinished && !error && successMessage) {
-      writeFlash(successMessage);
+      flash('success', successMessage);
     }
   }, [pending, error, successMessage, toast]);
 
