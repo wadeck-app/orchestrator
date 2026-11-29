@@ -23,8 +23,9 @@ const loose = { includePrerelease: true };
 // use exports that the shell's version has. Seen live on 2026-11-29: this module used useToastFlash and useConfirmNotifyDialog
 // (dsl-ui 434) while the shell served 429, and two components failed to render ("(0 , x.useToastFlash) is not a function").
 // The shell refuses a module whose declared range its version does not satisfy, with a reason, instead of crashing the page: that
-// only works if the range is at least as high as what the module imports.
-const FIRST_BUILD_WITH_THE_EXPORTS_WE_IMPORT = '2026.11.29-434';
+// only works if the range is at least as high as what the module imports. Build 442 shipped the LogPane props the log viewer
+// uses (showFollowToggle, search 'external', renderLineText, variant 'bare', textClassName, fillHeight 'parent', emptyText).
+const FIRST_BUILD_WITH_THE_EXPORTS_WE_IMPORT = '2026.11.29-442';
 
 describe('manifest dslLib.shared: the range covers the exports the module imports', () => {
   for (const name of ['@wadeck-app/dsl-ui', '@wadeck-app/dsl-renderer']) {

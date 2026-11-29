@@ -38,8 +38,7 @@ describe('LogViewer', () => {
     // Only the header should say "Connecting..." - not the body
     expect(screen.getAllByText('Connecting...')).toHaveLength(1);
     // Body should be empty (no duplicate)
-    const pre = document.querySelector('pre');
-    expect(pre?.textContent?.trim()).toBe('');
+    expect(screen.getByRole('log').textContent?.trim()).toBe('');
   });
 
   // The widget keeps its dark terminal palette in both app themes, so it must
@@ -65,9 +64,9 @@ describe('LogViewer', () => {
     expect(root.style.getPropertyValue('--color-bg')).toBe('#111827');
 
     // The scroll container must sit inside that subtree for inheritance to reach it.
-    const pre = root.querySelector('pre');
-    expect(pre).not.toBeNull();
-    expect(pre!.className).toMatch(/overflow-auto/);
+    const log = root.querySelector('[role="log"]');
+    expect(log).not.toBeNull();
+    expect(log!.className).toMatch(/overflow-auto/);
   });
 
   // The 75vh cap is a fallback for hosts that give the widget no height: without
@@ -271,7 +270,7 @@ describe('LogViewer', () => {
 
     // jsdom gives every element zero height, so scroll position has to be imposed directly.
     function scrollPaneTo(atBottom: boolean): HTMLElement {
-      const pane = document.querySelector('pre')!;
+      const pane = screen.getByRole('log');
       Object.defineProperty(pane, 'scrollHeight', { value: 1000, configurable: true });
       Object.defineProperty(pane, 'clientHeight', { value: 200, configurable: true });
       // 800 is exactly the bottom; 100 is well above it.
@@ -514,6 +513,378 @@ describe('LogViewer', () => {
         // Still Ended: the toggle changes following, not whether output arrives.
         expect(screen.getByText('Ended')).toBeInTheDocument();
       });
+    });
+  });
+
+  // The lines are LogPane's (dsl-ui); what is the page's own is what it feeds, how it links and how it counts.
+  describe('log lines', () => {
+    const API = 'http://orch.test';
+
+    function feed(...messages: string[]): void {
+      const es = MockEventSource.instance!;
+      act(() => {
+        es.onopen!();
+        for (const m of messages) { es.onmessage!({ data: m }); }
+      });
+    }
+
+    function open(props: Partial<React.ComponentProps<typeof LogViewer>> = {}): void {
+      vi.stubGlobal('EventSource', MockEventSource);
+      renderInRouter(<LogViewer jobId="j1" apiBase={API} {...props} />);
+    }
+
+    function search(text: string): void {
+      fireEvent.change(screen.getByRole('searchbox'), { target: { value: text } });
+    }
+
+    it('shows each message as its own line and drops an empty one', () => {
+      open();
+      feed('first', '', 'second');
+
+      expect(screen.getByText('2 lines')).toBeInTheDocument();
+      expect(screen.getByRole('log').querySelectorAll('[data-log-line]')).toHaveLength(2);
+    });
+
+    it('links an http(s) address, opening it directly in a new tab', () => {
+      open();
+      feed('see https://example.test/a?b=1 now');
+
+      const link = screen.getByRole('link', { name: 'https://example.test/a?b=1' });
+      expect(link.getAttribute('href')).toBe('https://example.test/a?b=1');
+      expect(link.getAttribute('target')).toBe('_blank');
+      expect(link.getAttribute('rel')).toBe('noopener noreferrer');
+      expect(screen.getByRole('log').textContent).toBe('see https://example.test/a?b=1 now');
+    });
+
+    // Chrome blocks file:// navigation from an http page: the dashboard server opens it.
+    it('routes a Windows path through /api/open, as a file URL', () => {
+      open();
+      feed('report written to C:\\out\\report.html done');
+
+      const link = screen.getByRole('link', { name: 'C:\\out\\report.html' });
+      expect(link.getAttribute('href')).toBe(`${API}/api/open?path=${encodeURIComponent('file:///C:/out/report.html')}`);
+      expect(link.getAttribute('target')).toBe('_self');
+    });
+
+    it('routes a file:/// URL through /api/open unchanged', () => {
+      open();
+      feed('file:///C:/out/data.json');
+
+      const link = screen.getByRole('link');
+      expect(link.getAttribute('href')).toBe(`${API}/api/open?path=${encodeURIComponent('file:///C:/out/data.json')}`);
+    });
+
+    it('does not link a path whose extension is not one of the known ones', () => {
+      open();
+      feed('C:\\out\\tool.exe');
+
+      expect(screen.queryByRole('link')).toBeNull();
+    });
+
+    it('never links javascript: or data: text, only the addresses next to it', () => {
+      open();
+      feed('javascript:alert(1) data:text/html,x https://ok.test/');
+
+      const links = screen.getAllByRole('link');
+      expect(links).toHaveLength(1);
+      expect(links[0].getAttribute('href')).toBe('https://ok.test/');
+    });
+
+    it('filters the lines by the search text, case-insensitively, and counts lines, not matches', () => {
+      open();
+      feed('Alpha beta beta', 'gamma', 'BETA again');
+      expect(screen.getByText('3 lines')).toBeInTheDocument();
+
+      search('beta');
+
+      expect(screen.getByText('2 / 3 lines')).toBeInTheDocument();
+      const log = screen.getByRole('log');
+      expect(log.querySelectorAll('[data-log-line]')).toHaveLength(2);
+      expect(log.textContent).not.toMatch(/gamma/);
+      // Three occurrences in two lines: the header counts the lines.
+      expect(log.querySelectorAll('mark')).toHaveLength(3);
+      expect([...log.querySelectorAll('mark')].map(m => m.textContent)).toEqual(['beta', 'beta', 'BETA']);
+    });
+
+    it('marks the first match as the active one, and only that one', () => {
+      open();
+      feed('one two', 'two three');
+
+      search('two');
+
+      const marks = [...screen.getByRole('log').querySelectorAll('mark')];
+      expect(marks).toHaveLength(2);
+      expect(marks.map(m => m.getAttribute('data-active'))).toEqual(['true', null]);
+      expect(marks.filter(m => m.getAttribute('aria-current') === 'true')).toHaveLength(1);
+    });
+
+    // The highlight is drawn by the page's own renderer, so a link must not swallow it.
+    it('draws the highlight inside a link and around it', () => {
+      open();
+      feed('see https://example.test/page and example text', 'unrelated');
+
+      search('example');
+
+      expect(screen.getByText('1 / 2 lines')).toBeInTheDocument();
+      const link = screen.getByRole('link');
+      expect(link.getAttribute('href')).toBe('https://example.test/page');
+      expect(link.textContent).toBe('https://example.test/page');
+      expect(link.querySelectorAll('mark')).toHaveLength(1);
+      expect(link.querySelector('mark')!.textContent).toBe('example');
+      expect(screen.getByRole('log').querySelectorAll('mark')).toHaveLength(2);
+      expect(screen.getByRole('log').textContent).toBe('see https://example.test/page and example text');
+    });
+
+    it('treats the search text literally, not as a pattern', () => {
+      open();
+      feed('a.b(c', 'axb(c');
+
+      search('a.b(');
+
+      expect(screen.getByText('1 / 2 lines')).toBeInTheDocument();
+    });
+
+    it('says so when the search matches no line, and counts zero', () => {
+      open();
+      feed('alpha');
+
+      search('zzz');
+
+      expect(screen.getByText('No matching lines.')).toBeInTheDocument();
+      expect(screen.getByText('0 / 1 lines')).toBeInTheDocument();
+    });
+
+    it('shows the "No log output yet" text once connected with nothing received', () => {
+      open();
+      feed();
+
+      expect(screen.getByRole('log').textContent).toBe('No log output yet');
+    });
+
+    it('shows nothing in the pane while connecting', () => {
+      open();
+
+      expect(screen.getByRole('log').textContent).toBe('');
+    });
+
+    it('names the log region after the job', () => {
+      open();
+
+      expect(screen.getByRole('log', { name: 'Log of job j1' })).toBeInTheDocument();
+    });
+
+    // The Live/Paused chip is the one follow control: LogPane's own chip is not drawn beside it.
+    it('has no second follow control', () => {
+      open();
+      feed('x');
+
+      // Ours is the only chip about following...
+      expect(screen.getAllByRole('button', { name: /Live|Paused|Ended|Following/ })).toHaveLength(1);
+      // ...and LogPane's (named exactly "Follow", titled in both states) is not drawn.
+      expect(screen.queryByRole('button', { name: 'Follow' })).toBeNull();
+      expect(screen.queryByTitle(/new lines scroll into view/)).toBeNull();
+      expect(screen.queryByTitle('Paused: click to follow new lines.')).toBeNull();
+      // Paused too: the pane's chip must not appear in that state either.
+      act(() => { screen.getByRole('button', { name: /Following/ }).click(); });
+      expect(screen.queryByRole('button', { name: 'Follow' })).toBeNull();
+      expect(screen.queryByTitle('Paused: click to follow new lines.')).toBeNull();
+    });
+
+    // Searching is not a request to stop following: the pane scrolls to the first match and reports follow off, which the page ignores.
+    describe('typing a search leaves following as the reader left it', () => {
+      function sizePane(): HTMLElement {
+        const pane = screen.getByRole('log');
+        Object.defineProperty(pane, 'scrollHeight', { value: 1000, configurable: true });
+        Object.defineProperty(pane, 'clientHeight', { value: 200, configurable: true });
+        return pane;
+      }
+      function scrollAway(pane: HTMLElement): void {
+        pane.scrollTop = 100;
+        act(() => { pane.dispatchEvent(new Event('scroll')); });
+      }
+      const chip = (): HTMLElement => screen.getByRole('button', { name: /Live|Paused|Ended|Following/ });
+
+      it('keeps following when a query is typed', () => {
+        open();
+        feed('alpha one', 'beta two', 'alpha three');
+        sizePane();
+        expect(chip().getAttribute('aria-pressed')).toBe('true');
+
+        search('alpha');
+
+        expect(screen.getByText('Following')).toBeInTheDocument();
+        expect(screen.queryByText('Paused')).toBeNull();
+        expect(chip().getAttribute('aria-pressed')).toBe('true');
+      });
+
+      it('keeps following when the query is typed key by key and then cleared', () => {
+        open();
+        feed('alpha one', 'beta two');
+        sizePane();
+
+        search('a');
+        search('al');
+        search('alp');
+        search('');
+
+        expect(screen.getByText('Following')).toBeInTheDocument();
+        expect(chip().getAttribute('aria-pressed')).toBe('true');
+      });
+
+      it('still takes new lines to the tail after a query was typed', () => {
+        open();
+        feed('alpha one');
+        const pane = sizePane();
+
+        search('alpha');
+        feed('alpha two');
+
+        expect(pane.scrollTop).toBe(1000);
+      });
+
+      it('stays paused when the reader had paused and then types a query', () => {
+        open();
+        feed('alpha one', 'beta two');
+        const pane = sizePane();
+        scrollAway(pane);
+        expect(screen.getByText('Paused')).toBeInTheDocument();
+
+        search('alpha');
+
+        expect(screen.getByText('Paused')).toBeInTheDocument();
+        expect(chip().getAttribute('aria-pressed')).toBe('false');
+      });
+
+      it('pauses when the reader scrolls away after a query is already applied', () => {
+        open();
+        feed('alpha one', 'beta two');
+        const pane = sizePane();
+        search('alpha');
+        expect(screen.getByText('Following')).toBeInTheDocument();
+
+        scrollAway(pane);
+
+        expect(screen.getByText('Paused')).toBeInTheDocument();
+        expect(chip().getAttribute('aria-pressed')).toBe('false');
+      });
+
+      it('lets the reader pause with the chip while a query is applied, and resume', () => {
+        open();
+        feed('alpha one');
+        sizePane();
+        search('alpha');
+
+        act(() => { chip().click(); });
+        expect(screen.getByText('Paused')).toBeInTheDocument();
+        act(() => { chip().click(); });
+        expect(screen.getByText('Following')).toBeInTheDocument();
+      });
+    });
+
+    // The pane's own filter and the count have to agree on what a match is.
+    it('counts lines with the pane rule on non-ASCII text: "i" does not match a dotted capital I', () => {
+      open();
+      feed('\u0130stanbul', 'istanbul');
+
+      search('i');
+
+      expect(screen.getByRole('log').querySelectorAll('[data-log-line]')).toHaveLength(1);
+      expect(screen.getByText('1 / 2 lines')).toBeInTheDocument();
+    });
+
+    it('counts lines with regex metacharacters in the query as plain text', () => {
+      open();
+      feed('cost (a+b) [x] * ?', 'cost a b', 'a.b');
+
+      search('(a+b) [x] *');
+      expect(screen.getByText('1 / 3 lines')).toBeInTheDocument();
+      expect(screen.getByRole('log').querySelectorAll('[data-log-line]')).toHaveLength(1);
+
+      search('a.b');
+      expect(screen.getByText('1 / 3 lines')).toBeInTheDocument();
+    });
+
+    // A drive letter needs a boundary on its left: it is not the last letter of a word.
+    it('does not link a path-looking tail of a word: ERROR:/tmp/x.log, javascript:/x.html', () => {
+      open();
+      feed('ERROR:/tmp/x.log', 'javascript:/x.html');
+
+      expect(screen.queryByRole('link')).toBeNull();
+    });
+
+    it('still links a drive path after a space, a quote or a parenthesis', () => {
+      open();
+      feed('at C:\\a\\x.log', '"D:/b/y.json"', '(E:\\c\\z.txt)');
+
+      const links = screen.getAllByRole('link');
+      expect(links.map(l => l.textContent)).toEqual(['C:\\a\\x.log', 'D:/b/y.json', 'E:\\c\\z.txt']);
+    });
+
+    it('treats an upper-case FILE:/// URL as a local file, through /api/open', () => {
+      open();
+      feed('FILE:///C:/out/x.html');
+
+      const link = screen.getByRole('link');
+      expect(link.getAttribute('href')).toBe(`${API}/api/open?path=${encodeURIComponent('file:///C:/out/x.html')}`);
+      expect(link.getAttribute('target')).toBe('_self');
+    });
+
+    it('says "No matching lines." when a query is typed and no line has arrived', () => {
+      open();
+      feed();
+
+      search('zzz');
+
+      expect(screen.getByRole('log').textContent).toBe('No matching lines.');
+    });
+
+    it('says "No matching lines." for a query while still connecting, and nothing without one', () => {
+      open();
+
+      expect(screen.getByRole('log').textContent).toBe('');
+      search('zzz');
+      expect(screen.getByRole('log').textContent).toBe('No matching lines.');
+      search('');
+      expect(screen.getByRole('log').textContent).toBe('');
+    });
+
+    it('stays at the bottom as lines arrive while following, and stops once the chip pauses it', () => {
+      open();
+      feed('one');
+      const pane = screen.getByRole('log');
+      Object.defineProperty(pane, 'scrollHeight', { value: 1000, configurable: true });
+      Object.defineProperty(pane, 'clientHeight', { value: 200, configurable: true });
+
+      feed('two');
+      expect(pane.scrollTop).toBe(1000);
+
+      act(() => { screen.getByRole('button', { name: /Following/ }).click(); });
+      pane.scrollTop = 100;
+      feed('three');
+
+      expect(pane.scrollTop).toBe(100);
+    });
+
+    it('follows again from a new run, even when the reader had paused', () => {
+      open();
+      const es = MockEventSource.instance!;
+      feed('one');
+      act(() => { screen.getByRole('button', { name: /Following/ }).click(); });
+      expect(screen.getByText('Paused')).toBeInTheDocument();
+
+      act(() => { es.emit('run-changed'); });
+
+      expect(screen.queryByText('Paused')).toBeNull();
+      expect(screen.getByRole('button', { name: /Following/ }).getAttribute('aria-pressed')).toBe('true');
+    });
+
+    it('keeps every line: nothing is capped', () => {
+      open();
+      feed(...Array.from({ length: 5200 }, (_, i) => `line ${i}`));
+
+      expect(screen.getByText('5200 lines')).toBeInTheDocument();
+      expect(screen.getByRole('log').querySelectorAll('[data-log-line]')).toHaveLength(5200);
+      expect(screen.queryByText(/older lines? hidden/)).toBeNull();
     });
   });
 

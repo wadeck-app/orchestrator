@@ -1,7 +1,7 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { X, RotateCw, ArrowDown, Pause, CircleOff, ChevronsLeftRight, ChevronsRightLeft, Maximize2, Minimize2 } from 'lucide-react';
-import { ChipButton, CompactSelect, SearchBar, ThemeScope, useConfirmNotifyDialog } from '@wadeck-app/dsl-ui';
+import { ChipButton, CompactSelect, LogPane, SearchBar, ThemeScope, useConfirmNotifyDialog } from '@wadeck-app/dsl-ui';
 // Aliased: `isJobRunning` is already this component's state value.
 import { getErrorMessage, isJobRunning as jobHasOpenRun, type ProgressEstimate, type RuntimeEntry } from '../types.js';
 import { JobProgress } from './JobProgress.js';
@@ -15,9 +15,6 @@ import { stripEscapeSequences } from '../strip-ansi.js';
 
 // violations-suppress-start: tailwind/no-raw-color-class,tailwind/no-inline-classname,react/no-raw-button terminal/console pane must stay dark regardless of app theme; semantic surface tokens would invert on light mode; Button component doesn't support icon+label in compact terminal header style
 // @formatter:off
-// How far from the bottom still counts as "at the tail". Sub-pixel scroll heights and the browser
-// clamping scrollTop mean an exact comparison flickers between following and paused.
-const BOTTOM_SLACK_PX = 20;
 // How often the run list is refreshed. Matches the job-status poll below: a new run is exactly the
 // event that changes both, so refreshing at different rates would let the two disagree on screen.
 const RUN_LIST_POLL_MS = 2000;
@@ -61,24 +58,35 @@ const CONTAINER_FILL_CLS = `${CONTAINER_BASE_CLS} ${LOG_FILL_HEIGHT_CLASS}`;
 // Semantic tokens, resolved to the terminal palette by TERMINAL_TOKENS above. These were
 // bg-gray-800/700/900 literals, which is what locked every design-system component out.
 const LOG_HEADER_CLS     = 'flex items-center gap-2 px-3 py-1.5 bg-surface text-muted text-xs rounded-t';
-const LOG_BODY_CLS       = 'flex-1 overflow-auto bg-bg text-green-400 font-mono text-sm p-4 rounded-b';
-// The console green stays literal: it is the terminal's own ink, not a themed surface.
+// The frame of the log pane: the surface under the lines (the bare LogPane has none) and the rounded bottom. A flex column so the
+// pane shrinks inside it (min-h-0) and scrolls itself instead of pushing the page.
+const LOG_FRAME_CLS      = 'flex flex-1 min-h-0 flex-col bg-bg rounded-b';
+// The console green stays literal: it is the terminal's own ink, not a themed surface. Handed to LogPane's textClassName: it lands on the text of every line.
+const LOG_INK_CLS        = 'text-green-400';
+// The highlight marks. The active one (data-active) is what LogPane scrolls to; it is told apart by more than its colour.
+const MARK_CLS           = 'bg-yellow-400 text-gray-900 rounded-sm';
+const ACTIVE_MARK_CLS    = 'bg-orange-400 text-gray-900 rounded-sm underline decoration-2 underline-offset-2';
 // @formatter:on
 // violations-suppress-end: tailwind/no-raw-color-class,tailwind/no-inline-classname
 
 // Matches file:/// URLs, http(s) URLs, and Windows absolute paths with known extensions.
-const URL_RE = /(file:\/\/\/[^\s\r\n]+|https?:\/\/[^\s\r\n]+|[A-Za-z]:[\\\/][^\s\r\n]+\.(?:html?|json|csv|txt|log))/gi;
+// The drive letter must not be the end of a word (the tail of "ERROR" is not a drive): nothing alphanumeric before it.
+const URL_RE = /(file:\/\/\/[^\s\r\n]+|https?:\/\/[^\s\r\n]+|(?<![A-Za-z0-9])[A-Za-z]:[\\\/][^\s\r\n]+\.(?:html?|json|csv|txt|log))/gi;
 
 function toFileUrl(raw: string): string {
-  if (raw.startsWith('file:///') || raw.startsWith('http')) {
+  if (/^http/i.test(raw)) {
     return raw;
+  }
+  // The scheme is case-insensitive (the regex above is): normalise it so the server sees one spelling.
+  if (/^file:\/\/\//i.test(raw)) {
+    return 'file:///' + raw.slice('file:///'.length);
   }
   // Convert Windows path: C:\foo\bar.html -> file:///C:/foo/bar.html
   return 'file:///' + raw.replace(/\\/g, '/');
 }
 
 function isLocalFile(raw: string): boolean {
-  return raw.startsWith('file:///') || /^[A-Za-z]:[\\\/]/.test(raw);
+  return /^file:\/\/\//i.test(raw) || /^[A-Za-z]:[\\\/]/.test(raw);
 }
 
 // Chrome blocks file:// navigation from http:// pages.
@@ -91,45 +99,67 @@ function openHref(raw: string, apiBase: string): string {
   return `${apiBase}/api/open?path=${encodeURIComponent(fileUrl)}`;
 }
 
-function linkify(line: string, highlight: string | undefined, apiBase: string): React.ReactNode {
-  const parts: React.ReactNode[] = [];
-  let last = 0;
-  let m: RegExpExecArray | null;
-  URL_RE.lastIndex = 0;
-
-  const pushText = (text: string): void => {
-    if (!highlight || !text) {
-      parts.push(text);
-      return;
-    }
-    const re = new RegExp(`(${highlight.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')})`, 'gi');
-    const sub = text.split(re);
-    sub.forEach((s, i) => {
-      if (re.test(s)) {
-        // violations-suppress: tailwind/no-raw-color-class search highlight uses yellow which has no semantic token
-        parts.push(<mark key={`h${i}`} className="bg-yellow-400 text-gray-900 rounded-sm">{s}</mark>);
-      } else {
-        parts.push(s);
+/**
+ * The text of one line for LogPane's `renderLineText`: links, with the highlight LogPane computed (`ranges`) drawn on top, also
+ * inside a link. The active match is drawn in an element carrying `data-active="true"` (what the pane scrolls to); a match that
+ * crosses the edge of a link is drawn in two pieces, only the first carries `aria-current`.
+ *
+ * Why not dsl-ui's `linkifyLine`: it links http(s) only, strips trailing punctuation off the address and rewrites the href through
+ * the URL parser, and it has no file:/// or Windows path. This keeps what the page always linked, and routes local files through /api/open.
+ */
+export function renderLogLine(
+  text: string,
+  ranges: ReadonlyArray<readonly [number, number]>,
+  activeRange: readonly [number, number] | null | undefined,
+  apiBase: string,
+): React.ReactNode {
+  let key = 0;
+  let currentGiven = false;
+  // The part [from, to) of the text, with the marks that fall in it.
+  const piece = (from: number, to: number): React.ReactNode[] => {
+    const parts: React.ReactNode[] = [];
+    let at = from;
+    for (const range of ranges) {
+      const start = Math.max(range[0], from);
+      const end = Math.min(range[1], to);
+      if (start >= end || start < at) {
+        continue;
       }
-    });
+      if (start > at) {
+        parts.push(text.slice(at, start));
+      }
+      const active = activeRange !== null && activeRange !== undefined && range[0] === activeRange[0] && range[1] === activeRange[1];
+      const current = active && !currentGiven;
+      if (current) {
+        currentGiven = true;
+      }
+      parts.push(
+        // violations-suppress: tailwind/no-raw-color-class search highlight uses yellow which has no semantic token
+        <mark key={key++} data-active={active ? 'true' : undefined} aria-current={current ? 'true' : undefined}
+          className={active ? ACTIVE_MARK_CLS : MARK_CLS}>{text.slice(start, end)}</mark>,
+      );
+      at = end;
+    }
+    if (at < to) {
+      parts.push(text.slice(at, to));
+    }
+    return parts;
   };
 
-  while ((m = URL_RE.exec(line)) !== null) {
-    if (m.index > last) {
-      pushText(line.slice(last, m.index));
-    }
-    const href = openHref(m[0], apiBase);
-    parts.push(
+  const nodes: React.ReactNode[] = [];
+  let at = 0;
+  // matchAll works on its own copy of the (global) regex: no lastIndex shared between lines.
+  for (const m of text.matchAll(URL_RE)) {
+    nodes.push(...piece(at, m.index));
+    nodes.push(
       // violations-suppress: tailwind/no-raw-color-class link inside dark terminal - no semantic token for terminal-link color
-      <a key={m.index} href={href} target={isLocalFile(m[0]) ? '_self' : '_blank'} rel="noopener noreferrer"
-        className="underline opacity-80 hover:opacity-100">{m[0]}</a>
+      <a key={key++} href={openHref(m[0], apiBase)} target={isLocalFile(m[0]) ? '_self' : '_blank'} rel="noopener noreferrer"
+        className="underline opacity-80 hover:opacity-100">{piece(m.index, m.index + m[0].length)}</a>,
     );
-    last = m.index + m[0].length;
+    at = m.index + m[0].length;
   }
-  if (last < line.length) {
-    pushText(line.slice(last));
-  }
-  return parts.length > 0 ? parts : line;
+  nodes.push(...piece(at, text.length));
+  return nodes;
 }
 
 // `segments` and `droppedSegments` come from /api/logs/<id>/runs; an older server leaves them out.
@@ -191,18 +221,15 @@ export function LogViewer({ jobId, apiBase = getApiBase(), fill = false, progres
    * way. Anything reading this has to decide what to do with `null` rather than get `false` by default.
    */
   const [isJobRunning, setIsJobRunning] = useState<boolean | null>(null);
-  // Single source of truth for following the tail. It used to be three: this flag, a `paused`
-  // state derived from the scroll position, and a `userScrolledUp` ref that silently vetoed the
-  // flag. Scrolling up set the veto and the label without touching the flag, so the button still
-  // claimed auto-scroll was on; the first click then merely turned the flag off and a second was
-  // needed to actually resume. That is the "I have to click twice" -- the button and the behaviour
-  // were reading different variables.
+  // Single source of truth for following the tail, and it is the one LogPane follows: it is handed over as `follow`, and the
+  // pane reports the reader scrolling away from / back to the bottom through `onFollowChange`, which lands here. It used to be
+  // three variables (this flag, a `paused` state derived from the scroll position, a `userScrolledUp` ref that vetoed the flag),
+  // which is how the button claimed auto-scroll was on while the pane was paused ("I have to click twice").
   const [autoScroll, setAutoScroll] = useState(true);
   const [killing, setKilling] = useState(false);
   const [restarting, setRestarting] = useState(false);
   const { confirm, notify, dialog } = useConfirmNotifyDialog();
   const [widePane, toggleWidePane] = useWidePane();
-  const containerRef = useRef<HTMLPreElement>(null);
 
   /*
    * Whether the pane can still receive output, which is a different question from whether it is
@@ -288,26 +315,6 @@ export function LogViewer({ jobId, apiBase = getApiBase(), fill = false, progres
     return () => { es.close(); };
   }, [jobId, apiBase, selectedRun]);
 
-  useEffect(() => {
-    const el = containerRef.current;
-    if (!el || !autoScroll) {
-      return;
-    }
-    el.scrollTop = el.scrollHeight;
-  }, [lines, autoScroll]);
-
-  const handleScroll = (): void => {
-    const el = containerRef.current;
-    if (!el) {
-      return;
-    }
-    // Scrolling away from the tail IS switching following off, and scrolling back to it switches
-    // following on. Expressing it as the one flag is what keeps the button honest: it can no
-    // longer show a state that the scroll handler has quietly overridden.
-    const atBottom = el.scrollHeight - el.scrollTop - el.clientHeight < BOTTOM_SLACK_PX;
-    setAutoScroll(atBottom);
-  };
-
   // Asks, then kills. The gate used to be a bare confirm(), which blocks the page and cannot be
   // styled -- inside a terminal pane it also arrives in the browser's chrome, nothing like what the
   // reader is looking at. See useConfirmNotifyDialog (dsl-ui).
@@ -371,24 +378,60 @@ export function LogViewer({ jobId, apiBase = getApiBase(), fill = false, progres
     }
   };
 
+  // LogPane jumps to the tail by itself when follow turns on (resuming included): no scrolling to do here. It is told to follow
+  // through the one flag, so the chip and the pane cannot read different variables.
   const handleAutoScrollToggle = (): void => {
-    // The next value is computed once and used for both the state and the scroll. Branching on
-    // `autoScroll` after calling the setter read the value from before the click, so resuming
-    // skipped the jump to the tail and only the second click ever scrolled.
-    const next = !autoScroll;
-    setAutoScroll(next);
-    if (next) {
-      const el = containerRef.current;
-      if (el) {
-        el.scrollTop = el.scrollHeight;
-      }
-    }
+    setAutoScroll(!autoScroll);
   };
 
-  const filtered = search
-    ? lines.filter(l => l.toLowerCase().includes(search.toLowerCase()))
-    : lines;
-  const matchCount = search ? filtered.length : null;
+  // The number of lines the pane shows for the query, by the pane's own rule (a case-insensitive RegExp of the escaped query: not
+  // toLowerCase().includes, which disagrees on text like a dotted capital I). LogPane counts matches (several per line), not lines,
+  // hence not its onMatchCountChange. Memoised: a render that changes neither the lines nor the query does not scan them again.
+  const matchCount = useMemo(() => {
+    if (!search) {
+      return null;
+    }
+    const re = new RegExp(search.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i');
+    return lines.filter(l => re.test(l)).length;
+  }, [lines, search]);
+
+  /*
+   * Typing a search must not change following. LogPane goes to the first match when the query changes and reports follow off, as it
+   * does for Enter in its own search box; here the reader never asked to stop following, and the page never did that. For the commit
+   * that applies a new query that report is ignored (our flag is left as the reader set it), and the pane is then told to follow
+   * again for one render: its own "last reported" state says "off" after that report, and a later scroll away from the bottom would
+   * not be reported (it reports transitions only) and so would not pause the chip.
+   */
+  const searchJustChanged = useRef(false);
+  const [resyncPane, setResyncPane] = useState(false);
+  const handleSearch = (value: string): void => {
+    if (value !== search) {
+      searchJustChanged.current = true;
+    }
+    setSearch(value);
+  };
+  // Runs after LogPane's own effects of the same commit (children first), which is where it reports: the window is that commit.
+  useEffect(() => {
+    searchJustChanged.current = false;
+  }, [search]);
+  useEffect(() => {
+    if (resyncPane) {
+      setResyncPane(false);
+    }
+  }, [resyncPane]);
+  const handlePaneFollowChange = (follow: boolean): void => {
+    if (!follow && searchJustChanged.current) {
+      setResyncPane(true);
+      return;
+    }
+    setAutoScroll(follow);
+  };
+
+  const renderLineText = useCallback(
+    (text: string, ranges: ReadonlyArray<readonly [number, number]>, activeRange?: readonly [number, number] | null) =>
+      renderLogLine(text, ranges, activeRange, apiBase),
+    [apiBase],
+  );
 
   return (
     // theme="dark" for the UA chrome - the scrollbar and the run select are browser-painted, and in
@@ -559,7 +602,7 @@ export function LogViewer({ jobId, apiBase = getApiBase(), fill = false, progres
               filtering per keystroke, which a log tail needs. */}
           <SearchBar
             value={search}
-            onChange={setSearch}
+            onChange={handleSearch}
             placeholder="Search..."
             debounceMs={0}
             size="sm"
@@ -571,16 +614,31 @@ export function LogViewer({ jobId, apiBase = getApiBase(), fill = false, progres
           </div>
         </div>
       </div>
-      <pre ref={containerRef} onScroll={handleScroll} className={LOG_BODY_CLS}>
-        {filtered.length === 0 && connected
-          ? <span className="text-muted">{search ? 'No matching lines.' : 'No log output yet'}</span>
-          : filtered.map((line, i) => (
-            <React.Fragment key={i}>
-              {linkify(line, search || undefined, apiBase)}
-              {i < filtered.length - 1 ? '\n' : null}
-            </React.Fragment>
-          ))}
-      </pre>
+      <div className={LOG_FRAME_CLS}>
+        <LogPane
+          lines={lines}
+          ariaLabel={`Log of job ${jobId}`}
+          variant="bare"
+          textClassName={LOG_INK_CLS}
+          // Under the toolbar, in a frame that takes what is left. Without `fill` the pane keeps its own 75vh cap and shrinks with the frame.
+          fillHeight={fill ? 'parent' : false}
+          // Our chip is the follow control and the only one: it drives the pane, the pane reports the reader's scrolling back to it.
+          showFollowToggle={false}
+          follow={autoScroll && !resyncPane}
+          onFollowChange={handlePaneFollowChange}
+          // Our SearchBar owns the input and the count. The pane only marks and filters, as the page always did.
+          search="external"
+          searchMode="filter"
+          query={search}
+          renderLineText={renderLineText}
+          // The stream is stripped on ingest (see stripEscapeSequences): nothing left for the pane to strip, and nothing capped.
+          stripAnsi={false}
+          maxLines={Infinity}
+          // With a query and no line at all the pane would say "No log output yet": the answer to the query is that nothing matches.
+          // While connecting the pane stays blank otherwise, the header says "Connecting...".
+          emptyText={search ? 'No matching lines.' : connected ? 'No log output yet' : ''}
+        />
+      </div>
       {/* violations-suppress-end: tailwind/no-raw-color-class */}
       {dialog}
     </ThemeScope>

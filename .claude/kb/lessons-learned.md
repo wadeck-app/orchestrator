@@ -452,3 +452,9 @@ Started a copy of the real launcher with a temp config dir to test bundle lookup
 **Problem:** Module 644 imported useToastFlash / useConfirmNotifyDialog (dsl-ui 434, `latest`) while app-core's shell served dsl-ui 429: the module bundle takes @wadeck-app/dsl-ui from the host at runtime (singleton), so JobCardGrid and MutationFeedback failed to render ("(0 , x.useToastFlash) is not a function"). CI, the unit tests and the local build were all green because they use the installed 434.
 **Fix:** Declare the minimum in manifest.json `dslLib.shared` (">=2026.11.29-434" for dsl-ui and dsl-renderer; the shell refuses a module whose range it does not satisfy, with a reason, instead of crashing a page) and pin it with src/backend/manifest-dsl-lib.test.ts. After publishing a module that uses a new dsl-ui export, open the real app-core page BEFORE saying it works: the shell version is the one that counts (`curl localhost:4850/build-info.json` shows dslUi).
 **Context:** `app-core-cli check`/`package` do not yet compare the module's installed dsl-ui with the shell's (gap on app-core's list). When bumping the lock to a new dsl-ui, also raise the range here.
+
+### TriggerButton.test "shows Triggered then reverts to idle" fails once in a full run, passes alone
+
+**Problem:** In a full `npx vitest run` of dsl-lib-orch (dsl-ui 442, load from 80+ files in parallel) this test failed once at 89 ms; run alone it passed twice (14/14).
+**Fix:** None yet. The test asserts "Triggered" right after `await userEvent.click` and waits `FAST_MS + 200` ms of REAL time for the revert, so it depends on timer scheduling under load. Convert it to fake timers (as the repo's other timing tests) when it shows up again.
+**Context:** Not touched by the LogViewer migration; recorded because the same test could turn the CI red.
