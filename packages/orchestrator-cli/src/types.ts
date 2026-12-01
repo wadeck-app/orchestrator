@@ -471,6 +471,8 @@ export interface CliDeps {
   /** Starts the daemon detached under the Node watchdog; `watchdog` and `launcher` carry the deprecated/removed flags so they are reported. */
   startDaemon: (opts?: { watchdog?: boolean; launcher?: boolean }) => void;
   configDir: string;
+  /** `orch status` seam: the clock that picks which two daily logs the auto-update health is read from (default: now). Tests set it. */
+  updateFailuresNow?: Date;
   /** Where the one-line success answers of `add` and `edit` go (default: stdout). `ensure` runs those two and says its own outcome instead. */
   say?: (line: string) => void;
   /** Called with the command before it runs: checks the start-at-login entry (startup-check.ts). Only the real entry point sets it. */

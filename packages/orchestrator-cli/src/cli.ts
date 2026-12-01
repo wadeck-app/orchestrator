@@ -24,6 +24,8 @@ import { stripAnsi } from './ansi.js';
 import { systemTime } from './time-service.js';
 import { isReleaseVersion, devBuildRefusalMessage } from '@wadeck-app/shared-cli/ReleaseVersion';
 import { updateNotice } from './update-notice.js';
+import { readUpdateFailures, describeUpdateFailures, type UpdateFailures } from './update-failures.js';
+import { loadDaemonConfig } from './daemonConfig.js';
 import { execWarning, unsupervisedWarning, type ExecRunView } from './unsupervised-warning.js';
 
 /** Error codes that mean "the connection to the daemon failed", whatever Node's message happens to say. */
@@ -954,15 +956,29 @@ export async function runCli(argv: string[], deps: Partial<CliDeps> = {}): Promi
       } catch (e) {
         progressError = getErrorMessage(e);
       }
+      // Auto-update health, from the updater's own log (it is a detached process: nothing else shows its failures).
+      // Read here, not by the daemon: a daemon that cannot update itself is the case this has to report.
+      let autoUpdate: UpdateFailures | undefined;
+      if (loadDaemonConfig(configDir).autoUpdate) {
+        const failures = readUpdateFailures({ configDir, now: deps.updateFailuresNow ?? new Date() });
+        if (failures.failing || failures.unreadable.length > 0) {
+          autoUpdate = failures;
+        }
+      }
       if (forceJson || !process.stdout.isTTY) {
         console.log(JSON.stringify({
-          ...data, ...(info ? { info } : {}), ...(infoError !== undefined ? { infoError } : {}),
+          ...data, ...(info ? { info } : {}), ...(autoUpdate ? { autoUpdate } : {}), ...(infoError !== undefined ? { infoError } : {}),
           ...(progress ? { progress } : {}), ...(progressError !== undefined ? { progressError } : {}),
         }));
       } else {
         console.log(`pid=${data.pid}  port=${data.port}  uptime=${data.uptime ?? '?'}s`);
         if (info) {
           for (const line of describeDaemonInfo(info)) {
+            console.log(line);
+          }
+        }
+        if (autoUpdate) {
+          for (const line of describeUpdateFailures(autoUpdate)) {
             console.log(line);
           }
         }

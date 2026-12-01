@@ -158,6 +158,8 @@ own spawn interval, not a `config.yml` key). `@wadeck-app/shared-updater`'s own 
 throttle, which other `@wadeck-app` CLIs rely on when they have no schedule of their own, is
 bypassed for this daemon (`skipThrottle`) since the two would otherwise beat against each other.
 
+The updater is a detached process: its only trace is `<configDir>/logs/<YYYY-MM-DD>.ndjson` (UTC day). With `autoUpdate` on, `orch status` reads the last 256 KB of today's and yesterday's file and, when the attempts since the last success (`is up to date`, `updated to`, `repaired`) all failed, prints `auto-update: FAILING since <date>Z (<n> attempts, last <time>Z): <reason>. Fix: <the log's "Repair with:" command, else orch cli update>`; `--json` carries the same data as `autoUpdate`. A log that exists but cannot be read is named in an `auto-update: cannot read its log <path>: <cause>` line. Nothing is printed when the last attempt succeeded, no attempt is logged, or `autoUpdate` is `false`.
+
 ### Interrupted updates and rollback
 
 The updater (`@wadeck-app/shared-updater`) journals the install in `<configDir>/update-state.json` (`status: "applying"`, with the updater `pid` and the `npmPid`) before it runs `npm install -g`. After the install it verifies the installed version and runs `orch cli self-check`; a failed install, a version mismatch or a failed self-check reinstalls the previous version.
