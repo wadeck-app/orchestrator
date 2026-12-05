@@ -62,6 +62,14 @@ describe('job card variants: type vs tags', () => {
       expect(renderCard(variant, { tags: [] }).container.querySelector('[data-job-tags]')).toBeNull();
     });
 
+    // A wrapping header pushes the checkbox onto its own line above a long title: the title truncates instead.
+    it('keeps the checkbox on the title row: the header group does not wrap', () => {
+      const { getByText } = renderCard(variant, { label: 'GitHub MCP server (http, shared)', tags: ['db'] });
+      const group = getByText('GitHub MCP server (http, shared)').parentElement!;
+      expect(group.className).toContain('flex-nowrap');
+      expect(group.className).not.toContain('flex-wrap');
+    });
+
     it('keeps the selection checkbox and the toggle', () => {
       const { container } = render(
         <MemoryRouter>

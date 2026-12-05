@@ -130,7 +130,7 @@ export function jobCardParts(requested: JobCardVariant, job: Job, style: JobCard
   }
   const tags = job.tags ?? [];
   const hasTags = tags.length > 0;
-  const none: JobCardParts = { cardCls: '', overlay: null, inline: null, trailing: null, nowrap: false, rightCls: '', meta: null, tags: null };
+  const none: JobCardParts = { cardCls: '', overlay: null, inline: null, trailing: null, nowrap: variant !== 'baseline', rightCls: '', meta: null, tags: null };
   const typeColors = style.typeColors[job.type];
 
   switch (variant) {
