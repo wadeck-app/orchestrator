@@ -1,11 +1,12 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { LayoutGrid, LayoutList, FileText } from 'lucide-react';
-import { ButtonAction, ButtonLink, Checkbox, ColumnHelpers, DataTable, IconButton, Spinner, type TableColumn, useConfirmNotifyDialog } from '@wadeck-app/dsl-ui';
+import { ButtonAction, ButtonLink, Checkbox, ColumnHelpers, DataTable, IconButton, Spinner, type TableColumn, useAbTest, useConfirmNotifyDialog, useRegisterAbTests } from '@wadeck-app/dsl-ui';
 import { getErrorMessage, isJobRunning, isRunCancelled, isRunFailed, isRunSkipped, latestRun, runEndReason, type RuntimeEntry } from '../types.js';
 import { postTrigger, readErrorSentence } from '../trigger-job.js';
 import type { JobWithHistory } from '../job-with-history.js';
 import { JobCard, TYPE_BADGE_BASE, TYPE_COLORS } from './JobCard.js';
+import { JOB_CARD_AB_ID, JOB_CARD_VARIANT_OPTIONS } from './job-card-variants.js';
 import { JobStatusBadge } from './JobStatusBadge.js';
 import { JobEtaCell } from './JobEtaCell.js';
 import { JobProgressBarCell } from './JobProgressBarCell.js';
@@ -199,6 +200,9 @@ function useRefreshPastEta(items: JobCardGridProps['items'], onRefreshWanted: ((
  */
 export function JobCardGrid({ items, loadError, search = '', filter = 'all', filters, uptimeMap, onExport, onImport, onToggle, onJobClick, onAddJob, onBulkEnable, onBulkDisable, onBulkTrigger, onBulkDelete, onAfterBulk, onAfterTrigger, onRefreshWanted }: JobCardGridProps): React.ReactElement {
   const navigate = useNavigate();
+  // Once here, not per card: N cards would register N tests. Outside a host with <AbExperiments> (or in production) it is the baseline.
+  const typeVsTags = useAbTest({ id: JOB_CARD_AB_ID, label: 'Card: type vs tags', initial: 'baseline', options: JOB_CARD_VARIANT_OPTIONS });
+  useRegisterAbTests([typeVsTags]);
   const [viewMode, setViewMode] = useState<ViewMode>(readViewMode);
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const { confirm, notify, dialog } = useConfirmNotifyDialog();
@@ -520,7 +524,7 @@ export function JobCardGrid({ items, loadError, search = '', filter = 'all', fil
       {viewMode === 'grid' ? (
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {visible.map((item) => (
-            <JobCard key={item.job.id} job={item.job} runHistory={item.runHistory}
+            <JobCard key={item.job.id} job={item.job} runHistory={item.runHistory} variant={typeVsTags.value}
               uptimePercent={uptimeMap?.[item.job.id] ?? item.uptimePercent}
               progress={item.progress}
               consecutiveFailures={getConsecutiveFailures(item.runHistory)}

@@ -8,6 +8,7 @@ import { PROGRESS_MODES, progressModeOf } from '../progress-modes.js';
 import { inputsFromRestart, restartFromInputs, retryConflictMessage, validateRestartInputs, type RestartFieldErrors } from '../restart-policy.js';
 import { LIVENESS_TIMEOUT_DEFAULT_SECONDS, livenessTimeoutError } from '../liveness-timeout.js';
 import { RestartFields } from './RestartFields.js';
+import { TagsField } from './TagsField.js';
 import { ButtonAction, ButtonCancel, CronBuilder, FieldDateRange, FieldDateTime, FieldNumber, FieldSelect, FieldText, FieldTextarea, IconButton, type DateRange, type FieldSelectOption } from '@wadeck-app/dsl-ui';
 
 // @formatter:off
@@ -654,7 +655,7 @@ export function JobForm({ initial, onSubmit, onCancel, busy }: JobFormProps): Re
         {errors?.description && <p role="alert" className="mt-1 text-xs text-danger">{errors.description}</p>}
       </div>
 
-      <FieldText label="Tags (comma-separated)" value={tagInput} onChange={setTagInput} placeholder="scraper, daily, production" />
+      <TagsField value={tagInput} onChange={setTagInput} />
 
       <FieldSelect
         label="Type"

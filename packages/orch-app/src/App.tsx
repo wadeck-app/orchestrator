@@ -1,7 +1,7 @@
 import React from 'react';
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { GenericPageRunner } from '@wadeck-app/dsl-renderer';
-import { ToastProvider } from '@wadeck-app/dsl-ui';
+import { AbExperiments, ToastProvider } from '@wadeck-app/dsl-ui';
 import { appRegistry } from './registry.js';
 import { fetcher } from './fetcher.js';
 import { dslRoutes } from './generated/routes.js';
@@ -15,6 +15,8 @@ export default function App(): React.ReactElement {
     // from a flash left behind by a redirect - has somewhere to render. MutationFeedback throws
     // without it, which is deliberate: a silent no-op notification is worse than none.
     <ToastProvider>
+      {/* The A/B dock (development builds only): job-card variants, see dsl-lib-orch job-card-variants. */}
+      <AbExperiments>
       <BrowserRouter>
       <div className="min-h-screen bg-bg">
         <NavBar />
@@ -27,6 +29,7 @@ export default function App(): React.ReactElement {
         </Routes>
       </div>
       </BrowserRouter>
+      </AbExperiments>
     </ToastProvider>
   );
 }

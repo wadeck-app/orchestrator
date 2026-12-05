@@ -13,6 +13,7 @@ import { NextFireCountdown } from './NextFireCountdown.js';
 import { TriggerButton } from './TriggerButton.js';
 import { EnableToggle } from './EnableToggle.js';
 import { appPath } from '../runtime-config.js';
+import { jobCardParts, type JobCardVariant } from './job-card-variants.js';
 
 export interface JobCardProps {
   job: Job;
@@ -34,6 +35,11 @@ export interface JobCardProps {
    * "Pending" beside "Expires in 0s" across a tick boundary.
    */
   nowMs?: number;
+  /**
+   * How the job type and the tags are told apart. Chosen once by the grid (A/B dock) so N cards do not register N tests;
+   * `baseline` is the original rendering.
+   */
+  variant?: JobCardVariant;
 }
 
 // @formatter:off
@@ -198,10 +204,11 @@ function failureStreakSince(runHistory: RuntimeEntry[], count: number): string |
  * @registryCategory composite
  * @registryTags job card
  */
-export function JobCard({ job, runHistory, uptimePercent, progress, consecutiveFailures, onTrigger, onToggle, onClick, selected, onSelect, nowMs }: JobCardProps): React.ReactElement {
+export function JobCard({ job, runHistory, uptimePercent, progress, consecutiveFailures, onTrigger, onToggle, onClick, selected, onSelect, nowMs, variant = 'baseline' }: JobCardProps): React.ReactElement {
   const streak = successStreak(runHistory);
   const now = nowMs ?? Date.now();
   const descriptionLine = descriptionFirstLine(job.description);
+  const parts = jobCardParts(variant, job, { typeColors: TYPE_COLORS, badgeBase: TYPE_BADGE_BASE, tagColor });
 
   /*
    * A `once` job has exactly one firing, so the furniture of a recurring job is noise on its card: an
@@ -216,9 +223,10 @@ export function JobCard({ job, runHistory, uptimePercent, progress, consecutiveF
   const hasLogs = !isOnce || job.spent === true;
 
   return (
-    <div className={CARD_CLS} onClick={onClick}>
+    <div className={parts.cardCls === '' ? CARD_CLS : `${CARD_CLS} ${parts.cardCls}`} data-job-card-variant={variant} onClick={onClick}>
+      {parts.overlay}
       <div className="flex items-start justify-between gap-2 mb-2">
-        <div className="flex items-center gap-2 min-w-0 flex-wrap">
+        <div className={`flex items-center gap-2 min-w-0 ${parts.nowrap ? 'flex-nowrap' : 'flex-wrap'}`}>
           {onSelect != null && (
             // aria-label because the box has no visible label: it was previously an unlabelled
             // raw input, announced as nothing at all.
@@ -231,16 +239,19 @@ export function JobCard({ job, runHistory, uptimePercent, progress, consecutiveF
             />
           )}
           <span className="font-semibold text-content truncate">{job.label}</span>
-          <span className={`${TYPE_BADGE_BASE} ${TYPE_COLORS[job.type]}`}>{job.type}</span>
-          {(job.tags ?? []).map(tag => {
-            const { bg, text } = tagColor(tag);
-            return (
-              <span key={tag} className={`${TYPE_BADGE_BASE} ${bg} ${text}`}>{tag}</span>
-            );
-          })}
+          {parts.inline}
         </div>
-        <EnableToggle job={job} onToggle={onToggle} />
+        {parts.trailing === null && parts.rightCls === ''
+          ? <EnableToggle job={job} onToggle={onToggle} />
+          : (
+            <div className={`flex items-center gap-2 shrink-0 ${parts.rightCls}`}>
+              {parts.trailing}
+              <EnableToggle job={job} onToggle={onToggle} />
+            </div>
+          )}
       </div>
+      {parts.meta}
+      {parts.tags}
 
       {/*
         * First line only, one line, truncated by CSS. The whole text is the native title: dsl-ui's Tooltip
