@@ -17,16 +17,15 @@ function renderCard(job: Partial<Job> = {}, extra: Partial<React.ComponentProps<
 }
 
 describe('job card: centred type ribbon', () => {
-  it('draws the type as a ribbon centred on the top edge, with its icon and colour tokens', () => {
+  // The ribbon itself (position, shape, height) is dsl-ui's TopRibbon; what is the card's own is what it is given.
+  const ribbonOf = (container: HTMLElement, type = 'cron') => container.querySelector(`[title="Job type: ${type}"]`)!;
+
+  it('draws the type as a ribbon with the type text, its icon and the type colour tokens', () => {
     const { container } = renderCard({ tags: ['db'] });
-    const type = container.querySelector('[data-job-type]')!;
-    expect(type.getAttribute('data-job-type')).toBe('cron');
-    expect(type.textContent).toBe('cron');
-    expect(type.querySelector('[data-job-type-icon="cron"]')).not.toBeNull();
-    const cls = type.className.split(' ');
-    for (const c of ['absolute', 'top-0', 'left-1/2', '-translate-x-1/2']) {
-      expect(cls).toContain(c);
-    }
+    const ribbon = ribbonOf(container);
+    expect(ribbon.textContent).toBe('cron');
+    expect(ribbon.querySelector('svg')).not.toBeNull();
+    const cls = ribbon.className.split(' ');
     for (const c of TYPE_COLORS.cron.split(' ')) {
       expect(cls).toContain(c);
     }
@@ -34,16 +33,16 @@ describe('job card: centred type ribbon', () => {
 
   it('is not inside the title row, and the card is its positioning context', () => {
     const { container, getByText } = renderCard({ tags: ['db'] });
-    const type = container.querySelector('[data-job-type]')!;
+    const ribbon = ribbonOf(container);
     const titleRow = getByText('Job A').closest('div.flex.items-start')!;
-    expect(titleRow.contains(type)).toBe(false);
-    expect(type.parentElement!.className.split(' ')).toContain('relative');
+    expect(titleRow.contains(ribbon)).toBe(false);
+    expect(ribbon.parentElement!.className.split(' ')).toContain('relative');
   });
 
   it('shows a distinct icon per job type', () => {
     const icons = (['cron', 'startup', 'once', 'manual'] as const).map(type => {
       const { container } = renderCard({ type, schedule: undefined });
-      return container.querySelector('[data-job-type-icon]')!.innerHTML;
+      return ribbonOf(container, type).querySelector('svg')!.getAttribute('class');
     });
     expect(new Set(icons).size).toBe(4);
   });
@@ -61,7 +60,7 @@ describe('job card: tags', () => {
       expect(pill.className).toContain('rounded');
     }
     expect(container.querySelector('[data-job-tags]')).toBeNull();
-    expect(container.querySelector('[data-job-type]')!.textContent).not.toContain('db');
+    expect(container.querySelector('[title="Job type: cron"]')!.textContent).not.toContain('db');
   });
 
   it('a card without tags renders no tag pill and no tags container', () => {

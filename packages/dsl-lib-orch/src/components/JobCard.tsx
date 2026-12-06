@@ -1,6 +1,6 @@
 import React from 'react';
 import { Flame, AlertTriangle, CalendarClock, Clock, FileText, Hand, Play, Power, type LucideIcon } from 'lucide-react';
-import { ButtonLink, Checkbox, Progress, Tooltip } from '@wadeck-app/dsl-ui';
+import { ButtonLink, Checkbox, Progress, Tooltip, TopRibbon } from '@wadeck-app/dsl-ui';
 import { isJobRunning, isRunActive, isRunCancelled, isRunFailed, isRunSkipped, latestRun, runEndReason, type Job, type ProgressEstimate, type RuntimeEntry, type TriggerRefused } from '../types.js';
 import { windowStateAt } from '../active-window.js';
 import { descriptionFirstLine } from '../job-description.js';
@@ -13,7 +13,6 @@ import { NextFireCountdown } from './NextFireCountdown.js';
 import { TriggerButton } from './TriggerButton.js';
 import { EnableToggle } from './EnableToggle.js';
 import { appPath } from '../runtime-config.js';
-import { TopRibbon } from './TopRibbon.js';
 
 export interface JobCardProps {
   job: Job;
@@ -228,13 +227,7 @@ export function JobCard({ job, runHistory, uptimePercent, progress, consecutiveF
   return (
     <div className={CARD_CLS} onClick={onClick}>
       {/* Hangs from the top border inside the card's 16px top padding (the ribbon is 16px high), centred so it is clear of the checkbox and the toggle: the header keeps its height. */}
-      <TopRibbon
-        label={job.type}
-        title={`Job type: ${job.type}`}
-        icon={<TypeIcon size={10} aria-hidden="true" data-job-type-icon={job.type} className="shrink-0" />}
-        className={TYPE_COLORS[job.type]}
-        data-job-type={job.type}
-      />
+      <TopRibbon label={job.type} title={`Job type: ${job.type}`} icon={TypeIcon} className={TYPE_COLORS[job.type]} />
       <div className="flex items-start justify-between gap-2 mb-2">
         {/* The tags wrap under the title when they do not fit; the checkbox and the title stay together on their row (the title truncates). */}
         <div className="flex flex-wrap items-center gap-2 min-w-0">
