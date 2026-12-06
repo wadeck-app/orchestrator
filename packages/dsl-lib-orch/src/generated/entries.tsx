@@ -2241,8 +2241,7 @@ export const JobCardEntry: ComponentRegistryEntry = {
 		const selected = coerceProp(resolveExpressionValue(node['selected'], ctx), 'JobCard.selected', 'primitive', false) as import('../components/JobCard.js').JobCardProps['selected']
 		const onSelect = coerceProp(resolveExpressionValue(node['onSelect'], ctx), 'JobCard.onSelect', 'function', false) as import('../components/JobCard.js').JobCardProps['onSelect']
 		const nowMs = coerceProp(resolveExpressionValue(node['nowMs'], ctx), 'JobCard.nowMs', 'primitive', false) as import('../components/JobCard.js').JobCardProps['nowMs']
-		const variant = (resolveExpressionValue(node['variant'], ctx)) as import('../components/JobCard.js').JobCardProps['variant']
-		return <JobCard job={job} runHistory={runHistory} uptimePercent={uptimePercent} progress={progress} consecutiveFailures={consecutiveFailures} onTrigger={onTrigger} onToggle={onToggle} onClick={onClick} selected={selected} onSelect={onSelect} nowMs={nowMs} variant={variant} />
+		return <JobCard job={job} runHistory={runHistory} uptimePercent={uptimePercent} progress={progress} consecutiveFailures={consecutiveFailures} onTrigger={onTrigger} onToggle={onToggle} onClick={onClick} selected={selected} onSelect={onSelect} nowMs={nowMs} />
 	},
 }
 
@@ -2826,7 +2825,7 @@ DaemonStatusEntry.knownKeys = process.env.NODE_ENV !== 'production' ? ["compact"
 DesignSwitcherEntry.knownKeys = process.env.NODE_ENV !== 'production' ? ["current","jobId"] : [];
 EnableToggleEntry.knownKeys = process.env.NODE_ENV !== 'production' ? ["job","onToggle"] : [];
 FailureOverlayEntry.knownKeys = process.env.NODE_ENV !== 'production' ? ["refreshMs"] : [];
-JobCardEntry.knownKeys = process.env.NODE_ENV !== 'production' ? ["consecutiveFailures","job","nowMs","onClick","onSelect","onToggle","onTrigger","progress","runHistory","selected","uptimePercent","variant"] : [];
+JobCardEntry.knownKeys = process.env.NODE_ENV !== 'production' ? ["consecutiveFailures","job","nowMs","onClick","onSelect","onToggle","onTrigger","progress","runHistory","selected","uptimePercent"] : [];
 JobCardGridEntry.allowedChildren = {"filters":["filter","atomic","composite","layout"]};
 JobCardGridEntry.knownKeys = process.env.NODE_ENV !== 'production' ? ["filter","filters","items","loadError","onAddJob","onAfterBulk","onAfterTrigger","onBulkDelete","onBulkDisable","onBulkEnable","onBulkTrigger","onExport","onImport","onJobClick","onRefreshWanted","onToggle","search","uptimeMap"] : [];
 JobConfigDisplayEntry.knownKeys = process.env.NODE_ENV !== 'production' ? ["job"] : [];

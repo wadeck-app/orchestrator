@@ -15,7 +15,7 @@ export default function App(): React.ReactElement {
     // from a flash left behind by a redirect - has somewhere to render. MutationFeedback throws
     // without it, which is deliberate: a silent no-op notification is worse than none.
     <ToastProvider>
-      {/* The A/B dock (development builds only): job-card variants, see dsl-lib-orch job-card-variants. */}
+      {/* The A/B dock (development builds only): experiments declared with useAbTest in dsl-lib-orch (the job form's Tags field). */}
       <AbExperiments>
       <BrowserRouter>
       <div className="min-h-screen bg-bg">

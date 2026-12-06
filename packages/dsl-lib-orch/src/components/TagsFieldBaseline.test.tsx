@@ -3,8 +3,6 @@ import { render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { AbExperiments } from '@wadeck-app/dsl-ui';
 import { TagsField } from './TagsField.js';
-import { jobCardParts } from './job-card-variants.js';
-import type { Job } from '../types.js';
 
 afterEach(() => {
   vi.restoreAllMocks();
@@ -24,18 +22,5 @@ describe('TagsField on the reference (baseline) variant', () => {
     expect(fetchSpy).not.toHaveBeenCalled();
     expect(screen.queryByText(/Tag suggestions unavailable/)).toBeNull();
     vi.unstubAllGlobals();
-  });
-});
-
-describe('jobCardParts with a variant the page made up', () => {
-  const job = { id: 'j', type: 'cron', label: 'J', command: 'x', enabled: true, triggerMode: 'fire-and-forget' } as Job;
-  const style = { typeColors: { cron: 'c', startup: 's', once: 'o', manual: 'm' }, badgeBase: 'b', tagColor: () => ({ bg: 'bg', text: 'tx' }) };
-
-  it('says which values exist and draws the baseline instead of throwing', () => {
-    const error = vi.spyOn(console, 'error').mockImplementation(() => {});
-    // @ts-expect-error a DSL page can pass any string
-    const parts = jobCardParts('foo', job, style);
-    expect(parts.inline).not.toBeNull();
-    expect(error).toHaveBeenCalledWith(expect.stringMatching(/variant "foo".*baseline.*meta-line/s));
   });
 });

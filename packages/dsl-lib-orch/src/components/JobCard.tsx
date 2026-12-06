@@ -1,5 +1,5 @@
 import React from 'react';
-import { Flame, AlertTriangle, FileText, Play } from 'lucide-react';
+import { Flame, AlertTriangle, CalendarClock, Clock, FileText, Hand, Play, Power, type LucideIcon } from 'lucide-react';
 import { ButtonLink, Checkbox, Progress, Tooltip } from '@wadeck-app/dsl-ui';
 import { isJobRunning, isRunActive, isRunCancelled, isRunFailed, isRunSkipped, latestRun, runEndReason, type Job, type ProgressEstimate, type RuntimeEntry, type TriggerRefused } from '../types.js';
 import { windowStateAt } from '../active-window.js';
@@ -13,7 +13,7 @@ import { NextFireCountdown } from './NextFireCountdown.js';
 import { TriggerButton } from './TriggerButton.js';
 import { EnableToggle } from './EnableToggle.js';
 import { appPath } from '../runtime-config.js';
-import { jobCardParts, type JobCardVariant } from './job-card-variants.js';
+import { TopRibbon } from './TopRibbon.js';
 
 export interface JobCardProps {
   job: Job;
@@ -35,11 +35,6 @@ export interface JobCardProps {
    * "Pending" beside "Expires in 0s" across a tick boundary.
    */
   nowMs?: number;
-  /**
-   * How the job type and the tags are told apart. Chosen once by the grid (A/B dock) so N cards do not register N tests;
-   * `baseline` is the original rendering.
-   */
-  variant?: JobCardVariant;
 }
 
 // @formatter:off
@@ -49,6 +44,13 @@ export const TYPE_COLORS: Record<Job['type'], string> = {
   once:    'bg-tag-once-bg text-tag-once',
   // dsl-ui's muted tokens had 4.3:1 text (light) and a pill the colour of the card (dark): own tokens.
   manual:  'bg-tag-manual-bg text-tag-manual',
+};
+
+const TYPE_ICON: Record<Job['type'], LucideIcon> = {
+  cron:    Clock,
+  startup: Power,
+  once:    CalendarClock,
+  manual:  Hand,
 };
 
 // Tag color palette (6 semantic tokens added to tailwind.config + index.css)
@@ -101,7 +103,8 @@ function tagColor(name: string): { bg: string; text: string } {
 }
 
 // @formatter:off
-const CARD_CLS        = 'rounded-lg border border-border p-4 shadow-sm hover:shadow-md transition-shadow cursor-pointer bg-surface';
+// relative: the type ribbon hangs from the card's top border
+const CARD_CLS        = 'relative rounded-lg border border-border p-4 shadow-sm hover:shadow-md transition-shadow cursor-pointer bg-surface';
 export const TYPE_BADGE_BASE = 'inline-flex items-center px-1.5 py-0.5 rounded text-xs font-medium shrink-0';
 // @formatter:on
 
@@ -204,11 +207,11 @@ function failureStreakSince(runHistory: RuntimeEntry[], count: number): string |
  * @registryCategory composite
  * @registryTags job card
  */
-export function JobCard({ job, runHistory, uptimePercent, progress, consecutiveFailures, onTrigger, onToggle, onClick, selected, onSelect, nowMs, variant = 'baseline' }: JobCardProps): React.ReactElement {
+export function JobCard({ job, runHistory, uptimePercent, progress, consecutiveFailures, onTrigger, onToggle, onClick, selected, onSelect, nowMs }: JobCardProps): React.ReactElement {
   const streak = successStreak(runHistory);
+  const TypeIcon = TYPE_ICON[job.type];
   const now = nowMs ?? Date.now();
   const descriptionLine = descriptionFirstLine(job.description);
-  const parts = jobCardParts(variant, job, { typeColors: TYPE_COLORS, badgeBase: TYPE_BADGE_BASE, tagColor });
 
   /*
    * A `once` job has exactly one firing, so the furniture of a recurring job is noise on its card: an
@@ -223,35 +226,39 @@ export function JobCard({ job, runHistory, uptimePercent, progress, consecutiveF
   const hasLogs = !isOnce || job.spent === true;
 
   return (
-    <div className={parts.cardCls === '' ? CARD_CLS : `${CARD_CLS} ${parts.cardCls}`} data-job-card-variant={variant} onClick={onClick}>
-      {parts.overlay}
+    <div className={CARD_CLS} onClick={onClick}>
+      {/* Hangs from the top border inside the card's 16px top padding (the ribbon is 16px high), centred so it is clear of the checkbox and the toggle: the header keeps its height. */}
+      <TopRibbon
+        label={job.type}
+        title={`Job type: ${job.type}`}
+        icon={<TypeIcon size={10} aria-hidden="true" data-job-type-icon={job.type} className="shrink-0" />}
+        className={TYPE_COLORS[job.type]}
+        data-job-type={job.type}
+      />
       <div className="flex items-start justify-between gap-2 mb-2">
-        <div className={`flex items-center gap-2 min-w-0 ${parts.nowrap ? 'flex-nowrap' : 'flex-wrap'}`}>
-          {onSelect != null && (
-            // aria-label because the box has no visible label: it was previously an unlabelled
-            // raw input, announced as nothing at all.
-            <Checkbox
-              checked={selected ?? false}
-              onChange={() => {}}
-              onClick={onSelect}
-              aria-label={`Select ${job.label}`}
-              className="shrink-0 cursor-pointer"
-            />
-          )}
-          <span className="font-semibold text-content truncate">{job.label}</span>
-          {parts.inline}
+        {/* The tags wrap under the title when they do not fit; the checkbox and the title stay together on their row (the title truncates). */}
+        <div className="flex flex-wrap items-center gap-2 min-w-0">
+          <div className="flex flex-nowrap items-center gap-2 min-w-0">
+            {onSelect != null && (
+              // aria-label because the box has no visible label: it was previously an unlabelled
+              // raw input, announced as nothing at all.
+              <Checkbox
+                checked={selected ?? false}
+                onChange={() => {}}
+                onClick={onSelect}
+                aria-label={`Select ${job.label}`}
+                className="shrink-0 cursor-pointer"
+              />
+            )}
+            <span className="font-semibold text-content truncate">{job.label}</span>
+          </div>
+          {(job.tags ?? []).map(tag => {
+            const { bg, text } = tagColor(tag);
+            return <span key={tag} className={`${TYPE_BADGE_BASE} ${bg} ${text}`}>{tag}</span>;
+          })}
         </div>
-        {parts.trailing === null && parts.rightCls === ''
-          ? <EnableToggle job={job} onToggle={onToggle} />
-          : (
-            <div className={`flex items-center gap-2 shrink-0 ${parts.rightCls}`}>
-              {parts.trailing}
-              <EnableToggle job={job} onToggle={onToggle} />
-            </div>
-          )}
+        <EnableToggle job={job} onToggle={onToggle} />
       </div>
-      {parts.meta}
-      {parts.tags}
 
       {/*
         * First line only, one line, truncated by CSS. The whole text is the native title: dsl-ui's Tooltip
