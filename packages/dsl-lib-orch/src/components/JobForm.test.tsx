@@ -111,6 +111,13 @@ function fill(label: RegExp, value: string): void {
   fireEvent.change(screen.getByLabelText(label), { target: { value } });
 }
 
+// The Tags field shows its tags as chips (the default autocomplete): each one is removed with its own button.
+function removeTags(...tags: string[]): void {
+  for (const tag of tags) {
+    fireEvent.click(screen.getByRole('button', { name: `Remove tag ${tag}` }));
+  }
+}
+
 describe('JobForm sends what the daemon requires', () => {
   it('asks for an id when creating, since the daemon rejects a job without one', () => {
     renderNewForm(vi.fn().mockResolvedValue(undefined));
@@ -447,7 +454,7 @@ describe('JobForm clears fields the user emptied', () => {
     const onSubmit = vi.fn().mockResolvedValue(undefined);
     renderEditForm({ ...EXISTING_CRON, tags: ['daily', 'scraper'] }, onSubmit);
 
-    fill(/^Tags/, '');
+    removeTags('daily', 'scraper');
     saveButton().click();
 
     await waitFor(() => expect(onSubmit).toHaveBeenCalled());
@@ -773,7 +780,7 @@ describe('JobForm clears fields the user emptied', () => {
     renderEditForm({ ...EXISTING_CRON, cwd: 'C:/work', tags: ['daily'] }, onSubmit);
 
     fill(/^Working directory/, '');
-    fill(/^Tags/, '');
+    removeTags('daily');
     saveButton().click();
 
     await waitFor(() => expect(onSubmit).toHaveBeenCalled());

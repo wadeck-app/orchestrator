@@ -337,7 +337,13 @@ describe('TagsField (the A/B host of the job form)', () => {
     );
   }
 
-  it('renders the plain comma-separated field by default (baseline)', () => {
+  it('renders the combobox by default (the variant chosen for the form), the plain field stays available as "baseline"', () => {
+    window.history.replaceState({}, '', '/');
+    const { unmount } = render(<Host />);
+    expect(screen.getByRole('combobox')).toBeInTheDocument();
+    expect(screen.queryByLabelText('Tags (comma-separated)')).toBeNull();
+    unmount();
+    window.history.replaceState({}, '', '/?ab.job-tags-autocomplete=baseline');
     render(<Host />);
     expect(screen.getByLabelText('Tags (comma-separated)')).toHaveValue('a, b');
   });

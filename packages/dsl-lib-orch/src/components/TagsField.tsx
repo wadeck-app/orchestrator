@@ -89,7 +89,7 @@ export interface TagsFieldProps {
  * not depend on the variant.
  */
 export function TagsField({ value, onChange, existingTags }: TagsFieldProps): React.ReactElement {
-  const test = useAbTest({ id: 'job-tags-autocomplete', label: 'Tags autocomplete', initial: 'baseline', options: VARIANTS });
+  const test = useAbTest({ id: 'job-tags-autocomplete', label: 'Tags autocomplete', initial: 'combobox', options: VARIANTS });
   useRegisterAbTests([test]);
   const { tags: existing, error } = useExistingTags(existingTags, test.value !== 'baseline');
   const chips = useMemo(() => parseTags(value), [value]);

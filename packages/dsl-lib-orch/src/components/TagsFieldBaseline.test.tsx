@@ -9,12 +9,14 @@ afterEach(() => {
   localStorage.clear();
 });
 
-describe('TagsField on the reference (baseline) variant', () => {
+describe('TagsField on the plain (baseline) variant', () => {
   it('does not read the job list and shows no "suggestions unavailable" note, whatever the daemon answers', async () => {
     const fetchSpy = vi.fn().mockRejectedValue(new Error('down'));
     vi.stubGlobal('fetch', fetchSpy);
+    // The plain field is no longer the default: it is chosen with the dock (or the link).
+    window.history.replaceState({}, '', '/?ab.job-tags-autocomplete=baseline');
     render(
-      <AbExperiments enabled={false}>
+      <AbExperiments enabled>
         <TagsField value="a, b" onChange={() => {}} />
       </AbExperiments>,
     );
