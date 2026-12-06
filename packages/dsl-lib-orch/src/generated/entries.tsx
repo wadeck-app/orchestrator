@@ -49,7 +49,6 @@ const TimeBrushLazy = React.lazy(() => import('@wadeck-app/dsl-ui/dist/component
 const TimeBrush = (props: React.ComponentProps<typeof TimeBrushLazy>) => <LazyBoundary><TimeBrushLazy {...props} /></LazyBoundary>
 const TimeSeriesChartLazy = React.lazy(() => import('@wadeck-app/dsl-ui/dist/components/display/TimeSeriesChart.js').then(m => ({ default: m.TimeSeriesChart })))
 const TimeSeriesChart = (props: React.ComponentProps<typeof TimeSeriesChartLazy>) => <LazyBoundary><TimeSeriesChartLazy {...props} /></LazyBoundary>
-import { TopRibbon } from '@wadeck-app/dsl-ui/dist/components/display/TopRibbon.js'
 import { VerticalTimeline } from '@wadeck-app/dsl-ui/dist/components/display/VerticalTimeline.js'
 import { ButtonCancel } from '@wadeck-app/dsl-ui/dist/components/form/ButtonCancel.js'
 import { ButtonSave } from '@wadeck-app/dsl-ui/dist/components/form/ButtonSave.js'
@@ -1209,19 +1208,6 @@ export const TimeSeriesChartEntry: ComponentRegistryEntry = {
 	},
 }
 
-export const TopRibbonEntry: ComponentRegistryEntry = {
-	name: 'TopRibbon', category: 'atomic', tags: ["ribbon","label","badge","edge","tag","kind"],
-	nodeSchema: null as never,
-	propSchema: process.env.NODE_ENV !== 'production' ? (nodeSchemas0 as Record<string, unknown>)['TopRibbonNodeSchema'] as ComponentRegistryEntry['propSchema'] : undefined,
-	render: ({ node, ctx }: RegistryRenderProps) => {
-		const label = coerceProp(resolveExpressionValue(node['label'], ctx), 'TopRibbon.label', 'string', true) as import('@wadeck-app/dsl-ui/dist/components/display/TopRibbon.js').TopRibbonProps['label']
-		const icon = (resolveExpressionValue(node['icon'], ctx)) as import('@wadeck-app/dsl-ui/dist/components/display/TopRibbon.js').TopRibbonProps['icon']
-		const variant = coerceProp(resolveExpressionValue(node['variant'], ctx), 'TopRibbon.variant', 'primitive', false) as import('@wadeck-app/dsl-ui/dist/components/display/TopRibbon.js').TopRibbonProps['variant']
-		const title = coerceProp(resolveExpressionValue(node['title'], ctx), 'TopRibbon.title', 'string', false) as import('@wadeck-app/dsl-ui/dist/components/display/TopRibbon.js').TopRibbonProps['title']
-		return <TopRibbon label={label} icon={icon} variant={variant} title={title} />
-	},
-}
-
 export const VerticalTimelineEntry: ComponentRegistryEntry = {
 	name: 'VerticalTimeline', category: 'atomic', tags: ["timeline","steps","progress"],
 	nodeSchema: null as never,
@@ -1487,11 +1473,16 @@ export const CardEntry: ComponentRegistryEntry = {
 		const shadow = coerceProp(resolveExpressionValue(node['shadow'], ctx), 'Card.shadow', 'primitive', false) as import('@wadeck-app/dsl-ui/dist/components/layout/Card.js').CardProps['shadow']
 		const border = coerceProp(resolveExpressionValue(node['border'], ctx), 'Card.border', 'primitive', false) as import('@wadeck-app/dsl-ui/dist/components/layout/Card.js').CardProps['border']
 		const header = node['header'] as unknown[] | undefined
+		const ribbonLabel = coerceProp(resolveExpressionValue(node['ribbonLabel'], ctx), 'Card.ribbonLabel', 'string', false) as import('@wadeck-app/dsl-ui/dist/components/layout/Card.js').CardProps['ribbonLabel']
+		const ribbonIcon = (resolveExpressionValue(node['ribbonIcon'], ctx)) as import('@wadeck-app/dsl-ui/dist/components/layout/Card.js').CardProps['ribbonIcon']
+		const ribbonVariant = coerceProp(resolveExpressionValue(node['ribbonVariant'], ctx), 'Card.ribbonVariant', 'primitive', false) as import('@wadeck-app/dsl-ui/dist/components/layout/Card.js').CardProps['ribbonVariant']
+		const ribbonTitle = coerceProp(resolveExpressionValue(node['ribbonTitle'], ctx), 'Card.ribbonTitle', 'string', false) as import('@wadeck-app/dsl-ui/dist/components/layout/Card.js').CardProps['ribbonTitle']
+		const ribbonClassName = coerceProp(resolveExpressionValue(node['ribbonClassName'], ctx), 'Card.ribbonClassName', 'string', false) as import('@wadeck-app/dsl-ui/dist/components/layout/Card.js').CardProps['ribbonClassName']
 		const footer = node['footer'] as unknown[] | undefined
 		const onClick = coerceProp(resolveExpressionValue(node['onClick'], ctx), 'Card.onClick', 'function', false) as import('@wadeck-app/dsl-ui/dist/components/layout/Card.js').CardProps['onClick']
 		const fill = coerceProp(resolveExpressionValue(node['fill'], ctx), 'Card.fill', 'primitive', false) as import('@wadeck-app/dsl-ui/dist/components/layout/Card.js').CardProps['fill']
 		return (
-			<Card padding={padding} shadow={shadow} border={border} header={header ? renderChildren(header, registry, ctx) : null} footer={footer ? renderChildren(footer, registry, ctx) : null} onClick={onClick} fill={fill}>
+			<Card padding={padding} shadow={shadow} border={border} header={header ? renderChildren(header, registry, ctx) : null} ribbonLabel={ribbonLabel} ribbonIcon={ribbonIcon} ribbonVariant={ribbonVariant} ribbonTitle={ribbonTitle} ribbonClassName={ribbonClassName} footer={footer ? renderChildren(footer, registry, ctx) : null} onClick={onClick} fill={fill}>
 				{items ? renderChildren(items, registry, ctx) : null}
 			</Card>
 		)
@@ -2578,7 +2569,6 @@ export const allEntries: ComponentRegistryEntry[] = [
 	ThresholdValueEntry,
 	TimeBrushEntry,
 	TimeSeriesChartEntry,
-	TopRibbonEntry,
 	VerticalTimelineEntry,
 	ButtonCancelEntry,
 	ButtonSaveEntry,
@@ -2730,7 +2720,6 @@ ThresholdValueEntry.knownKeys = process.env.NODE_ENV !== 'production' ? ["exceed
 TimeBrushEntry.knownKeys = process.env.NODE_ENV !== 'production' ? ["data","domain","height","initialWindow","kind","marginRight","syncGroup","valueKey","xKey","yAxisWidth"] : [];
 TimeSeriesChartEntry.itemKeys = {"series":{"keys":["key","name","color","width","dots","pointColorKey","detailKey","gapDash","legend","kind","fromKey","decimals","showValue","axis"]},"bands":{"keys":["from","to","color","opacity","label"]},"rangeAreas":{"keys":["lowKey","highKey","name","color","opacity","legend"]},"legendItems":{"keys":["label","color"]}};
 TimeSeriesChartEntry.knownKeys = process.env.NODE_ENV !== 'production' ? ["bands","data","domain","emptyMessage","gapDashAfterDays","height","initialWindow","legendItems","marginRight","rangeAreas","series","syncGroup","title","xFormat","xKey","yAxisWidth","yDecimals","yFormat","yIncludeZero","yRightAxisWidth","yRightDecimals","yRightFormat","yRightIncludeZero","yRightUnit","yUnit"] : [];
-TopRibbonEntry.knownKeys = process.env.NODE_ENV !== 'production' ? ["icon","label","title","variant"] : [];
 VerticalTimelineEntry.knownKeys = process.env.NODE_ENV !== 'production' ? ["ariaLabel","infoLabel","statusLabels","steps"] : [];
 ButtonCancelEntry.knownKeys = process.env.NODE_ENV !== 'production' ? ["disabled","disabledReason","label","onCancel"] : [];
 ButtonSaveEntry.knownKeys = process.env.NODE_ENV !== 'production' ? ["disabledReason","hasChanges","isPending","label","loadingStyle","onClick"] : [];
@@ -2769,7 +2758,7 @@ ActionBarEntry.allowedChildren = {"items":["action-bar-item"]};
 ActionBarEntry.knownKeys = process.env.NODE_ENV !== 'production' ? ["items"] : [];
 ActionBarEntry.providesContext = ["ButtonContext"];
 CardEntry.allowedChildren = {"items":["atomic","composite","disposition"]};
-CardEntry.knownKeys = process.env.NODE_ENV !== 'production' ? ["border","fill","footer","header","items","onClick","padding","shadow"] : [];
+CardEntry.knownKeys = process.env.NODE_ENV !== 'production' ? ["border","fill","footer","header","items","onClick","padding","ribbonClassName","ribbonIcon","ribbonLabel","ribbonTitle","ribbonVariant","shadow"] : [];
 CardActionsEntry.knownKeys = process.env.NODE_ENV !== 'production' ? ["items"] : [];
 CardActionsEntry.providesContext = ["ButtonContext"];
 CollapsibleEntry.allowedChildren = {"header":["atomic","composite"],"items":["atomic","composite","disposition"]};

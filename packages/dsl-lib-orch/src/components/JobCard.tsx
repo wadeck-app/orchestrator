@@ -1,6 +1,6 @@
 import React from 'react';
 import { Flame, AlertTriangle, CalendarClock, Clock, FileText, Hand, Play, Power, type LucideIcon } from 'lucide-react';
-import { ButtonLink, Checkbox, Progress, Tooltip, TopRibbon } from '@wadeck-app/dsl-ui';
+import { ButtonLink, Card, Checkbox, Progress, Tooltip } from '@wadeck-app/dsl-ui';
 import { isJobRunning, isRunActive, isRunCancelled, isRunFailed, isRunSkipped, latestRun, runEndReason, type Job, type ProgressEstimate, type RuntimeEntry, type TriggerRefused } from '../types.js';
 import { windowStateAt } from '../active-window.js';
 import { descriptionFirstLine } from '../job-description.js';
@@ -102,8 +102,6 @@ function tagColor(name: string): { bg: string; text: string } {
 }
 
 // @formatter:off
-// relative: the type ribbon hangs from the card's top border
-const CARD_CLS        = 'relative rounded-lg border border-border p-4 shadow-sm hover:shadow-md transition-shadow cursor-pointer bg-surface';
 export const TYPE_BADGE_BASE = 'inline-flex items-center px-1.5 py-0.5 rounded text-xs font-medium shrink-0';
 // @formatter:on
 
@@ -225,9 +223,19 @@ export function JobCard({ job, runHistory, uptimePercent, progress, consecutiveF
   const hasLogs = !isOnce || job.spent === true;
 
   return (
-    <div className={CARD_CLS} onClick={onClick}>
-      {/* Hangs from the top border inside the card's 16px top padding (the ribbon is 16px high), centred so it is clear of the checkbox and the toggle: the header keeps its height. */}
-      <TopRibbon label={job.type} title={`Job type: ${job.type}`} icon={TypeIcon} className={TYPE_COLORS[job.type]} />
+    // The type is the card's ribbon (dsl-ui Card draws it in its own 16px row above the content, centred, so it covers
+    // neither the checkbox nor the toggle). padding none + the px-4 pb-4 box below: that row replaces the old top padding, so the card keeps its height.
+    <Card
+      padding="none"
+      ribbonLabel={job.type}
+      ribbonIcon={TypeIcon}
+      ribbonTitle={`Job type: ${job.type}`}
+      ribbonClassName={TYPE_COLORS[job.type]}
+      // Not Card's onClick: a clickable Card is role="button" and its accessible name is the whole content of the card,
+      // which makes every control inside it ambiguous (two "Already running" buttons). The click stays on the body, as before.
+      className="cursor-pointer hover:shadow-md transition-shadow"
+    >
+    <div className="px-4 pb-4" onClick={onClick}>
       <div className="flex items-start justify-between gap-2 mb-2">
         {/* The tags wrap under the title when they do not fit; the checkbox and the title stay together on their row (the title truncates). */}
         <div className="flex flex-wrap items-center gap-2 min-w-0">
@@ -409,5 +417,6 @@ export function JobCard({ job, runHistory, uptimePercent, progress, consecutiveF
         <TriggerButton jobId={job.id} onTrigger={onTrigger} size="sm" />
       </div>
     </div>
+    </Card>
   );
 }
