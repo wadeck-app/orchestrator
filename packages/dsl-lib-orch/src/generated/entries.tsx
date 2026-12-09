@@ -121,7 +121,6 @@ import { AuditEntryIcon } from '../components/AuditEntryIcon.js'
 import { AuditEntryRow } from '../components/AuditEntryRow.js'
 import { AuditList } from '../components/AuditList.js'
 import { DaemonStatus } from '../components/DaemonStatus.js'
-import { DesignSwitcher } from '../components/DesignSwitcher.js'
 import { EnableToggle } from '../components/EnableToggle.js'
 import { FailureOverlay } from '../components/FailureOverlay.js'
 import { JobCard } from '../components/JobCard.js'
@@ -141,9 +140,7 @@ import { NextFireCountdown } from '../components/NextFireCountdown.js'
 import { ResourceHistory } from '../components/ResourceHistory.js'
 import { RunHistory } from '../components/RunHistory.js'
 import { RunTelemetry } from '../components/RunTelemetry.js'
-import { RunningAlertDetail } from '../components/RunningAlertDetail.js'
 import { RunningBannerDetail } from '../components/RunningBannerDetail.js'
-import { RunningInlineDetail } from '../components/RunningInlineDetail.js'
 import { ScheduleTimeline } from '../components/ScheduleTimeline.js'
 import { TriggerBadge } from '../components/TriggerBadge.js'
 import { TriggerButton } from '../components/TriggerButton.js'
@@ -2204,16 +2201,6 @@ export const DaemonStatusEntry: ComponentRegistryEntry = {
 	},
 }
 
-export const DesignSwitcherEntry: ComponentRegistryEntry = {
-	name: 'DesignSwitcher', category: 'atomic', tags: ["design","switcher","navigation","compare"],
-	nodeSchema: null as never,
-	render: ({ node, ctx }: RegistryRenderProps) => {
-		const jobId = coerceProp(resolveExpressionValue(node['jobId'], ctx), 'DesignSwitcher.jobId', 'string', false) as import('../components/DesignSwitcher.js').DesignSwitcherProps['jobId']
-		const current = coerceProp(resolveExpressionValue(node['current'], ctx), 'DesignSwitcher.current', 'string', false) as import('../components/DesignSwitcher.js').DesignSwitcherProps['current']
-		return <DesignSwitcher jobId={jobId} current={current} />
-	},
-}
-
 export const EnableToggleEntry: ComponentRegistryEntry = {
 	name: 'EnableToggle', category: 'composite', tags: ["toggle","enable","disable"],
 	nodeSchema: null as never,
@@ -2438,25 +2425,6 @@ export const RunTelemetryEntry: ComponentRegistryEntry = {
 	},
 }
 
-export const RunningAlertDetailEntry: ComponentRegistryEntry = {
-	name: 'RunningAlertDetail', category: 'composite', tags: ["job","detail","running","alert","design-b"],
-	nodeSchema: null as never,
-	render: ({ node, ctx }: RegistryRenderProps) => {
-		const job = coerceProp(resolveExpressionValue(node['job'], ctx), 'RunningAlertDetail.job', 'object', true) as import('../components/RunningAlertDetail.js').RunningAlertDetailProps['job']
-		const jobId = coerceProp(resolveExpressionValue(node['jobId'], ctx), 'RunningAlertDetail.jobId', 'string', true) as import('../components/RunningAlertDetail.js').RunningAlertDetailProps['jobId']
-		const runHistory = coerceProp(resolveExpressionValue(node['runHistory'], ctx), 'RunningAlertDetail.runHistory', 'array', false) as import('../components/RunningAlertDetail.js').RunningAlertDetailProps['runHistory']
-		const progress = coerceProp(resolveExpressionValue(node['progress'], ctx), 'RunningAlertDetail.progress', 'object', false, true) as import('../components/RunningAlertDetail.js').RunningAlertDetailProps['progress']
-		const onAfterTrigger = coerceProp(resolveExpressionValue(node['onAfterTrigger'], ctx), 'RunningAlertDetail.onAfterTrigger', 'function', false) as import('../components/RunningAlertDetail.js').RunningAlertDetailProps['onAfterTrigger']
-		const onDelete = coerceProp(resolveExpressionValue(node['onDelete'], ctx), 'RunningAlertDetail.onDelete', 'function', false) as import('../components/RunningAlertDetail.js').RunningAlertDetailProps['onDelete']
-		const onDryRun = coerceProp(resolveExpressionValue(node['onDryRun'], ctx), 'RunningAlertDetail.onDryRun', 'function', false) as import('../components/RunningAlertDetail.js').RunningAlertDetailProps['onDryRun']
-		const onRestart = coerceProp(resolveExpressionValue(node['onRestart'], ctx), 'RunningAlertDetail.onRestart', 'function', false) as import('../components/RunningAlertDetail.js').RunningAlertDetailProps['onRestart']
-		const onViewLogs = coerceProp(resolveExpressionValue(node['onViewLogs'], ctx), 'RunningAlertDetail.onViewLogs', 'function', false) as import('../components/RunningAlertDetail.js').RunningAlertDetailProps['onViewLogs']
-		const onEdit = coerceProp(resolveExpressionValue(node['onEdit'], ctx), 'RunningAlertDetail.onEdit', 'function', false) as import('../components/RunningAlertDetail.js').RunningAlertDetailProps['onEdit']
-		const onKill = coerceProp(resolveExpressionValue(node['onKill'], ctx), 'RunningAlertDetail.onKill', 'function', false) as import('../components/RunningAlertDetail.js').RunningAlertDetailProps['onKill']
-		return <RunningAlertDetail job={job} jobId={jobId} runHistory={runHistory} progress={progress} onAfterTrigger={onAfterTrigger} onDelete={onDelete} onDryRun={onDryRun} onRestart={onRestart} onViewLogs={onViewLogs} onEdit={onEdit} onKill={onKill} />
-	},
-}
-
 export const RunningBannerDetailEntry: ComponentRegistryEntry = {
 	name: 'RunningBannerDetail', category: 'composite', tags: ["job","detail","running","banner","design-a"],
 	nodeSchema: null as never,
@@ -2473,25 +2441,6 @@ export const RunningBannerDetailEntry: ComponentRegistryEntry = {
 		const onEdit = coerceProp(resolveExpressionValue(node['onEdit'], ctx), 'RunningBannerDetail.onEdit', 'function', false) as import('../components/RunningBannerDetail.js').RunningBannerDetailProps['onEdit']
 		const onKill = coerceProp(resolveExpressionValue(node['onKill'], ctx), 'RunningBannerDetail.onKill', 'function', false) as import('../components/RunningBannerDetail.js').RunningBannerDetailProps['onKill']
 		return <RunningBannerDetail job={job} jobId={jobId} runHistory={runHistory} progress={progress} onAfterTrigger={onAfterTrigger} onDelete={onDelete} onDryRun={onDryRun} onRestart={onRestart} onViewLogs={onViewLogs} onEdit={onEdit} onKill={onKill} />
-	},
-}
-
-export const RunningInlineDetailEntry: ComponentRegistryEntry = {
-	name: 'RunningInlineDetail', category: 'composite', tags: ["job","detail","running","inline","design-c"],
-	nodeSchema: null as never,
-	render: ({ node, ctx }: RegistryRenderProps) => {
-		const job = coerceProp(resolveExpressionValue(node['job'], ctx), 'RunningInlineDetail.job', 'object', true) as import('../components/RunningInlineDetail.js').RunningInlineDetailProps['job']
-		const jobId = coerceProp(resolveExpressionValue(node['jobId'], ctx), 'RunningInlineDetail.jobId', 'string', true) as import('../components/RunningInlineDetail.js').RunningInlineDetailProps['jobId']
-		const runHistory = coerceProp(resolveExpressionValue(node['runHistory'], ctx), 'RunningInlineDetail.runHistory', 'array', false) as import('../components/RunningInlineDetail.js').RunningInlineDetailProps['runHistory']
-		const progress = coerceProp(resolveExpressionValue(node['progress'], ctx), 'RunningInlineDetail.progress', 'object', false, true) as import('../components/RunningInlineDetail.js').RunningInlineDetailProps['progress']
-		const onAfterTrigger = coerceProp(resolveExpressionValue(node['onAfterTrigger'], ctx), 'RunningInlineDetail.onAfterTrigger', 'function', false) as import('../components/RunningInlineDetail.js').RunningInlineDetailProps['onAfterTrigger']
-		const onDelete = coerceProp(resolveExpressionValue(node['onDelete'], ctx), 'RunningInlineDetail.onDelete', 'function', false) as import('../components/RunningInlineDetail.js').RunningInlineDetailProps['onDelete']
-		const onDryRun = coerceProp(resolveExpressionValue(node['onDryRun'], ctx), 'RunningInlineDetail.onDryRun', 'function', false) as import('../components/RunningInlineDetail.js').RunningInlineDetailProps['onDryRun']
-		const onRestart = coerceProp(resolveExpressionValue(node['onRestart'], ctx), 'RunningInlineDetail.onRestart', 'function', false) as import('../components/RunningInlineDetail.js').RunningInlineDetailProps['onRestart']
-		const onViewLogs = coerceProp(resolveExpressionValue(node['onViewLogs'], ctx), 'RunningInlineDetail.onViewLogs', 'function', false) as import('../components/RunningInlineDetail.js').RunningInlineDetailProps['onViewLogs']
-		const onEdit = coerceProp(resolveExpressionValue(node['onEdit'], ctx), 'RunningInlineDetail.onEdit', 'function', false) as import('../components/RunningInlineDetail.js').RunningInlineDetailProps['onEdit']
-		const onKill = coerceProp(resolveExpressionValue(node['onKill'], ctx), 'RunningInlineDetail.onKill', 'function', false) as import('../components/RunningInlineDetail.js').RunningInlineDetailProps['onKill']
-		return <RunningInlineDetail job={job} jobId={jobId} runHistory={runHistory} progress={progress} onAfterTrigger={onAfterTrigger} onDelete={onDelete} onDryRun={onDryRun} onRestart={onRestart} onViewLogs={onViewLogs} onEdit={onEdit} onKill={onKill} />
 	},
 }
 
@@ -2641,7 +2590,6 @@ export const allEntries: ComponentRegistryEntry[] = [
 	AuditEntryRowEntry,
 	AuditListEntry,
 	DaemonStatusEntry,
-	DesignSwitcherEntry,
 	EnableToggleEntry,
 	FailureOverlayEntry,
 	JobCardEntry,
@@ -2661,9 +2609,7 @@ export const allEntries: ComponentRegistryEntry[] = [
 	ResourceHistoryEntry,
 	RunHistoryEntry,
 	RunTelemetryEntry,
-	RunningAlertDetailEntry,
 	RunningBannerDetailEntry,
-	RunningInlineDetailEntry,
 	ScheduleTimelineEntry,
 	TriggerBadgeEntry,
 	TriggerButtonEntry,
@@ -2829,7 +2775,6 @@ AuditEntryIconEntry.knownKeys = process.env.NODE_ENV !== 'production' ? ["entry"
 AuditEntryRowEntry.knownKeys = process.env.NODE_ENV !== 'production' ? ["entry"] : [];
 AuditListEntry.knownKeys = process.env.NODE_ENV !== 'production' ? ["entries","loadError"] : [];
 DaemonStatusEntry.knownKeys = process.env.NODE_ENV !== 'production' ? ["compact","refreshMs"] : [];
-DesignSwitcherEntry.knownKeys = process.env.NODE_ENV !== 'production' ? ["current","jobId"] : [];
 EnableToggleEntry.knownKeys = process.env.NODE_ENV !== 'production' ? ["job","onToggle"] : [];
 FailureOverlayEntry.knownKeys = process.env.NODE_ENV !== 'production' ? ["refreshMs"] : [];
 JobCardEntry.knownKeys = process.env.NODE_ENV !== 'production' ? ["consecutiveFailures","job","nowMs","onClick","onSelect","onToggle","onTrigger","progress","runHistory","selected","uptimePercent"] : [];
@@ -2851,9 +2796,7 @@ NextFireCountdownEntry.knownKeys = process.env.NODE_ENV !== 'production' ? ["job
 ResourceHistoryEntry.knownKeys = process.env.NODE_ENV !== 'production' ? ["jobId"] : [];
 RunHistoryEntry.knownKeys = process.env.NODE_ENV !== 'production' ? ["entries","jobId","loadError"] : [];
 RunTelemetryEntry.knownKeys = process.env.NODE_ENV !== 'production' ? ["jobId","run","running"] : [];
-RunningAlertDetailEntry.knownKeys = process.env.NODE_ENV !== 'production' ? ["job","jobId","onAfterTrigger","onDelete","onDryRun","onEdit","onKill","onRestart","onViewLogs","progress","runHistory"] : [];
 RunningBannerDetailEntry.knownKeys = process.env.NODE_ENV !== 'production' ? ["job","jobId","onAfterTrigger","onDelete","onDryRun","onEdit","onKill","onRestart","onViewLogs","progress","runHistory"] : [];
-RunningInlineDetailEntry.knownKeys = process.env.NODE_ENV !== 'production' ? ["job","jobId","onAfterTrigger","onDelete","onDryRun","onEdit","onKill","onRestart","onViewLogs","progress","runHistory"] : [];
 ScheduleTimelineEntry.knownKeys = process.env.NODE_ENV !== 'production' ? ["firings","loadError","onAfterRunEarly"] : [];
 TriggerBadgeEntry.knownKeys = process.env.NODE_ENV !== 'production' ? ["source"] : [];
 TriggerButtonEntry.knownKeys = process.env.NODE_ENV !== 'production' ? ["feedbackDurationMs","jobId","onTrigger","size"] : [];

@@ -3,9 +3,7 @@ import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
 import { describe, it, expect, vi, afterEach } from 'vitest';
-import { RunningAlertDetail } from './RunningAlertDetail.js';
 import { RunningBannerDetail } from './RunningBannerDetail.js';
-import { RunningInlineDetail } from './RunningInlineDetail.js';
 import type { Job, RuntimeEntry } from '../types.js';
 
 // A process that must stay up (timeoutSeconds 0) had no way to be restarted from the dashboard short of Kill then
@@ -20,9 +18,7 @@ const IDLE: RuntimeEntry[] = [
 ];
 
 const VARIANTS = [
-  ['RunningAlertDetail', RunningAlertDetail],
   ['RunningBannerDetail', RunningBannerDetail],
-  ['RunningInlineDetail', RunningInlineDetail],
 ] as const;
 
 const json = (body: unknown, status = 200): Response =>

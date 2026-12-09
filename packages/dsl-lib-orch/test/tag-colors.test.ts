@@ -1,5 +1,4 @@
 import fs from 'node:fs';
-import { createRequire } from 'node:module';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
@@ -148,7 +147,6 @@ describe('job type pill colours', () => {
   const MIN_TEXT = 4.5;
   const MIN_PILL = 1.3;
   const TYPES = ['cron', 'startup', 'once', 'manual'] as const;
-  const palette = createRequire(import.meta.url)('tailwindcss/colors') as Record<string, Record<string, string>>;
 
   const typeColors = ((): Record<string, string> => {
     const m = /export const TYPE_COLORS[^=]*=\s*\{([^}]*)\}/.exec(jobCardSource);
@@ -158,36 +156,18 @@ describe('job type pill colours', () => {
     return Object.fromEntries([...m[1]!.matchAll(/(\w+):\s*'([^']+)'/g)].map(x => [x[1]!, x[2]!]));
   })();
 
-  const constString = (file: string, name: string): string => {
-    const m = new RegExp(`const ${name}\\s*=\\s*'([^']*)'`).exec(read(path.join(pkg, 'src/components', file)));
-    if (m === null) {
-      throw new Error(`${file} no longer declares "const ${name} = '...'": update the type pill test.`);
-    }
-    return m[1]!;
-  };
-  const paletteBg = (classes: string, dark: boolean): string => {
-    const m = (dark ? /(?:^|\s)dark:bg-(\w+)-(\d+)(?=\s|$)/ : /(?:^|\s)bg-(\w+)-(\d+)(?=\s|$)/).exec(classes);
-    const hex = m === null ? undefined : palette[m[1]!]?.[m[2]!];
-    if (hex === undefined) {
-      throw new Error(`No ${dark ? 'dark:' : ''}bg-<colour>-<shade> in "${classes}": update the type pill test.`);
-    }
-    return hex;
-  };
-
   /** dsl-ui's theme.css, which neither stylesheet of ours owns. */
   const dslTheme = (dark: boolean): Map<string, string> => scope(
     read(path.resolve(pkg, '../../node_modules/@wadeck-app/dsl-ui/src/theme.css')),
     dark ? ".dark,\n[data-theme='dark']" : ":root,\n.light,\n[data-theme='light']",
   );
 
-  /** Every surface a type pill is drawn on: job card, table rows and job page (bg), running banner, alert card. */
+  /** Every surface a type pill is drawn on: job card, table rows and job page (bg). */
   const surfaces = (dark: boolean): Array<{ place: string; bg: string }> => {
     const dsl = dslTheme(dark);
     return [
       { place: 'job card', bg: dsl.get('--color-surface')! },
       { place: 'page background', bg: dsl.get('--color-bg')! },
-      { place: 'running banner', bg: paletteBg(constString('RunningBannerDetail.tsx', 'BANNER_CLS'), dark) },
-      { place: 'amber alert card', bg: paletteBg(constString('RunningAlertDetail.tsx', 'ALERT_CARD_CLS'), dark) },
     ];
   };
 

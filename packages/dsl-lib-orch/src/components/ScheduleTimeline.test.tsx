@@ -62,6 +62,7 @@ describe('ScheduleTimeline Run early', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Run early' }));
 
     await waitFor(() => { expect(screen.getByRole('button')).toHaveTextContent('Error'); });
-    expect(screen.getByRole('button')).toHaveAttribute('title', 'daemon-not-running');
+    // The reason is said next to the button, as an alert, instead of hiding in a tooltip.
+    expect(screen.getByRole('alert')).toHaveTextContent('daemon-not-running');
   });
 });

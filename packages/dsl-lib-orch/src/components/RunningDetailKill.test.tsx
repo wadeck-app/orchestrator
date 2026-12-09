@@ -3,18 +3,14 @@ import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
 import { describe, it, expect, vi, afterEach } from 'vitest';
-import { RunningAlertDetail } from './RunningAlertDetail.js';
 import { RunningBannerDetail } from './RunningBannerDetail.js';
-import { RunningInlineDetail } from './RunningInlineDetail.js';
 import type { Job, RuntimeEntry } from '../types.js';
 
 const JOB: Job = { id: 'j1', type: 'startup', label: 'Job A', command: 'node server.js', enabled: true, triggerMode: 'fire-and-forget' };
 const RUNNING: RuntimeEntry[] = [{ startedAt: '2026-09-02T10:00:00Z', exitCode: null, pid: 77 }];
 
 const VARIANTS = [
-  ['RunningAlertDetail', RunningAlertDetail],
   ['RunningBannerDetail', RunningBannerDetail],
-  ['RunningInlineDetail', RunningInlineDetail],
 ] as const;
 
 const json = (body: unknown, status: number): Response =>

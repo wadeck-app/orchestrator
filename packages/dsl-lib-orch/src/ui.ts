@@ -1,8 +1,6 @@
 // Only orchestrator-domain components live here. Anything generic - buttons, fields,
 // search, filter chips, the back link, the cron wizard - now comes from
 // @wadeck-app/dsl-ui, so pages import one design system instead of two half-systems.
-export { DesignSwitcher } from './components/DesignSwitcher.js';
-export type { DesignSwitcherProps } from './components/DesignSwitcher.js';
 export { JobStatusBadge } from './components/JobStatusBadge.js';
 export { JobStatusPill } from './components/JobStatusPill.js';
 export { TriggerBadge } from './components/TriggerBadge.js';
@@ -26,10 +24,6 @@ export { JobConfigDisplay } from './components/JobConfigDisplay.js';
 export { JobToggle } from './components/JobToggle.js';
 export { RunningBannerDetail } from './components/RunningBannerDetail.js';
 export type { RunningBannerDetailProps } from './components/RunningBannerDetail.js';
-export { RunningAlertDetail } from './components/RunningAlertDetail.js';
-export type { RunningAlertDetailProps } from './components/RunningAlertDetail.js';
-export { RunningInlineDetail } from './components/RunningInlineDetail.js';
-export type { RunningInlineDetailProps } from './components/RunningInlineDetail.js';
 export { AuditEntryIcon } from './components/AuditEntryIcon.js';
 export type { AuditEntryIconProps } from './components/AuditEntryIcon.js';
 export { AuditEntryRow } from './components/AuditEntryRow.js';

@@ -3,9 +3,7 @@ import { render } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { Job } from './types.js';
-import { RunningAlertDetail } from './components/RunningAlertDetail.js';
 import { RunningBannerDetail } from './components/RunningBannerDetail.js';
-import { RunningInlineDetail } from './components/RunningInlineDetail.js';
 
 /*
  * The job page mounts these before its data has arrived (job is undefined), then again with the job.
@@ -18,9 +16,7 @@ const JOB: Job = {
 };
 
 const COMPONENTS = [
-  ['RunningAlertDetail', RunningAlertDetail],
   ['RunningBannerDetail', RunningBannerDetail],
-  ['RunningInlineDetail', RunningInlineDetail],
 ] as const;
 
 afterEach(() => {

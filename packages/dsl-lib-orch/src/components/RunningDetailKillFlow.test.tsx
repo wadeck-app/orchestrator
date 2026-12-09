@@ -3,9 +3,7 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
 import { describe, it, expect, vi, afterEach } from 'vitest';
-import { RunningAlertDetail } from './RunningAlertDetail.js';
 import { RunningBannerDetail } from './RunningBannerDetail.js';
-import { RunningInlineDetail } from './RunningInlineDetail.js';
 import type { Job, RuntimeEntry } from '../types.js';
 
 // The Kill (Cancel) flow of the three running views: ask first, post only once confirmed, never claim a success the
@@ -18,9 +16,7 @@ const NEW_RUN: RuntimeEntry[] = [
 ];
 
 const VARIANTS = [
-  ['RunningAlertDetail', RunningAlertDetail],
   ['RunningBannerDetail', RunningBannerDetail],
-  ['RunningInlineDetail', RunningInlineDetail],
 ] as const;
 
 const json = (body: unknown, status = 200): Response =>
@@ -189,20 +185,5 @@ describe.each(VARIANTS)('%s Kill flow', (_name, Detail) => {
 
     await waitFor(() => { expect(killButtons()).toHaveLength(1); });
     expect(screen.queryByRole('button', { name: /run now/i })).toBeNull();
-  });
-});
-
-describe('RunningInlineDetail Kill label', () => {
-  afterEach(() => { vi.restoreAllMocks(); });
-
-  it('reads "Killing..." while the call is in flight', async () => {
-    vi.spyOn(globalThis, 'fetch').mockReturnValue(new Promise<Response>(() => {}));
-    render(<MemoryRouter><RunningInlineDetail job={JOB} jobId="j1" runHistory={RUNNING} /></MemoryRouter>);
-
-    await userEvent.click(screen.getByRole('button', { name: 'Kill' }));
-    const buttons = screen.getAllByRole('button', { name: 'Kill' });
-    await userEvent.click(buttons[buttons.length - 1]!);
-
-    expect(await screen.findByRole('button', { name: 'Killing...' })).toBeDisabled();
   });
 });

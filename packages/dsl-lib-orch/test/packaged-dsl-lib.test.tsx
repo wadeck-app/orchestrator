@@ -4,6 +4,7 @@ import path from 'node:path';
 import React from 'react';
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { MemoryRouter } from 'react-router-dom';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import type { ComponentRegistryEntry } from '@wadeck-app/dsl-renderer';
 import { OUT_DIR_VAR } from './out-dir.js';
@@ -126,11 +127,11 @@ describe('the packaged dsl-lib', () => {
   });
 
   it('links to the module\'s own routes, not the root', () => {
-    const switcher = entries.find(e => e.name === 'DesignSwitcher')!;
+    const crumb = entries.find(e => e.name === 'LogPageBreadcrumb')!;
     render(
-      <React.Fragment>{switcher.render({ node: { $type: 'DesignSwitcher', jobId: 'j1' }, registry: {}, ctx: {} } as never)}</React.Fragment>,
+      <MemoryRouter>{crumb.render({ node: { $type: 'LogPageBreadcrumb', jobId: 'j1', jobLabel: 'Job' }, registry: {}, ctx: {} } as never)}</MemoryRouter>,
     );
-    expect(screen.getByRole('link', { name: 'Default' })).toHaveAttribute('href', '/modules/orchestrator/jobs/j1');
+    expect(screen.getByRole('link', { name: /back/i })).toHaveAttribute('href', '/modules/orchestrator/jobs/j1');
   });
 });
 

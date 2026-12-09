@@ -47,7 +47,7 @@ function resolveWatchDirs(): WatchDir[] {
  * Runs the generator with fs.readdirSync answering in byte order.
  *
  * dsl-renderer finds the component files with readdirSync and never sorts, so the entries came out in the file
- * system's order: case-insensitive on Windows (RunningAlertDetail before RunTelemetry), byte order on Linux and
+ * system's order: case-insensitive on Windows (RunningBannerDetail before RunTelemetry), byte order on Linux and
  * macOS (the reverse). A file generated on one machine then differed from what CI generated on another, and
  * generateEntries.test.ts failed on ubuntu and macOS only. Sorting here makes the file the same everywhere.
  */

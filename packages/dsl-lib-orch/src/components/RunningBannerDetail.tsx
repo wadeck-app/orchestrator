@@ -1,5 +1,4 @@
 import React, { useState, useEffect } from 'react';
-import { Zap } from 'lucide-react';
 import { getErrorMessage, isJobRunning, liveOrLatestRun, type Job, type ProgressEstimate, type RuntimeEntry } from '../types.js';
 import { postTrigger, readErrorSentence } from '../trigger-job.js';
 import { TriggerButton } from './TriggerButton.js';
@@ -7,15 +6,14 @@ import { DryRunButton } from './DryRunButton.js';
 import { RestartButton } from './RestartButton.js';
 import { JobToggle } from './JobToggle.js';
 import { JobProgress } from './JobProgress.js';
-import { ButtonAction, ButtonCancel, ButtonLink, useConfirmNotifyDialog } from '@wadeck-app/dsl-ui';
-import { TYPE_BADGE_BASE, TYPE_COLORS } from './JobCard.js';
+import { Badge, Banner, ButtonAction, ButtonCancel, ButtonLink, HorizontalStack, Text, VerticalStack, useConfirmNotifyDialog, type BadgeVariant } from '@wadeck-app/dsl-ui';
 import { deleteJob } from '../job-delete.js';
 import { formatElapsed } from '../relative-time.js';
 import { appPath, getApiBase } from '../runtime-config.js';
 
 // @formatter:off
-// violations-suppress: tailwind/no-raw-color-class blue running banner -- no semantic token for info/running state
-const BANNER_CLS   = 'mb-4 flex items-center gap-4 px-4 py-3 rounded-lg border-l-4 border-blue-500 bg-blue-50 dark:bg-blue-950';
+// The type pill wears dsl-ui's Badge palette: the four job types take four of its variants.
+const TYPE_VARIANT: Record<Job['type'], BadgeVariant> = { cron: 'primary', startup: 'info', once: 'default', manual: 'warning' };
 // @formatter:on
 
 export interface RunningBannerDetailProps {
@@ -134,38 +132,40 @@ export function RunningBannerDetail({ job, jobId, runHistory, progress, onAfterT
     return null;
   }
 
-  const typeBadgeCls = `${TYPE_BADGE_BASE} ${TYPE_COLORS[job.type as keyof typeof TYPE_COLORS] ?? 'bg-tag-once-bg text-tag-once'}`;
-
   return (
-    <div>
+    <VerticalStack gap="gap-4">
       {isRunning && currentRun && (
-        <div className={BANNER_CLS}>
-          <span className="flex items-center gap-2 flex-1 min-w-0">
-            {/* violations-suppress: tailwind/no-raw-color-class blue pulse dot for running state */}
-            <span className="w-2.5 h-2.5 rounded-full bg-blue-500 animate-pulse shrink-0" />
-            <span className="font-semibold text-content">Running</span>
-            <span className="text-muted text-sm">&middot;</span>
-            <span className="text-sm text-content font-mono">{formatElapsed(currentRun.startedAt, Date.now())}</span>
+        <Banner
+          variant="info"
+          action={
+            <HorizontalStack gap="gap-2" align="items-center">
+              <RestartButton job={job} jobId={jobId} running={isRunning} onRestart={onRestart} />
+              <ButtonAction label="Kill process" variant="danger" onClick={handleKill} disabled={killing} loading={killing} />
+            </HorizontalStack>
+          }
+        >
+          <HorizontalStack gap="gap-2" align="items-center" wrap>
+            <Text text="Running" />
+            <Text text="-" tone="muted" />
+            <Text text={formatElapsed(currentRun.startedAt, Date.now())} mono />
             {currentRun.pid != null && (
               <>
-                <span className="text-muted text-sm">&middot;</span>
-                <span className="text-xs text-muted">PID {currentRun.pid}</span>
+                <Text text="-" tone="muted" />
+                <Text text={`PID ${currentRun.pid}`} tone="muted" size="xs" />
               </>
             )}
             {progress != null && (
               <>
-                <span className="text-muted text-sm">&middot;</span>
+                <Text text="-" tone="muted" />
                 <JobProgress progress={progress} />
               </>
             )}
-          </span>
-          <RestartButton job={job} jobId={jobId} running={isRunning} onRestart={onRestart} />
-          <ButtonAction label="Kill process" variant="danger" onClick={handleKill} disabled={killing} loading={killing} />
-        </div>
+          </HorizontalStack>
+        </Banner>
       )}
 
-      <div className="flex items-center gap-3 mb-4 flex-wrap">
-        <span className={typeBadgeCls}>{job.type}</span>
+      <HorizontalStack gap="gap-3" align="items-center" wrap>
+        <Badge label={job.type} variant={TYPE_VARIANT[job.type] ?? 'default'} tone="subtle" />
         <JobToggle job={job} />
         {!isRunning && <TriggerButton jobId={jobId} onTrigger={handleTrigger} />}
         <DryRunButton job={job} jobId={jobId} onDryRun={onDryRun} />
@@ -177,13 +177,15 @@ export function RunningBannerDetail({ job, jobId, runHistory, progress, onAfterT
           : <ButtonLink to={appPath(`/jobs/${jobId}/edit`)} label="Edit" variant="neutral" />}
         {!confirmDelete
           ? <ButtonAction label="Delete" variant="danger" onClick={() => setConfirmDelete(true)} />
-          : <div className="flex items-center gap-2">
-              <span className="text-sm text-content">Are you sure?</span>
+          : (
+            <HorizontalStack gap="gap-2" align="items-center">
+              <Text text="Are you sure?" />
               <ButtonAction label="Yes, delete" variant="danger" onClick={handleDelete} />
               <ButtonCancel onCancel={() => setConfirmDelete(false)} />
-            </div>}
-      </div>
+            </HorizontalStack>
+          )}
+      </HorizontalStack>
       {dialog}
-    </div>
+    </VerticalStack>
   );
 }

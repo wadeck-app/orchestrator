@@ -4,14 +4,11 @@ import userEvent from '@testing-library/user-event';
 import { MemoryRouter, useLocation } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { appPath, configureOrchUi, getRouteBase, resetOrchUiConfig } from './runtime-config.js';
-import { DesignSwitcher } from './components/DesignSwitcher.js';
 import { LogPageBreadcrumb } from './components/LogPageBreadcrumb.js';
 import { RunHistory } from './components/RunHistory.js';
 import { JobCard } from './components/JobCard.js';
 import { JobCardGrid } from './components/JobCardGrid.js';
-import { RunningAlertDetail } from './components/RunningAlertDetail.js';
 import { RunningBannerDetail } from './components/RunningBannerDetail.js';
-import { RunningInlineDetail } from './components/RunningInlineDetail.js';
 import type { Job, RuntimeEntry } from './types.js';
 
 /*
@@ -73,13 +70,6 @@ describe('route base config', () => {
 });
 
 describe('links', () => {
-  it('DesignSwitcher prefixes every design link', () => {
-    configureOrchUi({ routeBase: BASE });
-    render(<DesignSwitcher jobId="j1" current="design-a" />);
-    expect(screen.getByRole('link', { name: 'Default' })).toHaveAttribute('href', `${BASE}/jobs/j1`);
-    expect(screen.getByRole('link', { name: /Design A/ })).toHaveAttribute('href', `${BASE}/jobs/j1/design-a`);
-  });
-
   it('LogPageBreadcrumb links back to the prefixed job page', () => {
     configureOrchUi({ routeBase: BASE });
     render(<MemoryRouter><LogPageBreadcrumb jobId="j1" jobLabel="Job A" /></MemoryRouter>);
@@ -105,9 +95,7 @@ describe('links', () => {
   });
 
   it.each([
-    ['RunningAlertDetail', RunningAlertDetail],
     ['RunningBannerDetail', RunningBannerDetail],
-    ['RunningInlineDetail', RunningInlineDetail],
   ] as const)('%s links to the prefixed logs and edit pages', (_name, Detail) => {
     configureOrchUi({ routeBase: BASE });
     render(<MemoryRouter><Detail job={JOB} jobId="j1" runHistory={IDLE} /></MemoryRouter>);
@@ -157,9 +145,7 @@ describe('JobCardGrid navigation', () => {
 });
 
 describe.each([
-  ['RunningAlertDetail', RunningAlertDetail],
   ['RunningBannerDetail', RunningBannerDetail],
-  ['RunningInlineDetail', RunningInlineDetail],
 ] as const)('%s after a delete', (_name, Detail) => {
   it('goes back to the prefixed job list', async () => {
     vi.spyOn(globalThis, 'fetch').mockResolvedValue(new Response(null, { status: 204 }));

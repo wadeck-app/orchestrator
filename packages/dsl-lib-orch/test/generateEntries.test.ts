@@ -22,7 +22,7 @@ describe('the generated entries file', () => {
 
 /*
  * dsl-renderer lists the component files with fs.readdirSync and never sorts them, so the order of the entries was the
- * file system's: case-insensitive on Windows (RunningAlertDetail before RunTelemetry), byte order on Linux and macOS
+ * file system's: case-insensitive on Windows (RunningBannerDetail before RunTelemetry), byte order on Linux and macOS
  * (the reverse). The file committed from a Windows machine then differed from what CI generated, and this test failed
  * on ubuntu and macOS only (run 432). The generator now sorts the listing itself; this checks that both orders give
  * the same file.

@@ -1,13 +1,10 @@
 import React, { useState, useCallback } from 'react';
+import { ButtonAction, HorizontalStack, Notice, Section, Text, VerticalStack } from '@wadeck-app/dsl-ui';
 import { describeMoment } from '../relative-time.js';
 import { postTriggerEarly } from '../trigger-job.js';
 import { getErrorMessage, type TriggerRefused } from '../types.js';
 import { CannotBeRead } from '../cannot-be-read.js';
 import type { SourceFailure } from '../source-failure.js';
-
-// @formatter:off
-const DATE_HDR_CLS = 'text-xs font-semibold text-muted uppercase tracking-wide pt-3 pb-1 border-b border-border';
-// @formatter:on
 
 export interface ScheduleEntry {
   jobId: string;
@@ -19,6 +16,11 @@ interface FlatFiring {
   ts: string;
   label: string;
   jobId: string;
+}
+
+interface DayGroup {
+  date: string;
+  firings: FlatFiring[];
 }
 
 export interface ScheduleTimelineProps {
@@ -65,6 +67,38 @@ function fmtDate(iso: string): string {
 
 const OS_TZ = Intl.DateTimeFormat().resolvedOptions().timeZone;
 
+/** The wording and the variant of the Run early button for each outcome. */
+function runEarlyLook(state: RunEarlyState | undefined): { label: string; variant: 'secondary' | 'success' | 'danger-outline' | 'neutral' } {
+  if (state?.kind === 'ok') {
+    return { label: 'Triggered', variant: 'success' };
+  }
+  if (state?.kind === 'error') {
+    return { label: 'Error', variant: 'danger-outline' };
+  }
+  if (state?.kind === 'refused') {
+    return { label: `Already running (${state.refusal.running}/${state.refusal.maxConcurrency}) - run anyway?`, variant: 'neutral' };
+  }
+  if (state?.kind === 'pending') {
+    return { label: 'Running...', variant: 'secondary' };
+  }
+  return { label: 'Run early', variant: 'secondary' };
+}
+
+/** The firings, already sorted by time, in one group per calendar day (the order is kept). */
+function groupByDay(flat: FlatFiring[]): DayGroup[] {
+  const groups: DayGroup[] = [];
+  for (const f of flat) {
+    const date = fmtDate(f.ts);
+    const last = groups[groups.length - 1];
+    if (last !== undefined && last.date === date) {
+      last.firings.push(f);
+    } else {
+      groups.push({ date, firings: [f] });
+    }
+  }
+  return groups;
+}
+
 /**
  * @registryCategory composite
  * @registryTags schedule timeline cron firings
@@ -108,64 +142,46 @@ export function ScheduleTimeline({ firings = [], onAfterRunEarly, loadError }: S
   }
   if (flat.length === 0) {
     return (
-      <>
-        <p className="text-xs text-muted mb-4">Times shown in: {OS_TZ}</p>
-        <p className="text-muted text-center py-12">No upcoming cron jobs in the next 24h.</p>
-      </>
+      <VerticalStack gap="gap-4">
+        <Text tone="muted" size="xs" text={`Times shown in: ${OS_TZ}`} />
+        <Text tone="muted" text="No upcoming cron jobs in the next 24h." />
+      </VerticalStack>
     );
   }
 
-  let lastDate = '';
-  // violations-suppress-start: tailwind/no-raw-color-class run-early button feedback states use green/red which have no semantic tokens
+  const now = Date.now();
   return (
-    <div className="space-y-1">
-      <p className="text-xs text-muted pb-2">Times shown in: {OS_TZ}</p>
-      {flat.map((f, i) => {
-        const date = fmtDate(f.ts);
-        const showDate = date !== lastDate;
-        lastDate = date;
-        return (
-          <React.Fragment key={i}>
-            {showDate && (
-              <p className={DATE_HDR_CLS}>
-                {date}
-              </p>
-            )}
-            <div className="flex items-center gap-3 px-2 py-1.5 rounded hover:bg-muted-bg text-sm">
-              <span className="shrink-0 font-mono text-xs text-muted w-12">{fmtTime(f.ts)}</span>
-              <span className="flex-1 text-content truncate">{f.label}</span>
-              <span className="shrink-0 text-xs text-muted">{describeMoment(f.ts, Date.now(), { precise: true })}</span>
-              {(() => {
-                const key = `${f.jobId}:${f.ts}`;
-                const st = btnState[key]?.kind;
-                const state = btnState[key];
-                const cls = st === 'ok'
-                  ? 'shrink-0 text-xs px-2 py-0.5 rounded border border-green-600 text-green-600 cursor-default'
-                  : st === 'error'
-                  ? 'shrink-0 text-xs px-2 py-0.5 rounded border border-red-500 text-red-500 cursor-default'
-                  : st === 'refused'
-                  ? 'shrink-0 text-xs px-2 py-0.5 rounded border border-amber-500 text-amber-600 cursor-pointer'
-                  : st === 'pending'
-                  ? 'shrink-0 text-xs px-2 py-0.5 rounded border border-border text-muted opacity-50 cursor-wait'
-                  : 'shrink-0 text-xs px-2 py-0.5 rounded border border-border text-muted hover:bg-muted-bg hover:text-content transition-colors';
-                const label = state?.kind === 'refused'
-                  ? `Already running (${state.refusal.running}/${state.refusal.maxConcurrency}) - run anyway?`
-                  : st === 'ok' ? 'Triggered' : st === 'error' ? 'Error' : st === 'pending' ? 'Running...' : 'Run early';
-                return (
-                  // violations-suppress: react/no-raw-button run-early affordance is a compact inline chip inside a timeline row; Button has no variant that fits, same reason as the other chip buttons in this repo
-                  <button className={cls} disabled={st === 'pending'}
-                    // The error text is the only place the reason for a failed run is shown.
-                    title={state?.kind === 'error' ? state.message : undefined}
-                    onClick={() => handleRunEarly(f.jobId, key)}>
-                    {label}
-                  </button>
-                );
-              })()}
-            </div>
-          </React.Fragment>
-        );
-      })}
-    </div>
-  // violations-suppress-end: tailwind/no-raw-color-class
+    <VerticalStack gap="gap-2">
+      <Text tone="muted" size="xs" text={`Times shown in: ${OS_TZ}`} />
+      {groupByDay(flat).map(day => (
+        <Section key={day.date} title={day.date}>
+          <VerticalStack gap="gap-1">
+            {day.firings.map(f => {
+              const key = `${f.jobId}:${f.ts}`;
+              const state = btnState[key];
+              const { label, variant } = runEarlyLook(state);
+              return (
+                <VerticalStack key={key} gap="gap-1">
+                  <HorizontalStack gap="gap-3" align="items-center" itemSizes={['fixed', 'flex', 'fixed', 'fixed']}>
+                    <Text tone="muted" size="xs" mono text={fmtTime(f.ts)} />
+                    <Text text={f.label} />
+                    <Text tone="muted" size="xs" text={describeMoment(f.ts, now, { precise: true })} />
+                    <ButtonAction
+                      label={label}
+                      variant={variant}
+                      size="xs"
+                      disabled={state?.kind === 'pending'}
+                      onClick={() => { void handleRunEarly(f.jobId, key); }}
+                    />
+                  </HorizontalStack>
+                  {/* The error text is the only place the reason for a failed run is shown. */}
+                  {state?.kind === 'error' && <Notice variant="danger" label={state.message} />}
+                </VerticalStack>
+              );
+            })}
+          </VerticalStack>
+        </Section>
+      ))}
+    </VerticalStack>
   );
 }

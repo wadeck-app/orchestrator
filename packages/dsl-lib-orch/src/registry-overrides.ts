@@ -114,10 +114,10 @@ export function applyRegistryOverrides(registry: ComponentRegistry): void {
     };
   }
 
-  // Design variants for running job detail. Run now posts itself (see JobCardGrid above) and only
+  // Running job detail. Run now posts itself (see JobCardGrid above) and only
   // signals onAfterTrigger.
   const outputs = ['onAfterTrigger', 'onDelete', 'onDryRun', 'onViewLogs', 'onEdit', 'onKill'];
-  for (const name of ['RunningBannerDetail', 'RunningAlertDetail', 'RunningInlineDetail']) {
+  for (const name of ['RunningBannerDetail']) {
     const entry = registry[name];
     if (entry) {
       entry.render = withOutputCallbacks(entry.render, outputs);

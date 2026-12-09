@@ -105,8 +105,8 @@ describe('applyRegistryOverrides injects only declared $outputs', () => {
     expect(published).toEqual([{ id: 'jobGrid', event: 'onRefreshWanted', payload: undefined }]);
   });
 
-  it('the running-job detail variants publish onAfterTrigger and no longer onTrigger', () => {
-    for (const name of ['RunningBannerDetail', 'RunningAlertDetail', 'RunningInlineDetail']) {
+  it('the running-job detail publishes onAfterTrigger and no longer onTrigger', () => {
+    for (const name of ['RunningBannerDetail']) {
       const { props, published } = renderWith(name, {
         $type: name,
         $id: 'jobActions',

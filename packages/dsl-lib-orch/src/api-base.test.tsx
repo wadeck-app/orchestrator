@@ -7,9 +7,7 @@ import { configureOrchUi, getApiBase, resetOrchUiConfig } from './runtime-config
 import { postTrigger, postTriggerEarly } from './trigger-job.js';
 import { JobToggle } from './components/JobToggle.js';
 import { JobCardGrid } from './components/JobCardGrid.js';
-import { RunningAlertDetail } from './components/RunningAlertDetail.js';
 import { RunningBannerDetail } from './components/RunningBannerDetail.js';
-import { RunningInlineDetail } from './components/RunningInlineDetail.js';
 import type { Job, RuntimeEntry } from './types.js';
 
 /*
@@ -131,9 +129,7 @@ describe('JobCardGrid self-owned actions', () => {
 });
 
 describe.each([
-  ['RunningAlertDetail', RunningAlertDetail],
   ['RunningBannerDetail', RunningBannerDetail],
-  ['RunningInlineDetail', RunningInlineDetail],
 ] as const)('%s', (_name, Detail) => {
   it('kills through the configured base', async () => {
     const fetchMock = vi.spyOn(globalThis, 'fetch').mockResolvedValue(ok());
@@ -161,9 +157,7 @@ describe.each([
 
 // Idle jobs show Run now, not Kill; the delete confirmation exists on every variant too.
 describe.each([
-  ['RunningAlertDetail', RunningAlertDetail],
   ['RunningBannerDetail', RunningBannerDetail],
-  ['RunningInlineDetail', RunningInlineDetail],
 ] as const)('%s delete', (_name, Detail) => {
   it('deletes through the configured base', async () => {
     const fetchMock = vi.spyOn(globalThis, 'fetch').mockResolvedValue(ok());

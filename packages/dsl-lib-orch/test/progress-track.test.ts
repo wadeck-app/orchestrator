@@ -1,6 +1,5 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 
@@ -15,7 +14,6 @@ import { describe, expect, it } from 'vitest';
 const here = path.dirname(fileURLToPath(import.meta.url));
 const pkg = path.resolve(here, '..');
 const read = (p: string): string => fs.readFileSync(p, 'utf8');
-const tailwindColors = createRequire(import.meta.url)('tailwindcss/colors') as Record<string, Record<string, string>>;
 
 const MIN_CONTRAST = 3;
 const TRACK_TOKEN = '--color-progress-track';
@@ -38,29 +36,6 @@ function scope(css: string, selector: string): Map<string, string> {
     vars.set(d[1]!, d[2]!.trim());
   }
   return vars;
-}
-
-/** A `const NAME = '...'` string of a component, read from its source. */
-function constString(file: string, name: string): string {
-  const m = new RegExp(`const ${name}\\s*=\\s*'([^']*)'`).exec(read(path.join(pkg, 'src/components', file)));
-  if (m === null) {
-    throw new Error(`${file} no longer declares "const ${name} = '...'": update test/progress-track.test.ts to where its classes live now.`);
-  }
-  return m[1]!;
-}
-
-/** The palette background (and its dark: variant) named in a class string, resolved against Tailwind's own palette. */
-function paletteBg(classes: string, dark: boolean): string {
-  const re = dark ? /(?:^|\s)dark:bg-(\w+)-(\d+)(?=\s|$)/ : /(?:^|\s)bg-(\w+)-(\d+)(?=\s|$)/;
-  const m = re.exec(classes);
-  if (m === null) {
-    throw new Error(`No ${dark ? 'dark:' : ''}bg-<colour>-<shade> in "${classes}": update test/progress-track.test.ts.`);
-  }
-  const hex = tailwindColors[m[1]!]?.[m[2]!];
-  if (hex === undefined) {
-    throw new Error(`Tailwind has no colour ${m[1]}-${m[2]}.`);
-  }
-  return hex;
 }
 
 /** The hex of a `'--token': '#rrggbb'` entry of LogViewer's TERMINAL_TOKENS. */
@@ -89,18 +64,15 @@ function contrast(a: string, b: string): number {
   return (hi! + 0.05) / (lo! + 0.05);
 }
 
-const bannerCls = constString('RunningBannerDetail.tsx', 'BANNER_CLS');
-const alertCls = constString('RunningAlertDetail.tsx', 'ALERT_CARD_CLS');
-
 /** Every surface the bar is drawn on; `tokens` are the dsl-ui theme.css values of that theme. */
 function surfaces(theme: 'light' | 'dark'): Array<{ place: string; bg: string }> {
   const dark = theme === 'dark';
   // dsl-ui's theme.css, which neither stylesheet of ours owns.
   const dsl = scope(read(path.resolve(pkg, '../../node_modules/@wadeck-app/dsl-ui/src/theme.css')), dark ? ".dark,\n[data-theme='dark']" : ":root,\n.light,\n[data-theme='light']");
   const list = [
-    { place: 'running banner (design A and the default)', bg: paletteBg(bannerCls, dark) },
-    { place: 'amber alert card (design B)', bg: paletteBg(alertCls, dark) },
-    { place: 'page background (design C inline row)', bg: dsl.get('--color-bg')! },
+    // The running banner is dsl-ui's Banner (info): its background is the info-bg token.
+    { place: 'running banner (dsl-ui Banner, info)', bg: dsl.get('--color-info-bg')! },
+    { place: 'page background', bg: dsl.get('--color-bg')! },
     { place: 'job card', bg: dsl.get('--color-surface')! },
     // The list view's Progress column: DataTable paints the table bg-surface and a hovered row bg-bg-secondary.
     { place: 'list view table row', bg: dsl.get('--color-surface')! },

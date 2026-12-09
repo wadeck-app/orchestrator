@@ -102,7 +102,7 @@ describe('DaemonStatus - the answer', () => {
 
     expect(await screen.findByText(/Jobs run without a supervisor/)).toBeInTheDocument();
     expect(screen.getByText(note)).toBeInTheDocument();
-    expect(screen.getByRole('alert')).toBeInTheDocument();
+    expect(screen.getByRole('status')).toBeInTheDocument();
   });
 
   it('shows a neutral "off" when supervision was turned off, with no warning', async () => {
@@ -111,6 +111,7 @@ describe('DaemonStatus - the answer', () => {
     render(<DaemonStatus />);
 
     expect(await screen.findByText(/Supervisor: off/)).toBeInTheDocument();
+    expect(screen.queryByRole('status')).toBeNull();
     expect(screen.queryByRole('alert')).toBeNull();
     expect(screen.queryByText(/ended less than/)).toBeNull();
   });
@@ -217,7 +218,8 @@ describe('DaemonStatus compact - healthy', () => {
     render(<DaemonStatus compact />);
 
     const line = await screen.findByText('Supervised, all 8 timers armed');
-    expect(line).toHaveClass('text-success');
+    // A plain success line: not wrapped in a warning or an alert.
+    expect(line.closest('[role="status"], [role="alert"]')).toBeNull();
     expect(screen.getByRole('link', { name: /details/i })).toHaveAttribute('href', '/modules/orchestrator/');
     expect(screen.queryByRole('alert')).toBeNull();
   });
@@ -249,9 +251,9 @@ describe('DaemonStatus compact - a problem is not hidden', () => {
 
     render(<DaemonStatus compact />);
 
-    const alert = await screen.findByRole('alert');
-    expect(alert).toHaveTextContent(/Not supervised: a daemon restart stops running jobs/);
-    expect(alert).toHaveClass('text-warning');
+    // A warning is a status (a Banner of variant warning); only a danger is an alert.
+    const warning = await screen.findByRole('status');
+    expect(warning).toHaveTextContent(/Not supervised: a daemon restart stops running jobs/);
     expect(screen.queryByText(/Supervised, all/)).toBeNull();
   });
 
@@ -261,7 +263,7 @@ describe('DaemonStatus compact - a problem is not hidden', () => {
     render(<DaemonStatus compact />);
 
     const line = await screen.findByText(/Supervisor off: a daemon restart stops running jobs/);
-    expect(line).toHaveClass('text-warning');
+    expect(line.closest('[role="status"]')).not.toBeNull();
     expect(screen.getByText('All 5 timers armed')).toBeInTheDocument();
   });
 
@@ -278,7 +280,7 @@ describe('DaemonStatus compact - a problem is not hidden', () => {
     render(<MemoryRouter><DaemonStatus compact /></MemoryRouter>);
 
     const line = await screen.findByText(/5 of 8 timers armed/);
-    expect(line.closest('p')).toHaveClass('text-warning');
+    expect(line.closest('[role="status"]')).not.toBeNull();
     expect(screen.getByRole('link', { name: 'backup' })).toHaveAttribute('href', '/jobs/backup');
     expect(screen.getByRole('link', { name: 'nightly' })).toBeInTheDocument();
     expect(screen.queryByRole('link', { name: 'third' })).toBeNull();
@@ -308,7 +310,6 @@ describe('DaemonStatus compact - when there is no answer', () => {
     const alert = await screen.findByRole('alert');
     expect(alert).toHaveTextContent(/orchestrator daemon is not running/);
     expect(alert).toHaveTextContent(/orch start/);
-    expect(alert.querySelector('.text-danger')).not.toBeNull();
   });
 
   it('says the dashboard server could not be reached', async () => {

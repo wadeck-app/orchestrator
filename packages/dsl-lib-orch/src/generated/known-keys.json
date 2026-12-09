@@ -81,19 +81,14 @@
       "version",
       "scheduler",
       "timers"
-    ]
-  },
-  "DesignSwitcher": {
-    "knownKeys": [
-      "current",
-      "jobId"
     ],
-    "category": "atomic",
-    "tags": [
-      "design",
-      "switcher",
-      "navigation",
-      "compare"
+    "uses": [
+      "Banner",
+      "Card",
+      "HorizontalStack",
+      "Notice",
+      "Text",
+      "VerticalStack"
     ]
   },
   "EnableToggle": {
@@ -492,41 +487,6 @@
       "VerticalStack"
     ]
   },
-  "RunningAlertDetail": {
-    "knownKeys": [
-      "job",
-      "jobId",
-      "onAfterTrigger",
-      "onDelete",
-      "onDryRun",
-      "onEdit",
-      "onKill",
-      "onRestart",
-      "onViewLogs",
-      "progress",
-      "runHistory"
-    ],
-    "category": "composite",
-    "tags": [
-      "job",
-      "detail",
-      "running",
-      "alert",
-      "design-b"
-    ],
-    "uses": [
-      "AlertTriangle",
-      "ButtonAction",
-      "ButtonCancel",
-      "ButtonLink",
-      "Clock",
-      "DryRunButton",
-      "JobProgress",
-      "JobToggle",
-      "RestartButton",
-      "TriggerButton"
-    ]
-  },
   "RunningBannerDetail": {
     "knownKeys": [
       "job",
@@ -550,48 +510,19 @@
       "design-a"
     ],
     "uses": [
+      "Badge",
+      "Banner",
       "ButtonAction",
       "ButtonCancel",
       "ButtonLink",
       "DryRunButton",
+      "HorizontalStack",
       "JobProgress",
       "JobToggle",
       "RestartButton",
-      "TriggerButton"
-    ]
-  },
-  "RunningInlineDetail": {
-    "knownKeys": [
-      "job",
-      "jobId",
-      "onAfterTrigger",
-      "onDelete",
-      "onDryRun",
-      "onEdit",
-      "onKill",
-      "onRestart",
-      "onViewLogs",
-      "progress",
-      "runHistory"
-    ],
-    "category": "composite",
-    "tags": [
-      "job",
-      "detail",
-      "running",
-      "inline",
-      "design-c"
-    ],
-    "uses": [
-      "ButtonAction",
-      "ButtonCancel",
-      "ButtonLink",
-      "DryRunButton",
-      "JobProgress",
-      "JobToggle",
-      "RestartButton",
-      "Square",
-      "TriggerButton"
+      "Text",
+      "TriggerButton",
+      "VerticalStack"
     ]
   },
   "RunTelemetry": {
@@ -629,7 +560,13 @@
       "firings"
     ],
     "uses": [
-      "CannotBeRead"
+      "ButtonAction",
+      "CannotBeRead",
+      "HorizontalStack",
+      "Notice",
+      "Section",
+      "Text",
+      "VerticalStack"
     ]
   },
   "TriggerBadge": {

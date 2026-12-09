@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { Banner, Card, HorizontalStack, Notice, Text, VerticalStack } from '@wadeck-app/dsl-ui';
 import { getErrorMessage } from '../types.js';
 import { getApiBase } from '../runtime-config.js';
 import { JobLink } from './JobLink.js';
@@ -71,44 +72,49 @@ function supervisorLines(info: DaemonInfo): React.ReactElement {
   if (supervisor.active) {
     const minutes = config.lateActionWindowMinutes;
     return (
-      <div>
-        <p className="text-success">Jobs run under a supervisor: they keep running while the daemon restarts or updates.</p>
-        <p className="text-muted text-xs">
-          {minutes === 0
+      <VerticalStack gap="gap-0.5">
+        <Text tone="success" text="Jobs run under a supervisor: they keep running while the daemon restarts or updates." />
+        <Text
+          tone="muted"
+          size="xs"
+          text={minutes === 0
             ? 'A run that ended while the daemon was down never retries (late-action window: 0).'
             : `A run that ended while the daemon was down still retries if it ended less than ${minutes} min before it came back.`}
-        </p>
-      </div>
+        />
+      </VerticalStack>
     );
   }
   if (supervisor.requested) {
     return (
-      <div role="alert" className="text-warning">
-        <p>Jobs run without a supervisor: a daemon restart will stop them.</p>
-        {supervisor.note !== undefined && <p className="text-xs">{supervisor.note}</p>}
-      </div>
+      <Banner variant="warning">
+        <VerticalStack gap="gap-0.5">
+          <Text text="Jobs run without a supervisor: a daemon restart will stop them." />
+          {supervisor.note !== undefined && <Text size="xs" text={supervisor.note} />}
+        </VerticalStack>
+      </Banner>
     );
   }
-  return <p className="text-muted">Supervisor: off (supervisedJobs: false in config.yml). A daemon restart stops running jobs.</p>;
+  return <Text tone="muted" text="Supervisor: off (supervisedJobs: false in config.yml). A daemon restart stops running jobs." />;
 }
 
 // A render helper, not a component: one component per file.
 function schedulerLines(info: DaemonInfo): React.ReactElement {
   const { armed, desired, problems } = info.scheduler;
   if (problems.length === 0 && armed === desired) {
-    return <p className="text-success">{`All ${desired} timers armed.`}</p>;
+    return <Text tone="success" text={`All ${desired} timers armed.`} />;
   }
   return (
-    <div className="text-warning">
-      <p>{`${armed} of ${desired} timers armed.`}</p>
-      {problems.length > 0 && (
-        <ul className="text-xs list-disc pl-4">
-          {problems.map(p => (
-            <li key={p.jobId}><JobLink jobId={p.jobId} />: <span>{p.problem}</span></li>
-          ))}
-        </ul>
-      )}
-    </div>
+    <Banner variant="warning">
+      <VerticalStack gap="gap-0.5">
+        <Text text={`${armed} of ${desired} timers armed.`} />
+        {problems.map(p => (
+          <HorizontalStack key={p.jobId} gap="gap-0" align="items-baseline">
+            <JobLink jobId={p.jobId} />
+            <Text size="xs" text={`: ${p.problem}`} />
+          </HorizontalStack>
+        ))}
+      </VerticalStack>
+    </Banner>
   );
 }
 
@@ -122,40 +128,44 @@ function compactLines(info: DaemonInfo): React.ReactElement {
   const timersOk = problems.length === 0 && armed === desired;
   if (supervisor.active && timersOk) {
     return (
-      <div className="flex flex-wrap items-baseline gap-x-2">
-        <p className="text-success">{`Supervised, all ${desired} timers armed`}</p>
+      <HorizontalStack gap="gap-2" align="items-baseline" wrap>
+        <Text tone="success" text={`Supervised, all ${desired} timers armed`} />
         <PageLink path="/">Details</PageLink>
-      </div>
+      </HorizontalStack>
     );
   }
   const named = problems.slice(0, COMPACT_NAMED_PROBLEMS);
   const more = problems.length - named.length;
   return (
-    <div className="space-y-1">
-      {supervisor.active && <p className="text-success">Supervised</p>}
+    <VerticalStack gap="gap-1">
+      {supervisor.active && <Text tone="success" text="Supervised" />}
       {!supervisor.active && supervisor.requested && (
-        <p role="alert" className="text-warning">Not supervised: a daemon restart stops running jobs</p>
+        <Banner variant="warning">Not supervised: a daemon restart stops running jobs</Banner>
       )}
       {!supervisor.active && !supervisor.requested && (
-        <p className="text-warning">Supervisor off: a daemon restart stops running jobs</p>
+        <Banner variant="warning">Supervisor off: a daemon restart stops running jobs</Banner>
       )}
       {timersOk
-        ? <p className="text-success">{`All ${desired} timers armed`}</p>
+        ? <Text tone="success" text={`All ${desired} timers armed`} />
         : (
-          <p className="text-warning">
-            {`${armed} of ${desired} timers armed`}
-            {named.length > 0 && <span> (</span>}
-            {named.map((p, i) => (
-              <span key={p.jobId}>{i > 0 && ', '}<JobLink jobId={p.jobId} /></span>
-            ))}
-            {more > 0 && <span>{`, +${more} more`}</span>}
-            {named.length > 0 && <span>)</span>}
-          </p>
+          <Banner variant="warning">
+            <HorizontalStack gap="gap-1" align="items-baseline" wrap>
+              <Text text={`${armed} of ${desired} timers armed${named.length > 0 ? ':' : ''}`} />
+              {named.map((p, i) => (
+                <HorizontalStack key={p.jobId} gap="gap-0" align="items-baseline">
+                  <JobLink jobId={p.jobId} />
+                  {(i < named.length - 1 || more > 0) && <Text text="," />}
+                </HorizontalStack>
+              ))}
+              {more > 0 && <Text text={`+${more} more`} />}
+            </HorizontalStack>
+          </Banner>
         )}
       <PageLink path="/">Details</PageLink>
-    </div>
+    </VerticalStack>
   );
 }
+
 
 /**
  * The daemon itself on one card: its version and since when it is up, whether jobs run under a supervisor
@@ -200,45 +210,42 @@ export function DaemonStatus({ refreshMs = DAEMON_STATUS_REFRESH_MS, compact = f
     };
   }, [fetchOnce, refreshMs]);
 
-  const box = compact
-    ? 'rounded-lg border border-border bg-surface px-3 py-2 text-sm space-y-1'
-    : 'rounded-lg border border-border bg-surface p-3 text-sm space-y-2';
+  const padding = compact ? 'sm' : 'md';
   if (load.state === 'loading') {
-    return <div className={box}><p className="text-muted">Reading the daemon status...</p></div>;
+    return <Card padding={padding}><Text tone="muted" text="Reading the daemon status..." /></Card>;
   }
   if (load.state === 'error') {
-    return <div className={box} role="alert"><p className="text-danger">{load.message}</p></div>;
+    // A danger Banner is announced as an alert; the message says what failed and what to try.
+    return <Banner variant="danger">{load.message}</Banner>;
   }
 
   const { info } = load;
+  const refreshError = load.refreshError !== undefined
+    ? <Notice variant="warning" label={`The status could not be refreshed: ${load.refreshError}`} />
+    : null;
   if (compact) {
     return (
-      <div className={box}>
-        {compactLines(info)}
-        {load.refreshError !== undefined && (
-          <p className="text-warning text-xs">{`The status could not be refreshed: ${load.refreshError}`}</p>
-        )}
-      </div>
+      <Card padding={padding}>
+        <VerticalStack gap="gap-1">
+          {compactLines(info)}
+          {refreshError}
+        </VerticalStack>
+      </Card>
     );
   }
   const now = Date.now();
   return (
-    <div className={box}>
-      <div>
-        <p className="font-medium">{`Daemon v${info.version}`}</p>
-        <p className="text-muted text-xs">
-          {`Up since ${STARTED_AT_FORMAT.format(new Date(info.startedAt))} (${describeAgo(info.startedAt, now)})`}
-        </p>
-      </div>
-      {supervisorLines(info)}
-      <p>
-        <span>{`${info.runs.running} running`}</span>
-        <span className="text-muted">{`, ${info.runs.supervised} supervised, ${info.runs.followedAgain} followed again after the last start`}</span>
-      </p>
-      {schedulerLines(info)}
-      {load.refreshError !== undefined && (
-        <p className="text-warning text-xs">{`The status could not be refreshed: ${load.refreshError}`}</p>
-      )}
-    </div>
+    <Card padding={padding} header={<Text text={`Daemon v${info.version}`} />}>
+      <VerticalStack gap="gap-2">
+        <Text tone="muted" size="xs" text={`Up since ${STARTED_AT_FORMAT.format(new Date(info.startedAt))} (${describeAgo(info.startedAt, now)})`} />
+        {supervisorLines(info)}
+        <HorizontalStack gap="gap-0" align="items-baseline" wrap>
+          <Text text={`${info.runs.running} running`} />
+          <Text tone="muted" text={`, ${info.runs.supervised} supervised, ${info.runs.followedAgain} followed again after the last start`} />
+        </HorizontalStack>
+        {schedulerLines(info)}
+        {refreshError}
+      </VerticalStack>
+    </Card>
   );
 }

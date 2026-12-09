@@ -3,9 +3,7 @@ import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
 import { describe, it, expect, vi, afterEach } from 'vitest';
-import { RunningAlertDetail } from './RunningAlertDetail.js';
 import { RunningBannerDetail } from './RunningBannerDetail.js';
-import { RunningInlineDetail } from './RunningInlineDetail.js';
 import type { Job, RuntimeEntry } from '../types.js';
 
 const JOB: Job = {
@@ -18,9 +16,7 @@ const IDLE: RuntimeEntry[] = [
 ];
 
 const VARIANTS = [
-  ['RunningAlertDetail', RunningAlertDetail],
   ['RunningBannerDetail', RunningBannerDetail],
-  ['RunningInlineDetail', RunningInlineDetail],
 ] as const;
 
 describe.each(VARIANTS)('%s Run now', (_name, Detail) => {

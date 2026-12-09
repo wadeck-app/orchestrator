@@ -8,9 +8,7 @@ import { JobCard } from './components/JobCard.js';
 import { JobCardGrid } from './components/JobCardGrid.js';
 import { NavBar } from './components/NavBar.js';
 import { LogViewer } from './components/LogViewer.js';
-import { RunningAlertDetail } from './components/RunningAlertDetail.js';
 import { RunningBannerDetail } from './components/RunningBannerDetail.js';
-import { RunningInlineDetail } from './components/RunningInlineDetail.js';
 
 /*
  * A job can have several instances alive (maxConcurrency above 1, or a forced trigger). Every place
@@ -130,9 +128,7 @@ describe('NavBar running counter', () => {
 describe('Running detail views', () => {
   // The inline variant prints the bare pid after a middot; the other two prefix it with "PID".
   const VARIANTS = [
-    ['RunningAlertDetail', RunningAlertDetail, /PID 11/, /PID 12/],
     ['RunningBannerDetail', RunningBannerDetail, /PID 11/, /PID 12/],
-    ['RunningInlineDetail', RunningInlineDetail, /\xB7\s*11$/, /\xB7\s*12$/],
   ] as const;
 
   describe.each(VARIANTS)('%s', (_name, Detail, livePid, finishedPid) => {
