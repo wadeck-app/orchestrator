@@ -1,4 +1,5 @@
 import React from 'react';
+import { Notice, PageHeader, VerticalStack } from '@wadeck-app/dsl-ui';
 import type { Job, JobFormPayload } from '../types.js';
 import { getErrorMessage } from '../types.js';
 import { JobForm } from './JobForm.js';
@@ -45,11 +46,9 @@ export function JobFormSection({ jobId, initial, onSubmit: onSubmitProp, onCance
   };
 
   return (
-    <div>
-      <h1 className="text-2xl font-bold text-content mb-6">
-        {isEdit ? 'Edit job' : 'Add job'}
-      </h1>
-      {error && <p className="text-danger text-sm mb-4">{error}</p>}
+    <VerticalStack gap="gap-4">
+      <PageHeader title={isEdit ? 'Edit job' : 'Add job'} />
+      {error && <Notice label={error} variant="danger" maxLines={6} />}
       <JobForm
         key={initial?.job?.id ?? 'new'}
         initial={initial?.job}
@@ -57,6 +56,6 @@ export function JobFormSection({ jobId, initial, onSubmit: onSubmitProp, onCance
         onCancel={onCancel ?? (() => window.history.back())}
         busy={saving}
       />
-    </div>
+    </VerticalStack>
   );
 }

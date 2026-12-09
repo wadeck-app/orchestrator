@@ -1,5 +1,5 @@
 import React from 'react';
-import { FieldSelect, Switch, type FieldSelectOption } from '@wadeck-app/dsl-ui';
+import { Card, FieldSelect, FieldText, Notice, Switch, Text, VerticalStack, type FieldSelectOption } from '@wadeck-app/dsl-ui';
 import {
   RESTART_DEFAULTS, RESTART_STRATEGIES, RESTART_STRATEGY_EXPLANATIONS, RESTART_STRATEGY_LABELS, strategyUses,
   type RestartFieldErrors, type RestartInputs, type RestartNumberKey, type RestartStrategy,
@@ -18,8 +18,6 @@ export interface RestartFieldsProps {
   /** The refusal after a Save attempt, when the job has both a policy and a retry list. */
   conflictError?: string;
 }
-
-const INPUT_CLS = 'block w-32 rounded border border-border bg-surface text-content px-3 py-2 text-sm focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary aria-[invalid=true]:border-danger';
 
 const STRATEGY_OPTIONS: FieldSelectOption[] = RESTART_STRATEGIES.map(value => ({ value, label: RESTART_STRATEGY_LABELS[value] }));
 
@@ -51,69 +49,56 @@ function placeholderOf(key: RestartNumberKey, inputs: RestartInputs): string {
 
 /**
  * The restart policy of a job: a switch, then (when on) the strategy and the numeric options the strategy reads.
- * Plain number inputs with step="any" and a placeholder, for the same reason as ResourceLimitsFields: dsl-ui's
+ * The numbers are FieldText with type="number", step="any" and a placeholder (same reason as ResourceLimitsFields): dsl-ui's
  * FieldNumber has neither, and the daemon's defaults belong in the empty box.
  */
 export function RestartFields({ enabled, onToggle, inputs, onChange, errors, timeoutSeconds, lockedReason, conflictError }: RestartFieldsProps): React.ReactElement {
   const locked = lockedReason !== undefined && !enabled;
   const effectiveTimeout = timeoutSeconds === '' ? 300 : timeoutSeconds;
   return (
-    <div className="rounded border border-border p-3 space-y-3">
-      <Switch label="Restart on exit" checked={enabled} onChange={onToggle} disabled={locked} />
-      <p className="text-xs text-muted">
-        Brings the job back after any exit: success, failure, signal or timeout. For a server that must stay up. A manual stop never restarts it.
-      </p>
-      {lockedReason !== undefined && (
-        conflictError !== undefined
-          ? <p role="alert" className="text-xs text-danger">{conflictError}</p>
-          : <p className="text-xs text-warning-text">{lockedReason}</p>
-      )}
-      {enabled && (
-        <>
-          <p className="text-xs text-muted">
-            A job with the default 300 s timeout is killed and restarts every 5 minutes. Use timeout 0 (Advanced options) for a server.
-          </p>
-          {effectiveTimeout !== 0 && (
-            <p role="status" className="rounded border border-warning bg-warning-bg px-3 py-2 text-xs text-warning-text">
-              {timeoutSeconds === '' ? 'No timeout is set, so the default of 300 s applies' : `The timeout of this job is ${timeoutSeconds} s`}:
-              {' '}every run is killed after {effectiveTimeout} s and restarted. Set it to 0 in Advanced options for a server.
-            </p>
-          )}
-          <p className="text-xs text-muted">Every box is optional: an empty one takes the default shown in it.</p>
-          <div>
+    <Card padding="sm" shadow={false}>
+      <VerticalStack gap="gap-3">
+        <Switch label="Restart on exit" checked={enabled} onChange={onToggle} disabled={locked} />
+        <Text tone="muted" size="xs" text="Brings the job back after any exit: success, failure, signal or timeout. For a server that must stay up. A manual stop never restarts it." />
+        {lockedReason !== undefined && (
+          conflictError !== undefined
+            ? <Notice variant="danger" label={conflictError} />
+            : <Notice variant="warning" label={lockedReason} />
+        )}
+        {enabled && (
+          <>
+            <Text tone="muted" size="xs" text="A job with the default 300 s timeout is killed and restarts every 5 minutes. Use timeout 0 (Advanced options) for a server." />
+            {effectiveTimeout !== 0 && (
+              <Notice
+                variant="warning"
+                label={`${timeoutSeconds === '' ? 'No timeout is set, so the default of 300 s applies' : `The timeout of this job is ${timeoutSeconds} s`}: every run is killed after ${effectiveTimeout} s and restarted. Set it to 0 in Advanced options for a server.`}
+              />
+            )}
+            <Text tone="muted" size="xs" text="Every box is optional: an empty one takes the default shown in it." />
             <FieldSelect
               label="Strategy"
               value={inputs.strategy}
               onChange={v => onChange({ ...inputs, strategy: v as RestartStrategy })}
               options={STRATEGY_OPTIONS}
+              helpText={RESTART_STRATEGY_EXPLANATIONS[inputs.strategy]}
             />
-            <p className="mt-1 text-xs text-muted">{RESTART_STRATEGY_EXPLANATIONS[inputs.strategy]}</p>
-          </div>
-          {NUMBER_FIELDS.filter(field => strategyUses(inputs.strategy, field.key)).map(field => {
-            const error = errors[field.key];
-            const id = `restart-${field.key}`;
-            return (
-              <div key={field.key}>
-                <label htmlFor={id} className="block text-sm font-medium text-content mb-1">{field.label}</label>
-                {/* violations-suppress: react/no-raw-input needs step="any" and a placeholder, which FieldNumber does not offer */}
-                <input
-                  id={id}
-                  type="number"
-                  step="any"
-                  value={inputs[field.key]}
-                  placeholder={placeholderOf(field.key, inputs)}
-                  aria-invalid={error !== undefined}
-                  aria-describedby={`${id}-hint`}
-                  onChange={e => onChange({ ...inputs, [field.key]: e.target.value })}
-                  className={INPUT_CLS}
-                />
-                <p id={`${id}-hint`} className="mt-1 text-xs text-muted">{field.hint}</p>
-                {error && <p role="alert" className="mt-1 text-xs text-danger">{error}</p>}
-              </div>
-            );
-          })}
-        </>
-      )}
-    </div>
+            {NUMBER_FIELDS.filter(field => strategyUses(inputs.strategy, field.key)).map(field => (
+              <FieldText
+                key={field.key}
+                id={`restart-${field.key}`}
+                type="number"
+                step="any"
+                label={field.label}
+                value={inputs[field.key]}
+                placeholder={placeholderOf(field.key, inputs)}
+                helpText={field.hint}
+                error={errors[field.key]}
+                onChange={v => onChange({ ...inputs, [field.key]: v })}
+              />
+            ))}
+          </>
+        )}
+      </VerticalStack>
+    </Card>
   );
 }

@@ -40,7 +40,10 @@
       "entry"
     ],
     "uses": [
-      "AuditEntryIcon"
+      "AuditEntryIcon",
+      "HorizontalStack",
+      "Text",
+      "Tooltip"
     ]
   },
   "AuditList": {
@@ -58,7 +61,11 @@
     "uses": [
       "AuditEntryRow",
       "CannotBeRead",
-      "Spinner"
+      "Divider",
+      "HorizontalStack",
+      "Spinner",
+      "Text",
+      "VerticalStack"
     ]
   },
   "DaemonStatus": {
@@ -285,7 +292,10 @@
       "edit"
     ],
     "uses": [
-      "JobForm"
+      "JobForm",
+      "Notice",
+      "PageHeader",
+      "VerticalStack"
     ]
   },
   "JobProgress": {
@@ -352,8 +362,7 @@
       "log"
     ],
     "uses": [
-      "ArrowLeft",
-      "Link"
+      "BackCrumbRow"
     ]
   },
   "LogViewer": {
@@ -449,7 +458,11 @@
     ],
     "uses": [
       "ChipButton",
-      "ResourceHistoryChart"
+      "HorizontalStack",
+      "Notice",
+      "ResourceHistoryChart",
+      "Text",
+      "VerticalStack"
     ]
   },
   "RunHistory": {
@@ -465,16 +478,18 @@
       "runs"
     ],
     "uses": [
+      "Badge",
       "ChipButton",
       "DataTable",
-      "FileText",
+      "HorizontalStack",
       "JobStatusBadge",
-      "JobStatusPill",
       "LateMarker",
       "RunLogLink",
       "RunTelemetry",
+      "Section",
       "ThresholdValue",
-      "TriggerBadge"
+      "TriggerBadge",
+      "VerticalStack"
     ]
   },
   "RunningAlertDetail": {
@@ -594,7 +609,10 @@
       "run"
     ],
     "uses": [
-      "RunTelemetryChart"
+      "Notice",
+      "RunTelemetryChart",
+      "Text",
+      "VerticalStack"
     ]
   },
   "ScheduleTimeline": {

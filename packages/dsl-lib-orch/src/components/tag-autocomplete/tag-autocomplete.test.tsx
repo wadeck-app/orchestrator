@@ -2,14 +2,9 @@ import React, { useState } from 'react';
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { AbExperiments } from '@wadeck-app/dsl-ui';
 import type { TagAutocompleteProps } from './tag-field.js';
-import { TagsCombobox } from './TagsCombobox.js';
+import { TagsCombobox } from '../forks/TagsCombobox.js';
 import { TagsField } from '../TagsField.js';
-import { TagsGhost } from './TagsGhost.js';
-import { TagsHint } from './TagsHint.js';
-import { TagsPalette } from './TagsPalette.js';
-import { TagsTypeahead } from './TagsTypeahead.js';
 
 // permanent is used by two jobs, so it carries a count of 2.
 const EXISTING = ['permanent', 'permanent', 'temp', 'daily-retry'];
@@ -38,11 +33,7 @@ afterEach(() => {
 });
 
 const VARIANTS: [string, Variant][] = [
-  ['ghost', TagsGhost],
   ['combobox', TagsCombobox],
-  ['hint', TagsHint],
-  ['palette', TagsPalette],
-  ['typeahead', TagsTypeahead],
 ];
 
 describe.each(VARIANTS)('%s variant, shared behaviour', (_name, Variant) => {
@@ -131,36 +122,6 @@ describe.each(VARIANTS)('%s variant, shared behaviour', (_name, Variant) => {
   });
 });
 
-describe('ghost variant', () => {
-  it('shows the completion in grey and only inserts it on Tab, still without adding it', async () => {
-    const user = userEvent.setup();
-    render(<Harness Variant={TagsGhost} />);
-    await user.type(input(), 'perm');
-    expect(screen.getByTestId('tag-ghost')).toHaveTextContent('anent');
-    expect(input().value).toBe('perm');
-    await user.keyboard('{Tab}');
-    expect(input().value).toBe('permanent');
-    expect(stored()).toEqual([]);
-    await user.keyboard('{Enter}');
-    expect(stored()).toEqual(['permanent']);
-  });
-
-  it('accepts with Right-arrow at the end of the text', async () => {
-    const user = userEvent.setup();
-    render(<Harness Variant={TagsGhost} />);
-    await user.type(input(), 'te');
-    await user.keyboard('{ArrowRight}');
-    expect(input().value).toBe('temp');
-  });
-
-  it('shows no completion for a word-part, subsequence or typo match', async () => {
-    const user = userEvent.setup();
-    render(<Harness Variant={TagsGhost} />);
-    await user.type(input(), 'ret');
-    expect(screen.queryByTestId('tag-ghost')).not.toBeInTheDocument();
-  });
-});
-
 describe('combobox variant', () => {
   it('lists fuzzy matches with the matched letters highlighted and a last Create row', async () => {
     const user = userEvent.setup();
@@ -221,135 +182,25 @@ describe('combobox variant', () => {
   });
 });
 
-describe('hint variant', () => {
-  it('says what Tab completes to, typo tolerant, and Tab only fills the input', async () => {
-    const user = userEvent.setup();
-    render(<Harness Variant={TagsHint} />);
-    await user.type(input(), 'prem');
-    expect(screen.getByText(/^Press/)).toHaveTextContent('Press Tab for “permanent”');
-    await user.keyboard('{Tab}');
-    expect(input().value).toBe('permanent');
-    expect(stored()).toEqual([]);
-  });
-
-  it('without a hint, Tab moves on and keeps the typed text', async () => {
-    const user = userEvent.setup();
-    render(<Harness Variant={TagsHint} />);
-    await user.type(input(), 'zzzz{Tab}');
-    expect(stored()).toEqual(['zzzz']);
-  });
-
-  it('offers existing tags as quick-add buttons, filtered live', async () => {
-    const user = userEvent.setup();
-    render(<Harness Variant={TagsHint} />);
-    expect(screen.getByRole('button', { name: 'Add tag temp' })).toBeInTheDocument();
-    await user.type(input(), 'ret');
-    expect(screen.queryByRole('button', { name: 'Add tag temp' })).not.toBeInTheDocument();
-    await user.click(screen.getByRole('button', { name: 'Add tag daily-retry' }));
-    expect(stored()).toEqual(['daily-retry']);
-    // The click did not also keep the half-typed "ret".
-    expect(input().value).toBe('');
-  });
-});
-
-describe('palette variant', () => {
-  it('lists all tags with usage counts, and a New tag row that shows what Enter creates', async () => {
-    const user = userEvent.setup();
-    render(<Harness Variant={TagsPalette} />);
-    await user.click(input());
-    expect(screen.getByRole('option', { name: /permanent/ })).toHaveTextContent('2');
-    await user.type(input(), 'perm');
-    expect(screen.getAllByRole('option')[0]).toHaveTextContent('+ New tag “perm”');
-    await user.keyboard('{Enter}');
-    expect(stored()).toEqual(['perm']);
-  });
-
-  it('picks several tags without closing, and a second pick of a tag removes it', async () => {
-    const user = userEvent.setup();
-    render(<Harness Variant={TagsPalette} />);
-    await user.type(input(), 'perm{ArrowDown}{Enter}');
-    expect(stored()).toEqual(['permanent']);
-    expect(screen.getByRole('listbox')).toBeInTheDocument();
-    await user.click(screen.getByRole('option', { name: /temp/ }));
-    expect(stored()).toEqual(['permanent', 'temp']);
-    await user.click(screen.getByRole('option', { name: /temp/ }));
-    expect(stored()).toEqual(['permanent']);
-  });
-
-  it('subsequence scoring finds permanent from prmnt', async () => {
-    const user = userEvent.setup();
-    render(<Harness Variant={TagsPalette} />);
-    await user.type(input(), 'prmnt');
-    expect(screen.getByRole('option', { name: /permanent/ })).toBeInTheDocument();
-    expect(screen.queryByRole('option', { name: /^temp/ })).not.toBeInTheDocument();
-  });
-});
-
-describe('typeahead variant', () => {
-  it('shows a new badge while the text matches no existing tag, existing when it does', async () => {
-    const user = userEvent.setup();
-    render(<Harness Variant={TagsTypeahead} />);
-    await user.type(input(), 'perm');
-    expect(screen.getByTestId('tag-badge')).toHaveTextContent('new');
-    await user.type(input(), 'anent');
-    expect(screen.getByTestId('tag-badge')).toHaveTextContent('existing');
-    await user.clear(input());
-    expect(screen.queryByTestId('tag-badge')).not.toBeInTheDocument();
-  });
-
-  it('shows ghost text and ranked suggestions, takes neither on Enter', async () => {
-    const user = userEvent.setup();
-    render(<Harness Variant={TagsTypeahead} />);
-    await user.type(input(), 'perm');
-    expect(screen.getByTestId('tag-ghost')).toHaveTextContent('anent');
-    expect(screen.getAllByRole('option')[0]).toHaveTextContent('permanent');
-    await user.keyboard('{Enter}');
-    expect(stored()).toEqual(['perm']);
-  });
-
-  it('draws the grey suffix after perm while the list is open and the new badge is shown, next to existing chips', async () => {
-    const user = userEvent.setup();
-    render(<Harness Variant={TagsTypeahead} initial={['test', 'prod']} />);
-    await user.click(input());
-    await user.type(input(), 'perm');
-    expect(screen.getByRole('listbox')).toBeInTheDocument();
-    expect(screen.getByTestId('tag-badge')).toHaveTextContent('new');
-    expect(screen.getByTestId('tag-ghost')).toHaveTextContent('permanent');
-    expect(screen.getByTestId('tag-ghost').lastElementChild).toHaveTextContent('anent');
-  });
-
-  it('takes a suggestion with ArrowDown + Enter', async () => {
-    const user = userEvent.setup();
-    render(<Harness Variant={TagsTypeahead} />);
-    await user.type(input(), 'te{ArrowDown}{Enter}');
-    expect(stored()).toEqual(['temp']);
-  });
-});
-
-describe('TagsField (the A/B host of the job form)', () => {
+describe('TagsField (the job form field)', () => {
   function Host({ existing = EXISTING }: { existing?: string[] }): React.ReactElement {
     const [text, setText] = useState('a, b');
     return (
-      <AbExperiments enabled>
+      <>
         <TagsField value={text} onChange={setText} existingTags={existing} />
         <output data-testid="text">{text}</output>
-      </AbExperiments>
+      </>
     );
   }
 
-  it('renders the combobox by default (the variant chosen for the form), the plain field stays available as "baseline"', () => {
-    window.history.replaceState({}, '', '/');
-    const { unmount } = render(<Host />);
+  it('always renders the combobox with the stored tags as chips', () => {
+    render(<Host />);
     expect(screen.getByRole('combobox')).toBeInTheDocument();
     expect(screen.queryByLabelText('Tags (comma-separated)')).toBeNull();
-    unmount();
-    window.history.replaceState({}, '', '/?ab.job-tags-autocomplete=baseline');
-    render(<Host />);
-    expect(screen.getByLabelText('Tags (comma-separated)')).toHaveValue('a, b');
+    expect(screen.getByText('a')).toBeInTheDocument();
   });
 
   it('renders the chosen variant and keeps the stored text comma-separated', async () => {
-    window.history.replaceState({}, '', '/?ab.job-tags-autocomplete=combobox');
     const user = userEvent.setup();
     render(<Host />);
     expect(screen.getByRole('combobox')).toBeInTheDocument();
@@ -358,7 +209,6 @@ describe('TagsField (the A/B host of the job form)', () => {
   });
 
   it('an emptied tag list stores an empty text, so the form can clear the tags', async () => {
-    window.history.replaceState({}, '', '/?ab.job-tags-autocomplete=ghost');
     const user = userEvent.setup();
     render(<Host />);
     await user.type(screen.getByRole('combobox'), '{Backspace}{Backspace}');
@@ -366,7 +216,6 @@ describe('TagsField (the A/B host of the job form)', () => {
   });
 
   it('reads the existing tags of all jobs from /api/jobs when none are given', async () => {
-    window.history.replaceState({}, '', '/?ab.job-tags-autocomplete=combobox');
     const fetchMock = vi.fn().mockResolvedValue({
       ok: true,
       json: async () => [{ job: { id: 'j1', tags: ['permanent'] } }, { job: { id: 'j2' } }, { job: { id: 'j3', tags: ['permanent', 'temp'] } }],
@@ -375,7 +224,7 @@ describe('TagsField (the A/B host of the job form)', () => {
     const user = userEvent.setup();
     function Fetching(): React.ReactElement {
       const [text, setText] = useState('');
-      return <AbExperiments enabled><TagsField value={text} onChange={setText} /></AbExperiments>;
+      return <TagsField value={text} onChange={setText} />;
     }
     render(<Fetching />);
     await waitFor(() => expect(fetchMock).toHaveBeenCalledWith('/api/jobs'));
@@ -384,13 +233,12 @@ describe('TagsField (the A/B host of the job form)', () => {
   });
 
   it('says so, in the field and the console, when the tags cannot be read, and still accepts typed tags', async () => {
-    window.history.replaceState({}, '', '/?ab.job-tags-autocomplete=combobox');
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: false, status: 503 }));
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
     const user = userEvent.setup();
     function Fetching(): React.ReactElement {
       const [text, setText] = useState('');
-      return <AbExperiments enabled><TagsField value={text} onChange={setText} /><output data-testid="text">{text}</output></AbExperiments>;
+      return <><TagsField value={text} onChange={setText} /><output data-testid="text">{text}</output></>;
     }
     render(<Fetching />);
     expect(await screen.findByText(/Tag suggestions unavailable: GET \/api\/jobs answered 503/)).toBeInTheDocument();

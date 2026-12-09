@@ -1,4 +1,5 @@
 import React from 'react';
+import { HorizontalStack, Text, Tooltip } from '@wadeck-app/dsl-ui';
 import { AuditEntryIcon } from './AuditEntryIcon.js';
 import { describeAgo } from '../relative-time.js';
 
@@ -88,19 +89,16 @@ function formatDetails(entry: AuditEntry): string {
  */
 export function AuditEntryRow({ entry }: AuditEntryRowProps): React.ReactElement {
   return (
-    // `-mx-2 px-2` rather than plain `px-2`: the highlight needs to extend past the text on both
-    // sides, but the text itself must stay where it was. With padding alone the whole list would
-    // shift inwards; the negative margin gives the row the extra width instead of taking it from
-    // the content. Without either, the hover surface stopped exactly at the icon and the
-    // timestamp, which read as clipped rather than selected.
-    <div className="flex items-center -mx-2 px-2 py-2 rounded hover:bg-muted-bg text-sm">
-      <div className="flex-1 min-w-0 flex items-center gap-2">
+    <HorizontalStack gap="gap-4" align="items-center" justify="justify-between">
+      <HorizontalStack gap="gap-2" align="items-center">
         <AuditEntryIcon event={entry.event} entry={entry} />
-        <span className="font-medium text-content">{entry.event}</span>
-        {' '}
-        <span className="text-muted truncate">{formatDetails(entry)}</span>
-      </div>
-      <span className="shrink-0 text-xs text-muted ml-4" title={entry.ts}>{describeAgo(entry.ts, Date.now())}</span>
-    </div>
+        <Text text={entry.event} />
+        <Text text={formatDetails(entry)} tone="muted" />
+      </HorizontalStack>
+      {/* The exact timestamp stays one hover away, as the native title it replaces. */}
+      <Tooltip content={entry.ts}>
+        <Text text={describeAgo(entry.ts, Date.now())} tone="muted" size="xs" />
+      </Tooltip>
+    </HorizontalStack>
   );
 }

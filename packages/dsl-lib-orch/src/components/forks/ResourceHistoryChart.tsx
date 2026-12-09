@@ -1,6 +1,14 @@
 import React, { useState } from 'react';
-import type { ResourceHistoryRun } from '../types.js';
+// violations-suppress: ts/no-deep-relative the package has no path alias, and the fork folder sits one level under src/components
+import type { ResourceHistoryRun } from '../../types.js';
 import { formatSpan, niceMax } from './RunTelemetryChart.js';
+
+/**
+ * @fork
+ * @upstream none
+ * @lacks one bar per run on a run-index axis with flat soft and hard limit lines stepping between runs and a focusable hover band per run; TimeSeriesChart draws on a timestamp axis
+ * @considered TimeSeriesChart, Chart, SparklineView
+ */
 
 /*
  * The picture and the words around it, apart from the component that fetches the data: nothing here touches
@@ -123,6 +131,7 @@ export function ResourceHistoryChart({ runs }: { runs: ResourceHistoryRun[] }): 
   const hoveredRun = hovered === null ? null : runs[hovered];
 
   return (
+    <div>
     <div className="relative">
       {/* violations-suppress: react/no-inline-svg a chart drawn from data, not an icon or asset; there is nothing static to extract */}
       <svg viewBox={`0 0 ${W} ${H}`} className="w-full h-auto text-muted" role="img" aria-label={summarizeHistory(runs)}>
@@ -225,6 +234,15 @@ export function ResourceHistoryChart({ runs }: { runs: ResourceHistoryRun[] }): 
           {describeRun(hoveredRun).map((line, n) => <p key={n} className={n === 0 ? 'font-medium' : undefined}>{line}</p>)}
         </div>
       )}
+    </div>
+    <ul className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted" aria-label="Legend">
+      <li><span className="text-primary">&#9632;</span> Peak</li>
+      <li><span className="text-content">&#9473;</span> Average</li>
+      <li><span className="text-warning">&#9473; &#9473;</span> soft limit</li>
+      <li><span className="text-danger">&#9473; &#9473;</span> hard limit</li>
+      <li><span className="text-danger">&#9632;</span> ended by the resource limit</li>
+      <li><span className="text-muted">&#9632;</span> timeout or manual kill</li>
+    </ul>
     </div>
   );
 }

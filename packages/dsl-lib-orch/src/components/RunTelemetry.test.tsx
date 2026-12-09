@@ -3,7 +3,7 @@ import { act, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { configureOrchUi, resetOrchUiConfig } from '../runtime-config.js';
 import { RunTelemetry, TELEMETRY_POLL_MS } from './RunTelemetry.js';
-import { niceMax, formatSpan, type RunTelemetryData } from './RunTelemetryChart.js';
+import { niceMax, formatSpan, type RunTelemetryData } from './forks/RunTelemetryChart.js';
 
 /*
  * The daemon records CPU and RAM of every run and nothing drew it. These tests hold the chart to what a

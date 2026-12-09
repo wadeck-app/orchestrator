@@ -19,8 +19,6 @@ describe('LogPageBreadcrumb', () => {
     const row = screen.getByTestId('log-breadcrumb');
     expect(row).toHaveTextContent('WhatsApp scraper');
     expect(row).toHaveTextContent('Logs');
-    // text-sm, not a page-title size.
-    expect(row.className).toMatch(/text-sm/);
   });
 
   // The dark pane below already reads as a log, so a page-level heading plus a
@@ -75,20 +73,17 @@ describe('LogPageBreadcrumb', () => {
     }
   });
 
-  // The log page grew its own back link with different padding, which put its arrow 9px above
-  // every other page's. Sharing BackLink's classes is what keeps the headers on one baseline.
-  it('reuses BackLink spacing rather than restating it', async () => {
-    // BackLink now lives in the design system; sharing its classes is what keeps this
-    // header on the same baseline as every other page's.
-    const { BACK_ROW_CLS, BACK_LINK_CLS } = await import('@wadeck-app/dsl-ui');
+  // The row sits in a column that follows the pane's width preference. It says so in data-wide, which is
+  // what the test reads: the classes that make it so belong to the fork that draws the row.
+  it('follows the stored width preference of the pane', () => {
+    localStorage.setItem('orch.logs.widePane', 'false');
+    const { unmount } = renderCrumb({ jobId: 'j1', jobLabel: 'x' });
+    expect(screen.getByTestId('log-breadcrumb').closest('[data-wide]')).toHaveAttribute('data-wide', 'false');
+    unmount();
+
+    localStorage.setItem('orch.logs.widePane', 'true');
     renderCrumb({ jobId: 'j1', jobLabel: 'x' });
-
-    const row = screen.getByTestId('log-breadcrumb').parentElement!;
-    expect(row.className).toBe(BACK_ROW_CLS);
-
-    const back = screen.getByRole('link', { name: 'Back' });
-    for (const cls of BACK_LINK_CLS.split(' ')) {
-      expect(back.className, `back link is missing ${cls}`).toContain(cls);
-    }
+    expect(screen.getByTestId('log-breadcrumb').closest('[data-wide]')).toHaveAttribute('data-wide', 'true');
+    localStorage.removeItem('orch.logs.widePane');
   });
 });

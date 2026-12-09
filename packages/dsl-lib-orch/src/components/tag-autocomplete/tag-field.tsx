@@ -2,7 +2,7 @@ import React, { useCallback, useId, useMemo, useRef, useState } from 'react';
 import { rankTags, tagCounts, uniqueTags, type RankedTag } from './rank-tags.js';
 
 /**
- * The props every tag autocomplete variant takes, so they are interchangeable behind the A/B switcher.
+ * The props of the tag autocomplete (forks/TagsCombobox.tsx).
  *
  * `existing` is the tags of all jobs, one entry per job that carries the tag (repeats are the usage counts).
  */
@@ -104,17 +104,8 @@ export function useTagField({ existing, value, onChange, id }: TagAutocompletePr
   };
 }
 
-// @formatter:off
-export const TAG_INPUT_CLS   = 'min-w-[8rem] flex-1 bg-transparent py-0.5 text-sm text-content placeholder:text-muted focus:outline-none';
-export const BOX_CLS              = 'mt-1 flex flex-wrap items-center gap-1.5 rounded border border-border bg-surface px-2 py-1.5 focus-within:border-primary focus-within:ring-1 focus-within:ring-primary';
-export const CHIP_CLS             = 'inline-flex items-center gap-1 rounded bg-muted-bg px-2 py-0.5 text-xs text-content';
-export const ROW_CLS         = 'flex cursor-pointer items-center justify-between gap-2 px-3 py-1.5 text-sm text-content';
-export const ROW_ACTIVE_CLS  = 'bg-primary/10';
-export const POPOVER_CLS     = 'absolute left-0 right-0 z-20 mt-1 max-h-60 overflow-auto rounded border border-border bg-surface py-1 shadow-lg';
-// @formatter:on
-
 /**
- * Keys every variant shares. Backspace in an empty draft removes the last chip; Enter with a draft keeps exactly what was
+ * Keys of the tag input. Backspace in an empty draft removes the last chip; Enter with a draft keeps exactly what was
  * typed (and does not submit the form). Returns true when it handled the key. Enter with an empty draft is left alone:
  * it submits the form, as in any text field.
  */

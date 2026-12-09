@@ -1,5 +1,5 @@
 import React from 'react';
-import { render } from '@testing-library/react';
+import { render, screen } from '@testing-library/react';
 import { describe, it, expect } from 'vitest';
 import { AuditEntryRow } from './AuditEntryRow.js';
 
@@ -10,35 +10,27 @@ const ENTRY = {
   changes: 'label,type,command',
 };
 
-function row(): HTMLElement {
-  const { container } = render(<AuditEntryRow entry={ENTRY} />);
-  return container.firstElementChild as HTMLElement;
-}
-
-/*
- * Reported from a screenshot: on hover the highlight was flush against the text on both sides -
- * it began at the icon and stopped at the timestamp, so the row looked clipped rather than
- * selected. The row had `py-2` and no horizontal padding at all.
- *
- * The padding has to come with a matching negative margin: adding it alone would indent every row
- * and shift the whole list, and the ask was a nicer hover, not a new layout.
- */
-describe('AuditEntryRow hover surface', () => {
-  it('pads horizontally, so the hover highlight does not touch the text', () => {
-    expect(row().className).toMatch(/(^|\s)px-2(\s|$)/);
+// The row used to pin its hover surface by class names (px-2, -mx-2, hover:bg-muted-bg). It is now a
+// composition of dsl-ui components with no class of its own, so what is pinned is what the reader sees.
+describe('AuditEntryRow content', () => {
+  it('shows the event name as text', () => {
+    render(<AuditEntryRow entry={ENTRY} />);
+    expect(screen.getByText('job.edited')).toBeInTheDocument();
   });
 
-  it('cancels that padding with a negative margin, so the text does not move', () => {
-    expect(row().className).toMatch(/(^|\s)-mx-2(\s|$)/);
+  it('shows the job label in the details', () => {
+    render(<AuditEntryRow entry={ENTRY} />);
+    expect(screen.getByText(/WhatsApp scraper FROM UI/)).toBeInTheDocument();
   });
 
-  it('still highlights on hover, with the themed surface token', () => {
-    expect(row().className).toContain('hover:bg-muted-bg');
+  it('draws the icon of the event', () => {
+    const { container } = render(<AuditEntryRow entry={ENTRY} />);
+    expect(container.querySelector('svg')).not.toBeNull();
   });
 
-  // Vertical padding was never the problem, and losing it would make the rows cramped.
-  it('keeps its vertical padding', () => {
-    expect(row().className).toMatch(/(^|\s)py-2(\s|$)/);
+  it('says how long ago it happened', () => {
+    render(<AuditEntryRow entry={ENTRY} />);
+    expect(screen.getByText(/ ago$/)).toBeInTheDocument();
   });
 });
 

@@ -1,5 +1,5 @@
 import React from 'react';
-import { Spinner } from '@wadeck-app/dsl-ui';
+import { Divider, HorizontalStack, Spinner, Text, VerticalStack } from '@wadeck-app/dsl-ui';
 import { AuditEntryRow, type AuditEntry } from './AuditEntryRow.js';
 import { CannotBeRead } from '../cannot-be-read.js';
 import type { SourceFailure } from '../source-failure.js';
@@ -22,17 +22,28 @@ export function AuditList({ entries, loadError }: AuditListProps): React.ReactEl
   // so a screen reader was told nothing at all while the page was loading.
   if (!entries) {
     return (
-      <div className="flex justify-center py-12">
+      <HorizontalStack justify="justify-center">
         <Spinner size="lg" />
-      </div>
+      </HorizontalStack>
     );
   }
   if (entries.length === 0) {
-    return <p className="text-muted text-center py-12">No audit entries.</p>;
+    return (
+      <HorizontalStack justify="justify-center">
+        <Text text="No audit entries." tone="muted" />
+      </HorizontalStack>
+    );
   }
+  // Rows are separated by a Divider, with the gap of the stack on both sides of it: the same rhythm as the
+  // old divide-y list, whose rows carried their own vertical padding.
   return (
-    <div className="divide-y divide-border">
-      {entries.map((entry, i) => <AuditEntryRow key={i} entry={entry} />)}
-    </div>
+    <VerticalStack gap="gap-2">
+      {entries.map((entry, i) => (
+        <React.Fragment key={i}>
+          {i > 0 && <Divider />}
+          <AuditEntryRow entry={entry} />
+        </React.Fragment>
+      ))}
+    </VerticalStack>
   );
 }

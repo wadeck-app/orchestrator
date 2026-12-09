@@ -1,5 +1,12 @@
 import React from 'react';
 
+/**
+ * @fork
+ * @upstream none
+ * @lacks CPU and RAM panels of one run with soft and hard budget lines labelled at the right edge, a kill marker and an end marker; TimeSeriesChart has no marker lines or end label
+ * @considered TimeSeriesChart, Chart, SparklineView
+ */
+
 /*
  * The picture and the words around it, apart from the component that fetches the data: nothing here
  * touches the network, so it is drawn from a payload alone.

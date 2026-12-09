@@ -1034,7 +1034,7 @@ describe('JobForm resource limits: feedback and the create form', () => {
     const alert = await screen.findByRole('alert');
     expect(alert.parentElement).toContainElement(screen.getByLabelText(/^Hard factor/));
     expect(screen.getByLabelText(/^Hard factor/)).toHaveAttribute('aria-invalid', 'true');
-    expect(screen.getByLabelText(/^Soft factor/)).toHaveAttribute('aria-invalid', 'false');
+    expect(screen.getByLabelText(/^Soft factor/)).not.toBeInvalid();
     expect(onSubmit).not.toHaveBeenCalled();
 
     fill(/^Hard factor/, '4');

@@ -1,8 +1,8 @@
 import React, { useEffect, useState } from 'react';
-import { ChipButton } from '@wadeck-app/dsl-ui';
+import { ChipButton, HorizontalStack, Notice, Text, VerticalStack } from '@wadeck-app/dsl-ui';
 import { getErrorMessage, type ResourceHistory as ResourceHistoryData } from '../types.js';
 import { getApiBase } from '../runtime-config.js';
-import { ResourceHistoryChart } from './ResourceHistoryChart.js';
+import { ResourceHistoryChart } from './forks/ResourceHistoryChart.js';
 
 export interface ResourceHistoryProps {
   jobId: string;
@@ -95,44 +95,33 @@ export function ResourceHistory({ jobId }: ResourceHistoryProps): React.ReactEle
   }, [jobId, limit]);
 
   if (load.state === 'loading') {
-    return <p className="text-sm text-muted" role="status">Loading resource history...</p>;
+    return <Notice label="Loading resource history..." />;
   }
   if (load.state === 'error') {
-    return <p className="text-sm text-danger" role="alert">{load.message}</p>;
+    return <Notice label={load.message} variant="danger" />;
   }
   const { data } = load;
   if (data.runs.length === 0) {
-    return (
-      <p className="text-sm text-muted" role="status">
-        No run measured yet. CPU and RAM are measured while the job runs: the history appears after its next run.
-      </p>
-    );
+    return <Notice label="No run measured yet. CPU and RAM are measured while the job runs: the history appears after its next run." />;
   }
   const count = RANGES.find(r => r.id === range)!.count;
   // The daemon answers newest first; the chart reads oldest to newest.
   const shown = data.runs.slice(0, count).reverse();
   return (
-    <div className="space-y-2">
-      <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Number of runs shown">
+    <VerticalStack gap="gap-2">
+      <HorizontalStack gap="gap-2" align="items-center" wrap>
         {RANGES.map(r => (
           <ChipButton key={r.id} active={r.id === range} aria-pressed={r.id === range} onClick={() => setRange(r.id)}>
             {r.label}
           </ChipButton>
         ))}
-      </div>
+      </HorizontalStack>
       <ResourceHistoryChart runs={shown} />
-      <ul className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted" aria-label="Legend">
-        <li><span className="text-primary">&#9632;</span> Peak</li>
-        <li><span className="text-content">&#9473;</span> Average</li>
-        <li><span className="text-warning">&#9473; &#9473;</span> soft limit</li>
-        <li><span className="text-danger">&#9473; &#9473;</span> hard limit</li>
-        <li><span className="text-danger">&#9632;</span> ended by the resource limit</li>
-        <li><span className="text-muted">&#9632;</span> timeout or manual kill</li>
-      </ul>
-      <p className="text-xs text-muted">
-        {shown.length} of {data.total} runs shown. The daemon keeps the last {data.retention} runs of each job.
-        {' '}A line is missing where a run had no limit yet (the job had too few measured runs for a baseline).
-      </p>
-    </div>
+      <Text
+        size="xs"
+        tone="muted"
+        text={`${shown.length} of ${data.total} runs shown. The daemon keeps the last ${data.retention} runs of each job. A line is missing where a run had no limit yet (the job had too few measured runs for a baseline).`}
+      />
+    </VerticalStack>
   );
 }

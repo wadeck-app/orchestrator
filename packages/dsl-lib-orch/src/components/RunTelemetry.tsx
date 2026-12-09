@@ -1,7 +1,8 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { Notice, Text, VerticalStack } from '@wadeck-app/dsl-ui';
 import { getErrorMessage } from '../types.js';
 import { getApiBase } from '../runtime-config.js';
-import { RunTelemetryChart, type RunTelemetryData } from './RunTelemetryChart.js';
+import { RunTelemetryChart, type RunTelemetryData } from './forks/RunTelemetryChart.js';
 
 /** A run in progress is re-read this often. Samples are taken every 2 s; slower than that keeps the load on the daemon small. */
 export const TELEMETRY_POLL_MS = 5000;
@@ -91,31 +92,32 @@ export function RunTelemetry({ jobId, run, running }: RunTelemetryProps): React.
   }, [live, fetchOnce]);
 
   if (load.state === 'loading') {
-    return <p className="text-sm text-muted" role="status">Loading telemetry...</p>;
+    return <Notice label="Loading telemetry..." />;
   }
   if (load.state === 'error') {
-    return <p className="text-sm text-danger" role="alert">{load.message}</p>;
+    return <Notice label={load.message} variant="danger" />;
   }
   const { data } = load;
   if (!data.available) {
     return (
-      <div className="text-sm text-muted" role="status">
-        <p>No CPU and RAM chart for this run: {data.reason ?? 'the daemon gave no reason.'}</p>
-        <p>Telemetry is kept only for the most recent samples of each job (about 4 MiB), so the chart of an old run is gone.</p>
-      </div>
+      <VerticalStack gap="gap-1">
+        <Notice label={`No CPU and RAM chart for this run: ${data.reason ?? 'the daemon gave no reason.'}`} />
+        <Text size="sm" tone="muted" text="Telemetry is kept only for the most recent samples of each job (about 4 MiB), so the chart of an old run is gone." />
+      </VerticalStack>
     );
   }
+  const notes = [
+    data.bucketSeconds !== null
+      ? `${data.rawSamples} samples shown as ${data.samples.length} points of ${data.bucketSeconds}s each, every point being the highest reading of its ${data.bucketSeconds}s. `
+      : '',
+    data.truncated ? 'The start of this run was rotated out of the telemetry file: the chart begins late. ' : '',
+    data.soft === null && data.hard === null ? 'No budget lines: this run started before the job had enough measured runs for a baseline. ' : '',
+    load.refreshError ? `The last refresh failed, this is the previous reading. ${load.refreshError}` : '',
+  ].join('');
   return (
-    <div className="space-y-1">
+    <VerticalStack gap="gap-1">
       <RunTelemetryChart data={data} />
-      <p className="text-xs text-muted">
-        {data.bucketSeconds !== null
-          ? `${data.rawSamples} samples shown as ${data.samples.length} points of ${data.bucketSeconds}s each, every point being the highest reading of its ${data.bucketSeconds}s. `
-          : ''}
-        {data.truncated ? 'The start of this run was rotated out of the telemetry file: the chart begins late. ' : ''}
-        {data.soft === null && data.hard === null ? 'No budget lines: this run started before the job had enough measured runs for a baseline. ' : ''}
-        {load.refreshError ? `The last refresh failed, this is the previous reading. ${load.refreshError}` : ''}
-      </p>
-    </div>
+      <Text size="xs" tone="muted" text={notes} />
+    </VerticalStack>
   );
 }

@@ -1,12 +1,11 @@
 import React, { useEffect, useState } from 'react';
-import { FileText } from 'lucide-react';
-import { ChipButton, ColumnHelpers, DataTable, type TableColumn, ThresholdValue } from '@wadeck-app/dsl-ui';
+import { Badge, ChipButton, ColumnHelpers, DataTable, HorizontalStack, Section, type TableColumn, ThresholdValue, VerticalStack } from '@wadeck-app/dsl-ui';
 import { getErrorMessage, isRunActive, isRunCancelled, isRunSkipped, latestRun, runEndReason, type RuntimeEntry } from '../types.js';
 import { getApiBase } from '../runtime-config.js';
 import { RunTelemetry } from './RunTelemetry.js';
 import { JobStatusBadge } from './JobStatusBadge.js';
 import { LateMarker } from './LateMarker.js';
-import { JobStatusPill } from './JobStatusPill.js';
+import { JOB_STATUS_VARIANT } from './JobStatusPill.js';
 import { TriggerBadge } from './TriggerBadge.js';
 import { RunLogLink } from './RunLogLink.js';
 import { cannotBeReadMessage, type SourceFailure } from '../source-failure.js';
@@ -196,13 +195,16 @@ export function RunHistory({ entries, jobId, loadError }: RunHistoryProps): Reac
       label: 'Result',
       // The badge owns the whole outcome-to-pill mapping; this column only classifies.
       render: ({ entry }) => (
-        <span className="inline-flex items-center gap-1.5">
+        <HorizontalStack gap="gap-1.5" align="items-center">
           {entry.orphaned === true && !isRunActive(entry) ? (
             // The daemon that spawned the run died, so nobody saw it end: neither a failure nor a
             // cancellation by the user, and not the JobStatusBadge's call to make (no such prop).
-            <span title="The daemon stopped while this run was going, so how it ended was never seen. Not a failure of the job.">
-              <JobStatusPill kind="interrupted" label="Interrupted" />
-            </span>
+            <Badge
+              label="Interrupted"
+              variant={JOB_STATUS_VARIANT.interrupted}
+              tone="subtle"
+              title="The daemon stopped while this run was going, so how it ended was never seen. Not a failure of the job."
+            />
           ) : (
             <JobStatusBadge
               exitCode={entry.exitCode}
@@ -214,14 +216,14 @@ export function RunHistory({ entries, jobId, loadError }: RunHistoryProps): Reac
           )}
           {entry.late === true && !isRunActive(entry) && <LateMarker />}
           {entry.supervised === true && (
-            <span
-              className="text-xs px-1.5 py-0.5 rounded bg-muted/20 text-muted"
+            <Badge
+              label="supervised"
+              variant="default"
+              tone="subtle"
               title="Ran under its own supervisor process: it survives a daemon restart and is picked up again after it."
-            >
-              supervised
-            </span>
+            />
           )}
-        </span>
+        </HorizontalStack>
       ),
     },
     { key: 'triggeredBy', label: 'Triggered by', render: ({ entry }) => <TriggerBadge source={entry.triggeredBy} /> },
@@ -234,10 +236,7 @@ export function RunHistory({ entries, jobId, loadError }: RunHistoryProps): Reac
       key: 'output',
       label: 'Output',
       render: ({ entry }) => (
-        <RunLogLink jobId={jobId} startedAt={entry.startedAt} className="inline-flex items-center gap-1 text-primary hover:underline">
-          <FileText size={12} />
-          Logs
-        </RunLogLink>
+        <RunLogLink jobId={jobId} startedAt={entry.startedAt}>Logs</RunLogLink>
       ),
     });
   }
@@ -263,14 +262,13 @@ export function RunHistory({ entries, jobId, loadError }: RunHistoryProps): Reac
   // no `sortable`: a run history has nothing to act on in bulk, and every text column here holds a
   // formatted string that would sort lexically.
   return (
-    <div className="space-y-3">
+    <VerticalStack gap="gap-3">
       <DataTable rows={rows} columns={columns} emptyMessage={loadError === undefined ? 'No runs yet' : cannotBeReadMessage(loadError)} />
       {jobId !== undefined && shownEntry !== null && (
-        <section aria-label="CPU and RAM of a run" className="space-y-1">
-          <h3 className="text-sm font-medium">Telemetry of the run started {rows.find(r => r.entry === shownEntry)?.started ?? shownEntry.startedAt}</h3>
+        <Section title={`Telemetry of the run started ${rows.find(r => r.entry === shownEntry)?.started ?? shownEntry.startedAt}`}>
           <RunTelemetry jobId={jobId} run={shownEntry.startedAt} running={isRunActive(shownEntry)} />
-        </section>
+        </Section>
       )}
-    </div>
+    </VerticalStack>
   );
 }

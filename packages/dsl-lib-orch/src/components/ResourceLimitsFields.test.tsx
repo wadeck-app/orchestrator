@@ -25,7 +25,7 @@ const FIELDS = [
 describe('ResourceLimitsFields accessibility', () => {
   it.each(FIELDS)('%s is not flagged invalid without an error', (_key, label) => {
     show();
-    expect(screen.getByLabelText(label)).toHaveAttribute('aria-invalid', 'false');
+    expect(screen.getByLabelText(label)).not.toBeInvalid();
   });
 
   it.each(FIELDS)('%s is flagged invalid, with its message, when it has an error', (key, label) => {
@@ -39,15 +39,15 @@ describe('ResourceLimitsFields accessibility', () => {
     show();
 
     const input = screen.getByLabelText(label);
-    expect(input).toHaveAttribute('aria-describedby', `resource-${key}-hint`);
-    const hint = document.getElementById(`resource-${key}-hint`);
+    expect(input).toHaveAttribute('aria-describedby', `resource-${key}-help`);
+    const hint = document.getElementById(`resource-${key}-help`);
     expect(hint).not.toBeNull();
     expect(hint!.textContent!.length).toBeGreaterThan(10);
   });
 
   it('gives every field a different hint', () => {
     show();
-    const hints = FIELDS.map(([key]) => document.getElementById(`resource-${key}-hint`)!.textContent);
+    const hints = FIELDS.map(([key]) => document.getElementById(`resource-${key}-help`)!.textContent);
     expect(new Set(hints).size).toBe(FIELDS.length);
   });
 
@@ -71,7 +71,7 @@ describe('ResourceLimitsFields accessibility', () => {
     rerender(<ResourceLimitsFields inputs={EMPTY} onChange={vi.fn()} errors={{}} />);
 
     expect(screen.queryByRole('alert')).toBeNull();
-    expect(screen.getByLabelText(/^Soft factor/)).toHaveAttribute('aria-invalid', 'false');
+    expect(screen.getByLabelText(/^Soft factor/)).not.toBeInvalid();
   });
 });
 

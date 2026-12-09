@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { configureOrchUi, resetOrchUiConfig } from '../runtime-config.js';
 import type { ResourceHistory as ResourceHistoryData, ResourceHistoryRun } from '../types.js';
 import { ResourceHistory } from './ResourceHistory.js';
-import { runKind, stepSegments } from './ResourceHistoryChart.js';
+import { runKind, stepSegments } from './forks/ResourceHistoryChart.js';
 
 /*
  * The daemon keeps the peak and the average of the last 500 runs of a job and nothing drew them. These tests
