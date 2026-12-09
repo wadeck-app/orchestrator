@@ -13,6 +13,8 @@ export const SRC_DIR = path.join(PACKAGE_DIR, 'src');
 export const COMPONENTS_DIR = path.join(SRC_DIR, 'components');
 /** Entries generated from dsl-ui and src/components by scripts/generate-entries.ts (committed, like any generated source). */
 export const LIB_ENTRIES = path.join(PACKAGE_DIR, 'src', 'generated', 'entries.tsx');
+/** What a CLI without React reads of this package's components (keys, categories, children), generated with the entries. */
+export const LIB_KNOWN_KEYS = path.join(PACKAGE_DIR, 'src', 'generated', 'known-keys.json');
 /** The library's stylesheet source: the colour tokens and utilities its components use. */
 export const LIB_CSS = path.join(PACKAGE_DIR, 'src', 'styles', 'orchestrator.css');
 /** The module's views: the source of its pages, and what the Tailwind scan reads their classes from. */

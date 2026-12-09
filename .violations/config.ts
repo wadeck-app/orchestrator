@@ -25,6 +25,11 @@ export default {
     'packages/dsl-lib-orch/tailwind.config.ts',
   ],
   rules: {
+    // The three layers of an app (dsl-view): business components carry no markup or styling, a fork says why it exists,
+    // and nothing re-implements a dsl-ui component. See dsl-renderer's consumer reference, "The three layers of an app".
+    '@wadeck-app/dsl-renderer/violations/no-styling-in-business': true,
+    '@wadeck-app/dsl-renderer/violations/fork-contract': true,
+    '@wadeck-app/dsl-renderer/violations/no-duplicate-of-dsl-ui': true,
     // Atomic components ARE the button/input wrappers — excluded at config level
     // (entire file is the atomic implementation, inline suppress on every line would be noise)
     'react/no-raw-button': {

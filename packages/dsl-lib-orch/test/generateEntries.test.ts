@@ -1,7 +1,15 @@
 import fs from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { generateEntries } from '../scripts/generate-entries.js';
-import { LIB_ENTRIES } from '../src/paths.js';
+import { generateEntries, generateKnownKeys } from '../scripts/generate-entries.js';
+import { LIB_ENTRIES, LIB_KNOWN_KEYS } from '../src/paths.js';
+
+describe('the generated known-keys manifest', () => {
+  // What a CLI without React (app-core-cli check, the violations rules) reads to know the keys and component types of the views.
+  it('is what the generator produces now (run "npm run entries --workspace=packages/dsl-lib-orch" if not)', () => {
+    expect(fs.existsSync(LIB_KNOWN_KEYS), `${LIB_KNOWN_KEYS} is missing: run "npm run entries --workspace=packages/dsl-lib-orch"`).toBe(true);
+    expect(fs.readFileSync(LIB_KNOWN_KEYS, 'utf8').replace(/\r\n/g, '\n')).toBe(generateKnownKeys());
+  }, 240_000);
+});
 
 describe('the generated entries file', () => {
   it('is what the generator produces now (run "npm run entries --workspace=packages/dsl-lib-orch" if not)', () => {

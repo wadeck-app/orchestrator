@@ -1,0 +1,641 @@
+{
+  "AuditEntryIcon": {
+    "knownKeys": [
+      "entry",
+      "event"
+    ],
+    "category": "atomic",
+    "tags": [
+      "audit",
+      "icon",
+      "event"
+    ],
+    "uses": [
+      "AlertTriangle",
+      "Ban",
+      "CheckCircle",
+      "Clock",
+      "Pencil",
+      "Play",
+      "Plus",
+      "Power",
+      "RefreshCw",
+      "RotateCw",
+      "SkipForward",
+      "Square",
+      "ToggleLeft",
+      "ToggleRight",
+      "Trash2",
+      "XCircle"
+    ]
+  },
+  "AuditEntryRow": {
+    "knownKeys": [
+      "entry"
+    ],
+    "category": "atomic",
+    "tags": [
+      "audit",
+      "row",
+      "entry"
+    ],
+    "uses": [
+      "AuditEntryIcon"
+    ]
+  },
+  "AuditList": {
+    "knownKeys": [
+      "entries",
+      "loadError"
+    ],
+    "category": "composite",
+    "tags": [
+      "audit",
+      "list",
+      "entries",
+      "icons"
+    ],
+    "uses": [
+      "AuditEntryRow",
+      "CannotBeRead",
+      "Spinner"
+    ]
+  },
+  "DaemonStatus": {
+    "knownKeys": [
+      "compact",
+      "refreshMs"
+    ],
+    "category": "composite",
+    "tags": [
+      "daemon",
+      "status",
+      "supervisor",
+      "version",
+      "scheduler",
+      "timers"
+    ]
+  },
+  "DesignSwitcher": {
+    "knownKeys": [
+      "current",
+      "jobId"
+    ],
+    "category": "atomic",
+    "tags": [
+      "design",
+      "switcher",
+      "navigation",
+      "compare"
+    ]
+  },
+  "EnableToggle": {
+    "knownKeys": [
+      "job",
+      "onToggle"
+    ],
+    "category": "composite",
+    "tags": [
+      "toggle",
+      "enable",
+      "disable"
+    ],
+    "uses": [
+      "Switch",
+      "Tooltip"
+    ]
+  },
+  "FailureOverlay": {
+    "knownKeys": [
+      "refreshMs"
+    ],
+    "category": "composite",
+    "tags": [
+      "failures",
+      "notifications",
+      "overlay",
+      "alert"
+    ],
+    "uses": [
+      "FailureBanner"
+    ]
+  },
+  "JobCard": {
+    "knownKeys": [
+      "consecutiveFailures",
+      "job",
+      "nowMs",
+      "onClick",
+      "onSelect",
+      "onToggle",
+      "onTrigger",
+      "progress",
+      "runHistory",
+      "selected",
+      "uptimePercent"
+    ],
+    "category": "composite",
+    "tags": [
+      "job",
+      "card"
+    ],
+    "uses": [
+      "AlertTriangle",
+      "ButtonLink",
+      "Card",
+      "Checkbox",
+      "EnableToggle",
+      "FileText",
+      "Flame",
+      "JobProgress",
+      "LateMarker",
+      "NextFireCountdown",
+      "Play",
+      "Progress",
+      "Tooltip",
+      "TriggerButton"
+    ]
+  },
+  "JobCardGrid": {
+    "knownKeys": [
+      "filter",
+      "filters",
+      "items",
+      "loadError",
+      "onAddJob",
+      "onAfterBulk",
+      "onAfterTrigger",
+      "onBulkDelete",
+      "onBulkDisable",
+      "onBulkEnable",
+      "onBulkTrigger",
+      "onExport",
+      "onImport",
+      "onJobClick",
+      "onRefreshWanted",
+      "onToggle",
+      "search",
+      "uptimeMap"
+    ],
+    "allowedChildren": {
+      "filters": [
+        "filter",
+        "atomic",
+        "composite",
+        "layout"
+      ]
+    },
+    "category": "composite",
+    "tags": [
+      "job",
+      "grid",
+      "cards",
+      "list"
+    ],
+    "uses": [
+      "ButtonAction",
+      "ButtonLink",
+      "CannotBeRead",
+      "Checkbox",
+      "DataTable",
+      "FileText",
+      "IconButton",
+      "JobCard",
+      "JobEtaCell",
+      "JobProgressBarCell",
+      "JobStatusBadge",
+      "LayoutGrid",
+      "LayoutList",
+      "Spinner"
+    ]
+  },
+  "JobConfigDisplay": {
+    "knownKeys": [
+      "job"
+    ],
+    "category": "composite",
+    "tags": [
+      "job",
+      "config",
+      "display"
+    ]
+  },
+  "JobFilterChips": {
+    "knownKeys": [
+      "onChange",
+      "selected"
+    ],
+    "category": "atomic",
+    "tags": [
+      "filter",
+      "chips",
+      "jobs",
+      "type"
+    ],
+    "uses": [
+      "FilterChips"
+    ]
+  },
+  "JobForm": {
+    "knownKeys": [
+      "busy",
+      "initial",
+      "onCancel",
+      "onSubmit"
+    ],
+    "category": "composite",
+    "tags": [
+      "form",
+      "job",
+      "edit",
+      "create"
+    ],
+    "uses": [
+      "ButtonAction",
+      "ButtonCancel",
+      "CronBuilder",
+      "FieldDateRange",
+      "FieldDateTime",
+      "FieldNumber",
+      "FieldSelect",
+      "FieldText",
+      "FieldTextarea",
+      "IconButton",
+      "Plus",
+      "ResourceLimitsFields",
+      "RestartFields",
+      "TagsField",
+      "Wand2",
+      "X"
+    ]
+  },
+  "JobFormSection": {
+    "knownKeys": [
+      "initial",
+      "jobId",
+      "onCancel",
+      "onSubmit",
+      "saving"
+    ],
+    "category": "composite",
+    "tags": [
+      "job",
+      "form",
+      "create",
+      "edit"
+    ],
+    "uses": [
+      "JobForm"
+    ]
+  },
+  "JobProgress": {
+    "knownKeys": [
+      "fill",
+      "nowMs",
+      "progress"
+    ],
+    "category": "composite",
+    "tags": [
+      "job",
+      "progress",
+      "eta",
+      "running"
+    ],
+    "uses": [
+      "Progress",
+      "Tooltip"
+    ]
+  },
+  "JobStatusBadge": {
+    "knownKeys": [
+      "cancelled",
+      "endReason",
+      "exitCode",
+      "running",
+      "skipped"
+    ],
+    "category": "atomic",
+    "tags": [
+      "badge",
+      "status",
+      "job"
+    ],
+    "uses": [
+      "JobStatusPill"
+    ]
+  },
+  "JobToggle": {
+    "knownKeys": [
+      "job"
+    ],
+    "category": "composite",
+    "tags": [
+      "toggle",
+      "enable",
+      "disable",
+      "job"
+    ],
+    "uses": [
+      "Switch",
+      "Tooltip"
+    ]
+  },
+  "LogPageBreadcrumb": {
+    "knownKeys": [
+      "jobId",
+      "jobLabel"
+    ],
+    "category": "composite",
+    "tags": [
+      "header",
+      "navigation",
+      "log"
+    ],
+    "uses": [
+      "ArrowLeft",
+      "Link"
+    ]
+  },
+  "LogViewer": {
+    "knownKeys": [
+      "apiBase",
+      "fill",
+      "jobId",
+      "progress"
+    ],
+    "category": "composite",
+    "tags": [
+      "log",
+      "viewer",
+      "streaming",
+      "sse"
+    ],
+    "uses": [
+      "ArrowDown",
+      "ChipButton",
+      "CircleOff",
+      "CompactSelect",
+      "JobProgress",
+      "LogPane",
+      "Maximize2",
+      "Minimize2",
+      "Pause",
+      "RotateCw",
+      "SearchBar",
+      "ThemeScope",
+      "X"
+    ]
+  },
+  "MutationFeedback": {
+    "knownKeys": [
+      "error",
+      "pending",
+      "successMessage"
+    ],
+    "category": "composite",
+    "tags": [
+      "toast",
+      "feedback",
+      "mutation",
+      "notification"
+    ]
+  },
+  "NavStats": {
+    "knownKeys": [
+      "refreshMs"
+    ],
+    "category": "composite",
+    "tags": [
+      "navbar",
+      "stats",
+      "jobs",
+      "status"
+    ]
+  },
+  "NextFireCountdown": {
+    "knownKeys": [
+      "job",
+      "nowMs"
+    ],
+    "category": "atomic",
+    "tags": [
+      "countdown",
+      "schedule",
+      "window"
+    ],
+    "uses": [
+      "Tooltip"
+    ]
+  },
+  "ResourceHistory": {
+    "knownKeys": [
+      "jobId"
+    ],
+    "category": "composite",
+    "tags": [
+      "resource",
+      "history",
+      "chart",
+      "cpu",
+      "ram",
+      "runs"
+    ],
+    "uses": [
+      "ChipButton",
+      "ResourceHistoryChart"
+    ]
+  },
+  "RunHistory": {
+    "knownKeys": [
+      "entries",
+      "jobId",
+      "loadError"
+    ],
+    "category": "composite",
+    "tags": [
+      "history",
+      "table",
+      "runs"
+    ],
+    "uses": [
+      "ChipButton",
+      "DataTable",
+      "FileText",
+      "JobStatusBadge",
+      "JobStatusPill",
+      "LateMarker",
+      "RunLogLink",
+      "RunTelemetry",
+      "ThresholdValue",
+      "TriggerBadge"
+    ]
+  },
+  "RunningAlertDetail": {
+    "knownKeys": [
+      "job",
+      "jobId",
+      "onAfterTrigger",
+      "onDelete",
+      "onDryRun",
+      "onEdit",
+      "onKill",
+      "onRestart",
+      "onViewLogs",
+      "progress",
+      "runHistory"
+    ],
+    "category": "composite",
+    "tags": [
+      "job",
+      "detail",
+      "running",
+      "alert",
+      "design-b"
+    ],
+    "uses": [
+      "AlertTriangle",
+      "ButtonAction",
+      "ButtonCancel",
+      "ButtonLink",
+      "Clock",
+      "DryRunButton",
+      "JobProgress",
+      "JobToggle",
+      "RestartButton",
+      "TriggerButton"
+    ]
+  },
+  "RunningBannerDetail": {
+    "knownKeys": [
+      "job",
+      "jobId",
+      "onAfterTrigger",
+      "onDelete",
+      "onDryRun",
+      "onEdit",
+      "onKill",
+      "onRestart",
+      "onViewLogs",
+      "progress",
+      "runHistory"
+    ],
+    "category": "composite",
+    "tags": [
+      "job",
+      "detail",
+      "running",
+      "banner",
+      "design-a"
+    ],
+    "uses": [
+      "ButtonAction",
+      "ButtonCancel",
+      "ButtonLink",
+      "DryRunButton",
+      "JobProgress",
+      "JobToggle",
+      "RestartButton",
+      "TriggerButton"
+    ]
+  },
+  "RunningInlineDetail": {
+    "knownKeys": [
+      "job",
+      "jobId",
+      "onAfterTrigger",
+      "onDelete",
+      "onDryRun",
+      "onEdit",
+      "onKill",
+      "onRestart",
+      "onViewLogs",
+      "progress",
+      "runHistory"
+    ],
+    "category": "composite",
+    "tags": [
+      "job",
+      "detail",
+      "running",
+      "inline",
+      "design-c"
+    ],
+    "uses": [
+      "ButtonAction",
+      "ButtonCancel",
+      "ButtonLink",
+      "DryRunButton",
+      "JobProgress",
+      "JobToggle",
+      "RestartButton",
+      "Square",
+      "TriggerButton"
+    ]
+  },
+  "RunTelemetry": {
+    "knownKeys": [
+      "jobId",
+      "run",
+      "running"
+    ],
+    "category": "composite",
+    "tags": [
+      "telemetry",
+      "chart",
+      "cpu",
+      "ram",
+      "run"
+    ],
+    "uses": [
+      "RunTelemetryChart"
+    ]
+  },
+  "ScheduleTimeline": {
+    "knownKeys": [
+      "firings",
+      "loadError",
+      "onAfterRunEarly"
+    ],
+    "category": "composite",
+    "tags": [
+      "schedule",
+      "timeline",
+      "cron",
+      "firings"
+    ],
+    "uses": [
+      "CannotBeRead"
+    ]
+  },
+  "TriggerBadge": {
+    "knownKeys": [
+      "source"
+    ],
+    "category": "atomic",
+    "tags": [
+      "badge",
+      "trigger",
+      "source",
+      "manual",
+      "cron",
+      "retry"
+    ]
+  },
+  "TriggerButton": {
+    "knownKeys": [
+      "feedbackDurationMs",
+      "jobId",
+      "onTrigger",
+      "size"
+    ],
+    "category": "atomic",
+    "tags": [
+      "button",
+      "trigger",
+      "run"
+    ],
+    "uses": [
+      "ButtonAction"
+    ]
+  }
+}

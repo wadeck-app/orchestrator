@@ -17,8 +17,8 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { createRequire } from 'node:module';
 import { pathToFileURL } from 'node:url';
-import { buildEntriesFile } from '@wadeck-app/dsl-renderer/build/entriesGenerator';
-import { COMPONENTS_DIR, LIB_ENTRIES, PACKAGE_DIR } from '../src/paths.js';
+import { buildEntriesFile, generateKnownKeysManifest } from '@wadeck-app/dsl-renderer/build/entriesGenerator';
+import { COMPONENTS_DIR, LIB_ENTRIES, LIB_KNOWN_KEYS, PACKAGE_DIR } from '../src/paths.js';
 
 const require = createRequire(import.meta.url);
 
@@ -73,8 +73,15 @@ export function generateEntries(): string {
   return withByteOrderListing(() => buildEntriesFile(PACKAGE_DIR, resolveWatchDirs(), undefined, { usePackageImports: true }));
 }
 
+/** The content of src/generated/known-keys.json (the components of this package only, as generateKnownKeysManifest reads them), nothing written. */
+export function generateKnownKeys(): string {
+  return `${JSON.stringify(withByteOrderListing(() => generateKnownKeysManifest([COMPONENTS_DIR])), null, 2)}\n`;
+}
+
 if (process.argv[1] && pathToFileURL(path.resolve(process.argv[1])).href === import.meta.url) {
   fs.mkdirSync(path.dirname(LIB_ENTRIES), { recursive: true });
   fs.writeFileSync(LIB_ENTRIES, generateEntries(), 'utf8');
   process.stdout.write(`generated ${path.relative(process.cwd(), LIB_ENTRIES)}\n`);
+  fs.writeFileSync(LIB_KNOWN_KEYS, generateKnownKeys(), 'utf8');
+  process.stdout.write(`generated ${path.relative(process.cwd(), LIB_KNOWN_KEYS)}\n`);
 }
