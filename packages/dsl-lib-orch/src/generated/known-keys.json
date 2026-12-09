@@ -11,22 +11,7 @@
       "event"
     ],
     "uses": [
-      "AlertTriangle",
-      "Ban",
-      "CheckCircle",
-      "Clock",
-      "Pencil",
-      "Play",
-      "Plus",
-      "Power",
-      "RefreshCw",
-      "RotateCw",
-      "SkipForward",
-      "Square",
-      "ToggleLeft",
-      "ToggleRight",
-      "Trash2",
-      "XCircle"
+      "Badge"
     ]
   },
   "AuditEntryRow": {
@@ -220,6 +205,10 @@
       "job",
       "config",
       "display"
+    ],
+    "uses": [
+      "Card",
+      "KeyValueList"
     ]
   },
   "JobFilterChips": {
@@ -307,8 +296,9 @@
       "running"
     ],
     "uses": [
+      "DimmableRow",
       "Progress",
-      "Tooltip"
+      "Text"
     ]
   },
   "JobStatusBadge": {
@@ -562,8 +552,8 @@
     "uses": [
       "ButtonAction",
       "CannotBeRead",
-      "HorizontalStack",
       "Notice",
+      "ScheduleRow",
       "Section",
       "Text",
       "VerticalStack"

@@ -2,6 +2,7 @@ import React from 'react';
 import { render, screen } from '@testing-library/react';
 import { describe, it, expect } from 'vitest';
 import { TriggerBadge } from './TriggerBadge.js';
+import { queryByTooltip } from './tooltip-test-helpers.js';
 
 describe('TriggerBadge', () => {
   // The CLI writes { kind: 'retry' } for a run it started again after a retryable exit code.
@@ -14,10 +15,11 @@ describe('TriggerBadge', () => {
 
   // The look (variant) is a prop of dsl-ui Badge, not observable by role/text/data-*; what a reader can observe is the explanation.
   it('explains a retry in its tooltip, and manual shows the user agent', () => {
-    render(<TriggerBadge source={{ kind: 'retry', attempt: 1 }} />);
-    expect(screen.getByTitle('Started again by the daemon after a retryable exit code (attempt 1)')).toHaveTextContent('retry #1');
-    render(<TriggerBadge source={{ kind: 'manual', userAgent: 'curl/8' }} />);
-    expect(screen.getByTitle('curl/8')).toHaveTextContent('manual');
+    const retry = render(<TriggerBadge source={{ kind: 'retry', attempt: 1 }} />);
+    expect(queryByTooltip(retry.container, 'Started again by the daemon after a retryable exit code (attempt 1)')).toHaveTextContent('retry #1');
+    retry.unmount();
+    const manual = render(<TriggerBadge source={{ kind: 'manual', userAgent: 'curl/8' }} />);
+    expect(queryByTooltip(manual.container, 'curl/8')).toHaveTextContent('manual');
   });
 
   // restartOnExit starts the job again after any exit; it must not fall through to the manual branch like retry once did.

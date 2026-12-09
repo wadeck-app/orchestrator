@@ -21,8 +21,8 @@
 
 /** Contributors to the space the log pane cannot have, in pixels. */
 export const LOG_PAGE_CHROME_PX = {
-  /** NavBar, fixed height. */
-  navBar: 40,
+  /** OrchAppShell's top bar (dsl-ui AppShell: 2.75rem), fixed height. */
+  navBar: 44,
   /** PageContent's `p-4`, above the sections. */
   contentPaddingTop: 16,
   /** The LogPageBreadcrumb row plus the `space-y-4` gap that follows it. */
@@ -61,4 +61,4 @@ export function logFillHeightClass(): string {
  * Kept honest by a test asserting it equals `logFillHeightClass()`: change a term in the breakdown
  * without updating this, and the test fails rather than the layout.
  */
-export const LOG_FILL_HEIGHT_CLASS = 'h-[calc(100vh-7.75rem)]';
+export const LOG_FILL_HEIGHT_CLASS = 'h-[calc(100vh-8rem)]';

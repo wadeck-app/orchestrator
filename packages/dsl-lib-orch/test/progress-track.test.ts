@@ -90,10 +90,6 @@ describe('JobProgress track colour', () => {
     expect(read(path.join(pkg, 'src/components/JobProgress.tsx'))).toContain('bg-progress-track');
   });
 
-  it('the list view Progress cell takes the same track', () => {
-    expect(read(path.join(pkg, 'src/components/JobProgressBarCell.tsx'))).toContain('PROGRESS_TRACK_CLS');
-  });
-
   it('the uptime bar of the job card, which sits on the card surface checked below, takes the same track', () => {
     expect(read(path.join(pkg, 'src/components/JobCard.tsx'))).toContain('PROGRESS_TRACK_CLS');
   });

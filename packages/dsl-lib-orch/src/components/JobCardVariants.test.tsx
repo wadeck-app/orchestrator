@@ -4,6 +4,7 @@ import { MemoryRouter } from 'react-router-dom';
 import { describe, it, expect, vi } from 'vitest';
 import { JobCard, TYPE_COLORS } from './JobCard.js';
 import type { Job } from '../types.js';
+import { tooltipOf } from './tooltip-test-helpers.js';
 
 // The card's design: the job type is a ribbon centred on the top edge, the tags stay filled pills in the title row.
 const BASE: Job = { id: 'j1', type: 'cron', label: 'Job A', command: 'node a.js', enabled: true, triggerMode: 'fire-and-forget', schedule: '0 10 * * *' };
@@ -18,12 +19,13 @@ function renderCard(job: Partial<Job> = {}, extra: Partial<React.ComponentProps<
 
 describe('job card: centred type ribbon', () => {
   // The ribbon itself (position, shape, height) is dsl-ui's TopRibbon; what is the card's own is what it is given.
-  const ribbonOf = (container: HTMLElement, type = 'cron') => container.querySelector(`[title="Job type: ${type}"]`)!;
+  const ribbonOf = (container: HTMLElement) => container.querySelector('[data-top-ribbon]')!;
 
   it('draws the type as a ribbon with the type text, its icon and the type colour tokens', () => {
     const { container } = renderCard({ tags: ['db'] });
     const ribbon = ribbonOf(container);
-    expect(ribbon.textContent).toBe('cron');
+    expect(ribbon.querySelector('[aria-describedby]')).toHaveTextContent('cron');
+    expect(tooltipOf(ribbon.querySelector('[aria-describedby]')!)).toBe('Job type: cron');
     expect(ribbon.querySelector('svg')).not.toBeNull();
     const cls = ribbon.className.split(' ');
     for (const c of TYPE_COLORS.cron.split(' ')) {
@@ -42,7 +44,7 @@ describe('job card: centred type ribbon', () => {
   it('shows a distinct icon per job type', () => {
     const icons = (['cron', 'startup', 'once', 'manual'] as const).map(type => {
       const { container } = renderCard({ type, schedule: undefined });
-      return ribbonOf(container, type).querySelector('svg')!.getAttribute('class');
+      return ribbonOf(container).querySelector('svg')!.getAttribute('class');
     });
     expect(new Set(icons).size).toBe(4);
   });
@@ -60,7 +62,7 @@ describe('job card: tags', () => {
       expect(pill.className).toContain('rounded');
     }
     expect(container.querySelector('[data-job-tags]')).toBeNull();
-    expect(container.querySelector('[title="Job type: cron"]')!.textContent).not.toContain('db');
+    expect(container.querySelector('[data-top-ribbon]')!.textContent).not.toContain('db');
   });
 
   it('a card without tags renders no tag pill and no tags container', () => {

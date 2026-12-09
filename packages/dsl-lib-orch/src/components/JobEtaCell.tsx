@@ -1,13 +1,15 @@
 import React from 'react';
+import { Text } from '@wadeck-app/dsl-ui';
 import { useProgressNow, viewProgress } from './JobProgress.js';
 import type { JobProgressCellProps } from './JobProgressBarCell.js';
+import { DimmableRow } from './forks/DimmableRow.js';
 
 /*
  * The end-time cell of the job list view, for a running job. It reads the estimate exactly as JobProgress does (same clock, same
  * countdown, same low-confidence fade); a dash is the unobtrusive "nothing to show" of an idle job or one without estimate.
  */
 
-const DASH = <span className="text-muted">-</span>;
+const DASH = <Text text="-" tone="muted" />;
 
 /** "ends ~14:32 (in 6 min)", or the reason when there is no end time to give. One line: the table scrolls rather than wraps it. */
 export function JobEtaCell({ progress, nowMs }: JobProgressCellProps): React.ReactElement {
@@ -17,17 +19,23 @@ export function JobEtaCell({ progress, nowMs }: JobProgressCellProps): React.Rea
   }
   const { state, detail, low, tooltip } = viewProgress(progress, now);
   if (state === 'none') {
-    return <span data-progress-state="none" title={progress.reason} className="inline-block max-w-[10.5rem] truncate align-middle text-xs italic text-muted">{detail}</span>;
+    return (
+      <DimmableRow data-progress-state="none" tooltip={progress.reason}>
+        <Text text={detail} tone="muted" size="xs" truncate maxWidth="2xs" />
+      </DimmableRow>
+    );
   }
   return (
-    <span
+    <DimmableRow
       data-progress-state={state}
       data-confidence={progress.confidence}
-      title={low ? `${tooltip} - low confidence` : tooltip}
-      className={`inline-block align-middle text-xs text-muted ${state === 'estimate' ? '' : 'max-w-[10.5rem] truncate'} ${low ? 'opacity-60' : ''}`}
+      dimmed={low}
+      tooltip={low ? `${tooltip} - low confidence` : tooltip}
     >
       {/* The fade alone reads as two colours for no reason; the card's non-filled row says it in words too. */}
-      {state === 'estimate' && low ? `${detail} - low confidence` : detail}
-    </span>
+      {state === 'estimate'
+        ? <Text text={low ? `${detail} - low confidence` : detail} tone="muted" size="xs" />
+        : <Text text={detail} tone="muted" size="xs" truncate maxWidth="2xs" />}
+    </DimmableRow>
   );
 }

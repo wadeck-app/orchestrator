@@ -4,8 +4,8 @@
     "shared": {
       "react": "^19",
       "react-router-dom": "^7",
-      "@wadeck-app/dsl-ui": ">=2026.12.6-453",
-      "@wadeck-app/dsl-renderer": ">=2026.12.6-453"
+      "@wadeck-app/dsl-ui": ">=2026.12.9-488",
+      "@wadeck-app/dsl-renderer": ">=2026.12.9-488"
     }
   },
   "extensionPoints": [

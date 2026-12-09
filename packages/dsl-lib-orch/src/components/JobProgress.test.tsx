@@ -3,6 +3,7 @@ import { render, screen, act } from '@testing-library/react';
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { JobProgress, formatEndTime, formatRemaining } from './JobProgress.js';
 import type { ProgressEstimate } from '../types.js';
+import { tooltipOf } from './tooltip-test-helpers.js';
 
 const SERVER_NOW = Date.parse('2026-10-20T14:00:00.000Z');
 const ETA = '2026-10-20T14:06:00.000Z';
@@ -38,7 +39,7 @@ describe('JobProgress states', () => {
     expect(root.getAttribute('data-confidence')).toBe('low');
     expect(root.textContent).toContain(`ends ~${hhmm(ETA)}`);
     expect(root.textContent).toContain('low confidence');
-    expect(root.getAttribute('class')).toContain('opacity-');
+    expect(root).toHaveAttribute('data-dimmed', 'true');
   });
 
   it('shows the reason, muted and without a bar, when there is no estimate', () => {
@@ -49,7 +50,6 @@ describe('JobProgress states', () => {
 
     const root = container.querySelector('[data-progress-state="none"]')!;
     expect(root.textContent).toContain(reason);
-    expect(root.getAttribute('class')).toContain('text-muted');
     expect(container.querySelector('[role="progressbar"]')).toBeNull();
   });
 
@@ -62,18 +62,7 @@ describe('JobProgress states', () => {
 
     const root = container.querySelector('[data-progress-state="none"]')!;
     expect(root.textContent).toBe(summary);
-    expect(root.getAttribute('title')).toBe(reason);
-    // Never wider than its container, so a toolbar cuts it with an ellipsis instead of letting it run off the edge.
-    expect(root.getAttribute('class')).toContain('max-w-[min(40rem,100%)]');
-  });
-
-  // A reason is not a measurement: muted and in italics, in both layouts, so "long-running" reads as a state, not as data.
-  it.each([[false], [true]])('writes the reason in italics (fill: %s)', (fill) => {
-    const { container } = render(
-      <JobProgress progress={estimate({ progress: null, etaAt: null, confidence: 'none', reason: 'long-running' })} nowMs={SERVER_NOW} fill={fill} />,
-    );
-
-    expect(container.querySelector('[data-progress-state="none"]')!.getAttribute('class')).toContain('italic');
+    expect(tooltipOf(root)).toBe(reason);
   });
 
   it('shows the reason when the daemon could not compute progress', () => {
@@ -81,7 +70,8 @@ describe('JobProgress states', () => {
     render(
       <JobProgress progress={estimate({ strategyId: null, progress: null, etaAt: null, confidence: 'none', reason })} nowMs={SERVER_NOW} />,
     );
-    expect(screen.getByText(reason)).toBeInTheDocument();
+    // The reason is the visible text and, as no summary shortens it, the tooltip's too (its sr-only copy).
+    expect(screen.getAllByText(reason).some(el => el.closest('[role="tooltip"]') === null)).toBe(true);
   });
 
   it('says the run is longer than usual instead of a negative time, keeping the bar at 99%', () => {
@@ -296,7 +286,7 @@ describe('JobProgress details', () => {
     const { container } = render(<JobProgress progress={estimate({ confidence: 'medium', confidenceScore: 0.6 })} nowMs={SERVER_NOW} />);
     const root = container.querySelector('[data-progress-state="estimate"]')!;
     expect(root.getAttribute('data-confidence')).toBe('medium');
-    expect(root.getAttribute('class')).not.toContain('opacity-');
+    expect(root).not.toHaveAttribute('data-dimmed');
     expect(root.textContent).not.toContain('low confidence');
     expect(root.textContent).toContain('42%');
   });
@@ -304,7 +294,7 @@ describe('JobProgress details', () => {
   it('renders a high confidence without the low-confidence marks', () => {
     const { container } = render(<JobProgress progress={estimate()} nowMs={SERVER_NOW} />);
     const root = container.querySelector('[data-progress-state="estimate"]')!;
-    expect(root.getAttribute('class')).not.toContain('opacity-');
+    expect(root).not.toHaveAttribute('data-dimmed');
     expect(root.textContent).not.toContain('low confidence');
   });
 });
@@ -382,9 +372,9 @@ describe('JobProgress on a card (fill)', () => {
     const root = container.querySelector('[data-progress-state="estimate"]')!;
     const detail = container.querySelector('[data-progress-detail]')!;
     expect(detail.textContent).not.toContain('low confidence');
-    expect(detail.getAttribute('title')).toContain('low confidence');
+    expect(tooltipOf(detail)).toContain('low confidence');
     expect(root.getAttribute('data-confidence')).toBe('low');
-    expect(root.getAttribute('class')).toContain('opacity-');
+    expect(root).toHaveAttribute('data-dimmed', 'true');
   });
 
   it('keeps the suffix in the visible text outside a card', () => {

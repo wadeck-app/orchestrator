@@ -6,7 +6,7 @@ import { appRegistry } from './registry.js';
 import { fetcher } from './fetcher.js';
 import { dslRoutes } from './generated/routes.js';
 import { shouldNotifyLoadFailureFor } from './daemon-down-notice.js';
-import { FailureBanner, NavBar, useFailures } from '@wadeck-app/dsl-lib-orch/ui';
+import { FailureBanner, OrchAppShell, useFailures } from '@wadeck-app/dsl-lib-orch/ui';
 
 export default function App(): React.ReactElement {
   const { failures, acknowledgeOne, acknowledgeAll } = useFailures();
@@ -19,7 +19,7 @@ export default function App(): React.ReactElement {
       <AbExperiments>
       <BrowserRouter>
       <div className="min-h-screen bg-bg">
-        <NavBar />
+        <OrchAppShell>
         <FailureBanner failures={failures} onAcknowledge={acknowledgeOne} onAcknowledgeAll={acknowledgeAll} />
         <Routes>
           {dslRoutes.map(r => (
@@ -27,6 +27,7 @@ export default function App(): React.ReactElement {
           ))}
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
+        </OrchAppShell>
       </div>
       </BrowserRouter>
       </AbExperiments>

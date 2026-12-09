@@ -1,8 +1,9 @@
 import React from 'react';
 import { render, screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { NavBar } from './NavBar.js';
+import { OrchAppShell } from './OrchAppShell.js';
 import type { Job, RuntimeEntry } from '../types.js';
 
 /*
@@ -29,7 +30,7 @@ function mockJobs(items: { job: Job; runHistory: RuntimeEntry[] }[]): void {
   vi.stubGlobal('fetch', vi.fn(() => Promise.resolve({ json: () => Promise.resolve(items) })));
 }
 
-describe('NavBar stats exclude past once jobs', () => {
+describe('OrchAppShell stats exclude past once jobs', () => {
   afterEach(() => { vi.unstubAllGlobals(); });
 
   it('counts only the jobs the grid shows', async () => {
@@ -37,7 +38,7 @@ describe('NavBar stats exclude past once jobs', () => {
       { job: CRON, runHistory: [] },
       { job: SPENT_ONCE, runHistory: [] },
     ]);
-    render(<MemoryRouter><NavBar /></MemoryRouter>);
+    render(<MemoryRouter><OrchAppShell><p>page</p></OrchAppShell></MemoryRouter>);
     await waitFor(() => expect(screen.getByText('1 jobs')).toBeInTheDocument());
   });
 
@@ -46,8 +47,35 @@ describe('NavBar stats exclude past once jobs', () => {
       { job: CRON, runHistory: [] },
       { job: SPENT_ONCE, runHistory: [FAILED] },
     ]);
-    render(<MemoryRouter><NavBar /></MemoryRouter>);
+    render(<MemoryRouter><OrchAppShell><p>page</p></OrchAppShell></MemoryRouter>);
     await waitFor(() => expect(screen.getByText('All OK')).toBeInTheDocument());
     expect(screen.queryByText(/failed/)).toBeNull();
+  });
+});
+
+describe('OrchAppShell navigation and theme', () => {
+  beforeEach(() => {
+    vi.stubGlobal('fetch', vi.fn(() => Promise.resolve({ json: () => Promise.resolve([]) })));
+    localStorage.clear();
+  });
+  afterEach(() => { vi.unstubAllGlobals(); localStorage.clear(); });
+
+  it('links the three pages and marks the current one', () => {
+    render(<MemoryRouter initialEntries={['/schedule']}><OrchAppShell><p>page</p></OrchAppShell></MemoryRouter>);
+    expect(screen.getByRole('link', { name: 'Jobs' }).getAttribute('href')).toBe('/');
+    expect(screen.getByRole('link', { name: 'Audit' }).getAttribute('href')).toBe('/audit');
+    expect(screen.getByRole('link', { name: 'Schedule' }).getAttribute('aria-current')).toBeTruthy();
+    expect(screen.getByRole('link', { name: 'Jobs' }).getAttribute('aria-current')).toBeNull();
+    expect(screen.getByText('page')).toBeInTheDocument();
+  });
+
+  it('toggles the dark theme, applies it to the document and remembers it', async () => {
+    render(<MemoryRouter><OrchAppShell><p>page</p></OrchAppShell></MemoryRouter>);
+    const toggle = screen.getByRole('button', { name: 'Dark mode' });
+    expect(toggle.getAttribute('aria-pressed')).toBe('false');
+    await userEvent.setup().click(toggle);
+    expect(toggle.getAttribute('aria-pressed')).toBe('true');
+    expect(document.documentElement.getAttribute('data-theme')).toBe('dark');
+    expect(localStorage.getItem('orch-theme')).toBe('dark');
   });
 });

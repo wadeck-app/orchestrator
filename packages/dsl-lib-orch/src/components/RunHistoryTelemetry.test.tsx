@@ -5,6 +5,7 @@ import { MemoryRouter } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { configureOrchUi, resetOrchUiConfig } from '../runtime-config.js';
 import { RunHistory } from './RunHistory.js';
+import { tooltipOf } from './tooltip-test-helpers.js';
 
 /*
  * The history showed each run's peak CPU and RAM and left the reader to remember what is normal. The
@@ -44,7 +45,7 @@ describe('RunHistory - peaks against the budget', () => {
   it('fetches the baseline once for the whole history', async () => {
     serve({ cpuPct: 20, ramMb: 100 });
     renderHistory();
-    await waitFor(() => expect(screen.getByText('85.0%').closest('span')?.getAttribute('title')).toMatch(/above/));
+    await waitFor(() => expect(tooltipOf(screen.getByText('85.0%'))).toMatch(/above/));
 
     expect(calls.filter(u => u.endsWith('/api/jobs/j1/resource-baseline'))).toHaveLength(1);
   });
@@ -54,11 +55,11 @@ describe('RunHistory - peaks against the budget', () => {
     renderHistory();
 
     const cell = await waitFor(() => {
-      const el = screen.getByText('85.0%').closest('span');
-      expect(el?.getAttribute('title')).toMatch(/above/);
-      return el!;
+      const el = screen.getByText('85.0%');
+      expect(tooltipOf(el)).toMatch(/above/);
+      return el;
     });
-    expect(cell.getAttribute('title')).toBe('Peak CPU 85.0% is above this job\'s budget of 40.0% (twice the 20.0% average peak of its recent successful runs). A run that stays over it is killed.');
+    expect(tooltipOf(cell)).toBe('Peak CPU 85.0% is above this job\'s budget of 40.0% (twice the 20.0% average peak of its recent successful runs). A run that stays over it is killed.');
     expect(within(cell).getByText(/over budget/i)).toBeInTheDocument();
   });
 
@@ -66,8 +67,8 @@ describe('RunHistory - peaks against the budget', () => {
     serve({ cpuPct: 20, ramMb: 100 });
     renderHistory();
 
-    await waitFor(() => expect(screen.getByText('20.0%').closest('span')?.getAttribute('title')).toMatch(/within/i));
-    expect(screen.getByText('20.0%').closest('span')?.getAttribute('title')).toContain('40.0%');
+    await waitFor(() => expect(tooltipOf(screen.getByText('20.0%'))).toMatch(/within/i));
+    expect(tooltipOf(screen.getByText('20.0%'))).toContain('40.0%');
     expect(screen.queryAllByText(/over budget/i)).toHaveLength(1);
   });
 
@@ -75,14 +76,14 @@ describe('RunHistory - peaks against the budget', () => {
     serve({ cpuPct: 50, ramMb: 50 });
     renderHistory([NEWEST]);
 
-    await waitFor(() => expect(screen.getByText('150MB').closest('span')?.getAttribute('title')).toMatch(/Peak RAM 150MB is above .* 100MB/));
+    await waitFor(() => expect(tooltipOf(screen.getByText('150MB'))).toMatch(/Peak RAM 150MB is above .* 100MB/));
   });
 
   it('says there is no budget yet, and does not guess one, when there is no baseline', async () => {
     serve(null);
     renderHistory([NEWEST]);
 
-    await waitFor(() => expect(screen.getByText('85.0%').closest('span')?.getAttribute('title')).toBe('no budget yet (needs 3 measured runs)'));
+    await waitFor(() => expect(tooltipOf(screen.getByText('85.0%'))).toBe('no budget yet (needs 3 measured runs)'));
     expect(screen.queryByText(/over budget/i)).toBeNull();
   });
 
@@ -90,7 +91,7 @@ describe('RunHistory - peaks against the budget', () => {
     serve({ error: 'x' }, 500);
     renderHistory([NEWEST]);
 
-    await waitFor(() => expect(screen.getByText('85.0%').closest('span')?.getAttribute('title')).toMatch(/budget could not be loaded \(HTTP 500\)/));
+    await waitFor(() => expect(tooltipOf(screen.getByText('85.0%'))).toMatch(/budget could not be loaded \(HTTP 500\)/));
   });
 
   it('does not ask for a baseline without a job id', () => {

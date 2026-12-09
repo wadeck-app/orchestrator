@@ -1,5 +1,5 @@
 import React from 'react';
-import { Link, useInRouterContext } from 'react-router-dom';
+import { ButtonLink } from '@wadeck-app/dsl-ui';
 import { appPath } from '../runtime-config.js';
 
 /**
@@ -21,19 +21,18 @@ export function runLogPath(jobId: string, startedAt: string): string {
 export interface RunLogLinkProps {
   jobId: string;
   startedAt: string;
-  className?: string;
-  children: React.ReactNode;
+  /** A name of the shared dsl-ui icon list, drawn before the text (`file-text`). */
+  icon?: string;
+  /** The link text. */
+  children: string;
 }
 
 /**
- * A link to one run's log. A router Link inside a router, a plain anchor outside: the failure overlay is
- * mounted by hosts that may not wrap it in one, and a Link there throws instead of rendering.
+ * A link to one run's log. The router-or-plain-anchor choice (the failure overlay is mounted by hosts that may not wrap it
+ * in a router) is dsl-ui's: ButtonLink, `link` variant, underlined only on hover (a column of "Logs" links is not running text).
  *
  * Deliberately unannotated for the component registry: an internal building block, not a DSL node type.
  */
-export function RunLogLink({ jobId, startedAt, className, children }: RunLogLinkProps): React.ReactElement {
-  const to = runLogPath(jobId, startedAt);
-  return useInRouterContext()
-    ? <Link to={to} className={className}>{children}</Link>
-    : <a href={to} className={className}>{children}</a>;
+export function RunLogLink({ jobId, startedAt, icon, children }: RunLogLinkProps): React.ReactElement {
+  return <ButtonLink variant="link" underline="hover" to={runLogPath(jobId, startedAt)} label={children} icon={icon} />;
 }

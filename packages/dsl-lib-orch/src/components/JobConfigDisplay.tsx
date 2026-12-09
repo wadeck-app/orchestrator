@@ -1,4 +1,5 @@
 import React from 'react';
+import { Card, KeyValueList, Text, VerticalStack, type KeyValueItem } from '@wadeck-app/dsl-ui';
 import type { Job } from '../types.js';
 import { isLongRunning } from '../long-running.js';
 import { describeRestartOnExit, duration } from '../restart-policy.js';
@@ -61,10 +62,18 @@ function describeLiveness(liveness: Job['liveness']): string | null {
 
 export interface JobConfigDisplayProps { job: Job; }
 
-// @formatter:off
-const LABEL_CLS = 'text-xs font-medium text-muted uppercase tracking-wide';
-const VALUE_CLS  = 'mt-1 font-mono text-sm text-content break-all';
-// @formatter:on
+/**
+ * The description as lines of text, blank lines kept (a non-breaking space holds the height of an empty line): dsl-ui's Text has no
+ * preserve-line-breaks option, and a person wrote these lines to be read as written.
+ */
+function descriptionLines(description: string): React.ReactElement {
+  return (
+    <VerticalStack gap="gap-0.5">
+      <Text text="Description" tone="muted" />
+      {description.split('\n').map((line, i) => <Text key={i} text={line === '' ? '\u00a0' : line} wrap="words" />)}
+    </VerticalStack>
+  );
+}
 
 /**
  * @registryCategory composite
@@ -78,33 +87,56 @@ export function JobConfigDisplay({ job }: JobConfigDisplayProps): React.ReactEle
   const rotation = describeLogRotation(job.logRotation);
   const liveness = describeLiveness(job.liveness);
   const retries = describeRetries(job.retryOnExitCodes, job.retryDelays);
+  const progress = progressSummary(job.progress);
+  const items: KeyValueItem[] = [
+    { label: 'Command', value: job.command, mono: true, breakAll: true },
+  ];
+  if (job.cwd) {
+    items.push({ label: 'Working directory', value: job.cwd, mono: true, breakAll: true });
+  }
+  if (job.type === 'cron' && job.schedule) {
+    items.push({ label: 'Schedule', value: job.schedule, mono: true, breakAll: true });
+  }
+  if (job.type === 'startup' && job.delaySeconds !== undefined) {
+    items.push({ label: 'Startup delay', value: `${job.delaySeconds}s` });
+  }
+  if (job.type === 'manual') {
+    items.push({ label: 'Schedule', value: 'None: runs only when triggered' });
+  }
+  items.push({ label: 'Trigger mode', value: job.triggerMode });
+  if (job.missedFiring) {
+    items.push({ label: 'Missed firing', value: job.missedFiring });
+  }
+  items.push({ label: 'Timeout', value: isLongRunning(job) ? 'Disabled' : `${job.timeoutSeconds ?? 300}s` });
+  if (job.resourceLimits !== undefined && hasCustomLimits(job.resourceLimits)) {
+    // One value for the lines: a key/value list holds one string per label.
+    items.push({ label: 'Resource limits', value: describeResourceLimits(job.resourceLimits).join('; ') });
+  }
+  if (restart !== null) {
+    items.push({ label: 'Restart on exit', value: restart });
+  }
+  if (retries !== null) {
+    items.push({ label: 'Retries', value: retries });
+  }
+  if (job.skipExitCodes !== undefined && job.skipExitCodes.length > 0) {
+    items.push({ label: 'Skipped exit codes', value: `${job.skipExitCodes.join(', ')}: recorded as skipped, never counted as a failure` });
+  }
+  if (rotation !== null) {
+    items.push({ label: 'Log rotation', value: rotation });
+  }
+  if (liveness !== null) {
+    items.push({ label: 'Liveness check', value: liveness });
+  }
+  if (progress !== null) {
+    items.push({ label: 'Progress', value: progress });
+  }
+  if (job.maxConcurrency !== undefined) {
+    items.push({ label: 'Max concurrent runs', value: job.maxConcurrency });
+  }
   return (
-    <div className="bg-surface rounded-lg border border-border p-4 space-y-3">
-      {/* whitespace-pre-wrap keeps the author's line breaks; break-words stops one long token from widening the card. */}
-      {job.description && <div><span className={LABEL_CLS}>Description</span><p className="mt-1 text-sm text-content whitespace-pre-wrap break-words">{job.description}</p></div>}
-      <div><span className={LABEL_CLS}>Command</span><p className={VALUE_CLS}>{job.command}</p></div>
-      {job.cwd && <div><span className={LABEL_CLS}>Working directory</span><p className={VALUE_CLS}>{job.cwd}</p></div>}
-      {job.type === 'cron' && job.schedule && <div><span className={LABEL_CLS}>Schedule</span><p className={VALUE_CLS}>{job.schedule}</p></div>}
-      {job.type === 'startup' && job.delaySeconds !== undefined && <div><span className={LABEL_CLS}>Startup delay</span><p className="mt-1 text-sm text-content">{job.delaySeconds}s</p></div>}
-      {job.type === 'manual' && <div><span className={LABEL_CLS}>Schedule</span><p className="mt-1 text-sm text-content">None: runs only when triggered</p></div>}
-      <div><span className={LABEL_CLS}>Trigger mode</span><p className="mt-1 text-sm text-content">{job.triggerMode}</p></div>
-      {job.missedFiring && <div><span className={LABEL_CLS}>Missed firing</span><p className="mt-1 text-sm text-content">{job.missedFiring}</p></div>}
-      <div><span className={LABEL_CLS}>Timeout</span><p className="mt-1 text-sm text-content">{isLongRunning(job) ? 'Disabled' : `${job.timeoutSeconds ?? 300}s`}</p></div>
-      {job.resourceLimits !== undefined && hasCustomLimits(job.resourceLimits) && (
-        <div>
-          <span className={LABEL_CLS}>Resource limits</span>
-          <ul className="mt-1 text-sm text-content">
-            {describeResourceLimits(job.resourceLimits).map(line => <li key={line}>{line}</li>)}
-          </ul>
-        </div>
-      )}
-      {restart !== null && <div><span className={LABEL_CLS}>Restart on exit</span><p className="mt-1 text-sm text-content">{restart}</p></div>}
-      {retries !== null && <div><span className={LABEL_CLS}>Retries</span><p className="mt-1 text-sm text-content">{retries}</p></div>}
-      {job.skipExitCodes !== undefined && job.skipExitCodes.length > 0 && <div><span className={LABEL_CLS}>Skipped exit codes</span><p className="mt-1 text-sm text-content">{job.skipExitCodes.join(', ')}: recorded as skipped, never counted as a failure</p></div>}
-      {rotation !== null && <div><span className={LABEL_CLS}>Log rotation</span><p className="mt-1 text-sm text-content">{rotation}</p></div>}
-      {liveness !== null && <div><span className={LABEL_CLS}>Liveness check</span><p className="mt-1 text-sm text-content">{liveness}</p></div>}
-      {progressSummary(job.progress) !== null && <div><span className={LABEL_CLS}>Progress</span><p className="mt-1 text-sm text-content">{progressSummary(job.progress)}</p></div>}
-      {job.maxConcurrency !== undefined && <div><span className={LABEL_CLS}>Max concurrent runs</span><p className="mt-1 text-sm text-content">{job.maxConcurrency}</p></div>}
-    </div>
+    <Card shadow={false}>
+      {job.description && descriptionLines(job.description)}
+      <KeyValueList items={items} ariaLabel="Job configuration" />
+    </Card>
   );
 }

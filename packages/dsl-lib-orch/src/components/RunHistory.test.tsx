@@ -3,6 +3,7 @@ import { render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { describe, it, expect } from 'vitest';
 import { RunHistory } from './RunHistory.js';
+import { tooltipOf } from './tooltip-test-helpers.js';
 
 /*
  * A row names a run and says how it went, but offered no way to read it: getting to the output meant
@@ -93,7 +94,7 @@ describe('RunHistory - what the daemon recorded beyond the exit code', () => {
   it('marks a supervised run, with a tooltip saying what it means', () => {
     render(<RunHistory entries={[{ ...base, exitCode: 0, supervised: true }]} />);
     const marker = screen.getByText('supervised');
-    expect(marker.getAttribute('title')).toMatch(/daemon restart/i);
+    expect(tooltipOf(marker)).toMatch(/daemon restart/i);
   });
 
   it('shows no supervised marker for an unsupervised run', () => {

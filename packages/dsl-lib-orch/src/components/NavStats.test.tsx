@@ -7,7 +7,7 @@ import type { Job, RuntimeEntry } from '../types.js';
 
 /*
  * The "8 jobs / 1 running / 1 failed" figures of the dashboard's navbar, as a component of their own so
- * an app-core module can put them in app-core's navbar. NavBar renders this same component.
+ * an app-core module can put them in app-core's navbar. OrchAppShell renders this same component.
  */
 const job = (id: string, extra: Partial<Job> = {}): Job => ({
   id, type: 'cron', label: id, command: 'x', schedule: '* * * * *', enabled: true, triggerMode: 'fire-and-forget', ...extra,

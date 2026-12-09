@@ -52,8 +52,10 @@ describe('JobConfigDisplay description', () => {
     render(<JobConfigDisplay job={{ ...CRON_JOB, description: 'Line one.\nLine two.' }} />);
 
     expect(screen.getByText('Description')).toBeInTheDocument();
-    const text = screen.getByText((_, el) => el?.textContent === 'Line one.\nLine two.' && el.tagName === 'P');
-    expect(text.className).toContain('whitespace-pre-wrap');
+    // One element per line, in the author's order: the dsl-ui Text has no preserve-line-breaks option.
+    const one = screen.getByText('Line one.');
+    const two = screen.getByText('Line two.');
+    expect(one.compareDocumentPosition(two) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
   it('shows no Description section when the job has none', () => {
@@ -67,9 +69,11 @@ describe('JobConfigDisplay resource limits', () => {
     render(<JobConfigDisplay job={{ ...CRON_JOB, resourceLimits: { enforce: 'warn', hardFactor: 5, maxRamMb: 512 } }} />);
 
     expect(screen.getByText('Resource limits')).toBeInTheDocument();
-    expect(screen.getByText('Enforcement: warn only (the monitor never ends a run)')).toBeInTheDocument();
-    expect(screen.getByText('Hard factor: 5')).toBeInTheDocument();
-    expect(screen.getByText('Max RAM: 512 MB')).toBeInTheDocument();
+    // The lines are the one value of the "Resource limits" row.
+    const value = screen.getByText('Resource limits').nextElementSibling!;
+    expect(value.textContent).toContain('Enforcement: warn only (the monitor never ends a run)');
+    expect(value.textContent).toContain('Hard factor: 5');
+    expect(value.textContent).toContain('Max RAM: 512 MB');
   });
 
   it.each([undefined, {}, { enforce: 'kill' as const }])('shows nothing about them for the defaults (%j)', (limits) => {

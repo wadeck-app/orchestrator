@@ -11,10 +11,10 @@ export interface EnableToggleProps {
  * Enable/disable switch for a job, with optimistic state and rollback.
  *
  * The switch itself is dsl-ui's. This used to hand-roll it as an sr-only checkbox plus a
- * 190-character peer-modifier class string, duplicated verbatim in JobToggle. Switch's `sm`
- * size is the same w-9 h-5 geometry, is Radix-backed so it is keyboard operable and focus
- * visible, and reports role="switch" rather than role="checkbox" - the correct role for an
- * on/off control.
+ * 190-character peer-modifier class string, duplicated verbatim in JobToggle. Switch is
+ * Radix-backed so it is keyboard operable and focus visible, and reports role="switch" rather
+ * than role="checkbox" - the correct role for an on/off control. It is drawn as one state icon
+ * (no track), 24px at its `sm` size.
  *
  * @registryCategory composite
  * @registryTags toggle enable disable

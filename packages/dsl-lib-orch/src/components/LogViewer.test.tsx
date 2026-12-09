@@ -1047,6 +1047,7 @@ describe('LogViewer progress', () => {
     vi.stubGlobal('EventSource', MockEventSource);
     renderInRouter(<LogViewer jobId="j1" progress={{ ...estimate, progress: null, etaAt: null, confidence: 'none', confidenceScore: 0, reason: 'needs 3 usable runs, has 1' }} />);
 
-    expect(screen.getByText('needs 3 usable runs, has 1')).toBeInTheDocument();
+    // Shown, and repeated in the sr-only copy of the tooltip: only the visible one counts here.
+    expect(screen.getAllByText('needs 3 usable runs, has 1').some(el => el.closest('[role="tooltip"]') === null)).toBe(true);
   });
 });

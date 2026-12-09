@@ -26,8 +26,8 @@ describe('log pane fill height', () => {
   });
 
   it('sums to the measured chrome of the log page', () => {
-    // 40 navbar + 16 top padding + 52 breadcrumb row and gap + 16 bottom padding.
-    expect(logPageChromePx()).toBe(124);
+    // 44 top bar + 16 top padding + 52 breadcrumb row and gap + 16 bottom padding.
+    expect(logPageChromePx()).toBe(128);
   });
 
   it('leaves no overflow at the viewport height the bug was measured at', () => {
@@ -51,7 +51,7 @@ describe('log pane fill height', () => {
   });
 
   it('renders a Tailwind arbitrary height built from the sum', () => {
-    expect(logFillHeightClass()).toBe('h-[calc(100vh-7.75rem)]');
+    expect(logFillHeightClass()).toBe('h-[calc(100vh-8rem)]');
   });
 
   // The literal the component actually uses has to match the arithmetic. It cannot be generated:

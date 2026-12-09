@@ -3,6 +3,7 @@ import { render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { describe, it, expect, vi } from 'vitest';
 import { RunHistory } from './RunHistory.js';
+import { queryByTooltip, tooltipOf } from './tooltip-test-helpers.js';
 import { JobCard } from './JobCard.js';
 import { JobStatusBadge } from './JobStatusBadge.js';
 import { JOB_STATUS_VARIANT } from './JobStatusPill.js';
@@ -75,8 +76,7 @@ describe('RunHistory - how a forced run ended', () => {
 describe('RunHistory - a run the daemon learned of late', () => {
   it('shows a Late marker with its explanation', () => {
     history(run({ exitCode: 0, late: true }));
-    expect(screen.getByText('Late')).toBeInTheDocument();
-    expect(screen.getByTitle(LATE_TOOLTIP)).toBeInTheDocument();
+    expect(tooltipOf(screen.getByText('Late'))).toBe(LATE_TOOLTIP);
   });
 
   it('shows none for a run the daemon watched end', () => {
@@ -102,8 +102,8 @@ describe('JobCard - how the last run ended', () => {
   });
 
   it('marks a late last run on the last-run line', () => {
-    card(run({ exitCode: 0, late: true }));
-    expect(screen.getByTitle(LATE_TOOLTIP)).toBeInTheDocument();
+    const { container } = card(run({ exitCode: 0, late: true }));
+    expect(queryByTooltip(container, LATE_TOOLTIP)).toHaveTextContent('Late');
   });
 
   it('has no Late marker otherwise', () => {

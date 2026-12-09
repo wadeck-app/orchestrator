@@ -4,6 +4,7 @@ import { MemoryRouter } from 'react-router-dom';
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { JobCardGrid } from './JobCardGrid.js';
 import type { Job, ProgressEstimate, RuntimeEntry } from '../types.js';
+import { tooltipOf } from './tooltip-test-helpers.js';
 
 // List view: a running job gets a Progress and an ETA column. The clock is frozen at the daemon's "now"
 // (fake timers, setSystemTime), so the percentages and the countdown are exact, never racing a real clock.
@@ -47,6 +48,13 @@ function rowOf(label: string): HTMLElement {
   return screen.getByText(label).closest('tr') as HTMLElement;
 }
 
+/** What a reader sees of an element: its text without the sr-only copy of the dsl-ui tooltips it holds. */
+function visibleText(el: Element): string {
+  const copy = el.cloneNode(true) as Element;
+  copy.querySelectorAll('[role="tooltip"]').forEach(t => t.remove());
+  return copy.textContent ?? '';
+}
+
 /** The cell under the header named `header`, of the row of `label`. */
 function cell(label: string, header: string): HTMLElement {
   const headers = Array.from(document.querySelectorAll('thead th')).map(th => th.textContent);
@@ -75,8 +83,8 @@ describe('JobCardGrid list view progress', () => {
     // 40 % at the daemon's now: the frozen clock has not moved the bar.
     expect(bar.textContent).toContain('40%');
     const eta = cell('Alpha', 'ETA');
-    expect(eta.textContent).toBe(`ends ~${hhmm(ETA)} (in 10 min)`);
-    expect(eta.textContent).not.toContain('low confidence');
+    expect(visibleText(eta)).toBe(`ends ~${hhmm(ETA)} (in 10 min)`);
+    expect(visibleText(eta)).not.toContain('low confidence');
   });
 
   it('counts the time left down and moves the bar every second, without a new poll', () => {
@@ -105,8 +113,8 @@ describe('JobCardGrid list view progress', () => {
     for (const header of ['Progress', 'ETA']) {
       const root = cell('Alpha', header).querySelector('[data-confidence="low"]')!;
       expect(root, header).not.toBeNull();
-      expect(root.getAttribute('class')).toContain('opacity-60');
-      expect(root.getAttribute('title')).toContain('low confidence');
+      expect(root.getAttribute('data-dimmed')).toBe('true');
+      expect(tooltipOf(root)).toContain('low confidence');
     }
   });
 
@@ -116,18 +124,17 @@ describe('JobCardGrid list view progress', () => {
       { job: JOB('b', 'Beta'), runHistory: RUNNING, progress: estimate(0.4) },
     ]);
 
-    expect(cell('Alpha', 'ETA').textContent).toBe(`ends ~${hhmm(ETA)} (in 10 min) - low confidence`);
-    expect(cell('Beta', 'ETA').textContent).toBe(`ends ~${hhmm(ETA)} (in 10 min)`);
+    expect(visibleText(cell('Alpha', 'ETA'))).toBe(`ends ~${hhmm(ETA)} (in 10 min) - low confidence`);
+    expect(visibleText(cell('Beta', 'ETA'))).toBe(`ends ~${hhmm(ETA)} (in 10 min)`);
   });
 
-  it('shows the reason, muted with a tooltip, in the ETA cell and a dash in the Progress cell when there is no estimate', () => {
+  it('shows the reason, with a tooltip, in the ETA cell and a dash in the Progress cell when there is no estimate', () => {
     const reason = 'auto: history: needs 3 usable runs, has 1';
     renderList([{ job: JOB('a', 'Alpha'), runHistory: RUNNING, progress: estimate(null, { reason }) }]);
 
     const why = cell('Alpha', 'ETA').querySelector('[data-progress-state="none"]')!;
-    expect(why.textContent).toBe(reason);
-    expect(why.getAttribute('title')).toBe(reason);
-    expect(why.getAttribute('class')).toContain('text-muted');
+    expect(visibleText(why)).toBe(reason);
+    expect(tooltipOf(why)).toBe(reason);
     expect(cell('Alpha', 'Progress').querySelector('[role="progressbar"]')).toBeNull();
     expect(cell('Alpha', 'Progress').textContent).toBe('-');
   });
@@ -137,7 +144,7 @@ describe('JobCardGrid list view progress', () => {
     renderList([{ job: JOB('a', 'Alpha'), runHistory: RUNNING, progress: estimate(0.9, { etaAt: null, reason }) }]);
 
     expect(cell('Alpha', 'Progress').textContent).toContain('90%');
-    expect(cell('Alpha', 'ETA').textContent).toBe(reason);
+    expect(visibleText(cell('Alpha', 'ETA'))).toBe(reason);
   });
 
   it('shows dashes for an idle job, even with an estimate', () => {

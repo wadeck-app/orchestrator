@@ -14,7 +14,7 @@ export interface NavStatsProps {
 
 /**
  * The "8 jobs / 1 running / 1 failed" figures of the navbar, on their own so a host other than orch-app
- * (an app-core module putting them in app-core's navbar) can show them. NavBar renders this same
+ * (an app-core module putting them in app-core's navbar) can show them. OrchAppShell renders this same
  * component. Renders nothing until the daemon has answered once, and keeps the last figures when it stops
  * answering: a wrong figure is worse than a stale one, and a blank is the honest default.
  *

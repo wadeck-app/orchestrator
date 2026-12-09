@@ -66,31 +66,40 @@ describe('Run now button animation (Feature: no flash)', () => {
     void user.click(screen.getByRole('button'));
     await act(async () => { await Promise.resolve(); });
 
-    // During loading: MUST show the spinner (animate-spin class). dsl-ui shows the wait animation only after a short delay
-    // (a request that ends sooner never flashes it), so the spinner is waited for, not expected on the first frame.
-    await waitFor(() => { expect(document.querySelector('.animate-spin')).toBeTruthy(); });
+    // During loading the button is busy and disabled (no second click possible). dsl-ui draws its wait effect (a sweep by
+    // default, no spinner, the button keeps its size) only after a short delay, so the effect is not asserted: the
+    // busy state is what a user and assistive technology get from the first frame.
+    const button = screen.getByRole('button');
+    expect(button).toBeDisabled();
+    expect(button).toHaveAttribute('aria-busy', 'true');
 
     // Must NOT show "Run now" text while loading
     expect(screen.queryByText('Run now')).toBeNull();
 
+    // Still busy well after the feedback duration: nothing resets it before the trigger promise resolves.
+    await act(async () => { await new Promise(r => setTimeout(r, 200)); });
+    expect(screen.getByRole('button')).toHaveAttribute('aria-busy', 'true');
+    expect(screen.queryByText('Run now')).toBeNull();
+
     resolve();
+    await waitFor(() => { expect(screen.getByRole('button')).not.toHaveAttribute('aria-busy', 'true'); });
   });
 });
 
 // Feature: EnableToggle design on logs page
-// The toggle must render a properly visible track - it was reported as
+// The toggle must render a properly visible control - it was reported as
 // "degueulasse" (ugly) because the peer-checked classes weren't visible.
-// The track div must have the correct width/height classes applied.
+// dsl-ui's Switch is no longer a w-9 h-5 track: it draws one state icon (ToggleRight / ToggleLeft) in a 24px button.
+// What stays testable is that the control is drawn at all: a switch with a state icon, not an empty button.
 
 describe('EnableToggle design (Feature: correct visual on logs page)', () => {
-  it('toggle track has correct w-9 h-5 dimensions', () => {
+  it('toggle draws a switch with a visible state icon', () => {
     render(
       <MemoryRouter>
         <EnableToggle job={BASE_JOB} onToggle={vi.fn()} />
       </MemoryRouter>
     );
-    const track = document.querySelector('.w-9.h-5');
-    expect(track).toBeTruthy();
+    expect(screen.getByRole('switch').querySelector('svg')).not.toBeNull();
   });
 
   // These two used to assert the hand-rolled mechanism: a peer-modifier track colour and an

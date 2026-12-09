@@ -1,6 +1,7 @@
 import React, { useRef } from 'react';
-import { Progress, Tooltip, formatDurationText, formatRemainingText, useTickingClock } from '@wadeck-app/dsl-ui';
+import { Progress, Text, formatDurationText, formatRemainingText, useTickingClock } from '@wadeck-app/dsl-ui';
 import type { ProgressEstimate } from '../types.js';
+import { DimmableRow } from './forks/DimmableRow.js';
 
 export interface JobProgressProps {
   /** The `progress` of GET /api/jobs/{id}. Nothing is rendered for null/absent: the job has no open run, or the first poll has not answered yet. */
@@ -15,9 +16,9 @@ export interface JobProgressProps {
 }
 
 /**
- * Makes the track of a dsl-ui Progress inside the element visible. dsl-ui paints it bg-muted-bg, which is invisible on light
- * surfaces and has no prop to change. Radix gives the track role=progressbar; the selector outranks the single bg-muted-bg class.
- * The literal sits in this file so Tailwind finds it; every bar of this package takes it from here.
+ * Obsolete for a dsl-ui Progress since 2026.12.9-488, which outlines its unfilled track with the 3:1 token itself: nothing of this
+ * file uses it any more. Kept only for the bars JobCard still wraps in it (its uptime bar), until JobCard is migrated; then this
+ * export, the `--color-progress-track` token of src/styles/orchestrator.css and tailwind.config.ts, and test/progress-track.test.ts go.
  */
 export const PROGRESS_TRACK_CLS = '[&_[role=progressbar]]:bg-progress-track';
 
@@ -150,6 +151,11 @@ export function viewProgress(progress: ProgressEstimate, now: number): ProgressV
   };
 }
 
+/** The tooltip of a row that cannot show the low confidence in its text. */
+function fullTooltip(tooltip: string, low: boolean): string {
+  return low ? `${tooltip} - low confidence` : tooltip;
+}
+
 /**
  * Progress bar and end time of a running job, from the daemon's estimate (history of the job's past runs).
  *
@@ -171,35 +177,29 @@ export function JobProgress({ progress, nowMs, fill = false }: JobProgressProps)
 
   if (state === 'none') {
     // The reason can be several sentences (one per strategy): the daemon's short summary when it has one, one truncated
-    // line in every layout, the whole reason in the title.
-    const text = noEstimateText(progress);
-    return fill
-      ? <span data-progress-state="none" title={progress.reason} className="block w-full min-w-0 truncate text-xs italic text-muted">{text}</span>
-      : <span data-progress-state="none" title={progress.reason} className="inline-block min-w-0 max-w-[min(40rem,100%)] truncate align-middle text-xs italic text-muted">{text}</span>;
+    // line in every layout, the whole reason in the tooltip.
+    return (
+      <DimmableRow data-progress-state="none" fill={fill} tooltip={progress.reason}>
+        <Text text={noEstimateText(progress)} tone="muted" size="xs" truncate maxWidth={fill ? undefined : 'xl'} />
+      </DimmableRow>
+    );
   }
 
   const fullDetail = `${detail}${low ? ' - low confidence' : ''}`;
 
-  const body = (
-      <span
-        data-progress-state={state}
-        title={fill ? tooltip : undefined}
-        data-confidence={progress.confidence}
-        // dsl-ui's Progress paints its track bg-muted-bg, which is invisible on light surfaces and has no prop to change.
-        // Radix gives the track role=progressbar; this selector outranks the single bg-muted-bg class.
-        className={`${fill ? 'flex w-full min-w-0' : 'inline-flex'} items-center gap-2 ${PROGRESS_TRACK_CLS} ${low ? 'opacity-60' : ''}`}
-      >
-        <Progress value={pct} layout="inline" size="sm" showValue valueLabel={`${pct}%`} />
-        <span
-          data-progress-detail
-          title={fill ? fullDetail : undefined}
-          className={`text-xs text-muted ${fill ? 'min-w-0 truncate' : ''}`}
-        >
-          {/* On a card the row is one truncated line: the faded bar, the ~ and the title already say 'low confidence'. */}
-          {fill ? detail : fullDetail}
-        </span>
-      </span>
+  return (
+    <DimmableRow
+      data-progress-state={state}
+      data-confidence={progress.confidence}
+      dimmed={low}
+      fill={fill}
+      // On a card the row is one truncated line: the tooltip carries the low confidence the visible text leaves out.
+      tooltip={fill ? fullTooltip(tooltip, low) : tooltip}
+    >
+      <Progress value={pct} layout="inline" size="sm" showValue valueLabel={`${pct}%`} />
+      {/* On a card the row is one truncated line: the faded bar, the ~ and the tooltip already say 'low confidence'. */}
+      <Text text={fill ? detail : fullDetail} tone="muted" size="xs" truncate={fill} data={{ 'progress-detail': true }} />
+    </DimmableRow>
   );
-  // Tooltip wraps its child in a shrink-to-fit span that cannot be made full width, so a filled row takes the native title instead.
-  return fill ? body : <Tooltip content={tooltip}>{body}</Tooltip>;
 }
+

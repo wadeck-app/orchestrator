@@ -6,6 +6,7 @@ import { JobCard } from './JobCard.js';
 import { JobProgress } from './JobProgress.js';
 import { RunningBannerDetail } from './RunningBannerDetail.js';
 import type { Job, ProgressEstimate, RuntimeEntry } from '../types.js';
+import { tooltipOf } from './tooltip-test-helpers.js';
 
 const JOB: Job = { id: 'j1', type: 'cron', label: 'Job A', command: 'node a.js', enabled: true, triggerMode: 'fire-and-forget', schedule: '0 10 * * *' };
 const RUNNING: RuntimeEntry[] = [{ startedAt: '2026-09-02T10:00:00Z', exitCode: null, pid: 77 }];
@@ -84,21 +85,20 @@ describe('progress row of the job card', () => {
     expect(row.compareDocumentPosition(lastRun(container)) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
-  it('draws the progress on the full card width and truncates its text', () => {
+  // The cut itself (ellipsis, and the whole text in a tooltip only when cut) is dsl-ui's Text truncate: jsdom has no layout to observe it.
+  it('draws the progress on the full card width, with a tooltip on the whole row', () => {
     const { container } = card(RUNNING, estimate());
     const root = container.querySelector('[data-progress-state="estimate"]')!;
-    expect(root.getAttribute('class')).toContain('w-full');
-    expect(root.getAttribute('class')).toContain('min-w-0');
-    const text = root.querySelector('[data-progress-detail]')!;
-    expect(text.getAttribute('class')).toContain('truncate');
-    expect(text.getAttribute('title')).toMatch(/^ends ~\d\d:\d\d \(in 6 min\)$/);
+    expect(root).toHaveAttribute('data-fill', 'true');
+    expect(tooltipOf(root.querySelector('[data-progress-detail]')!)).toBe('auto: history [strategy: history]');
+    expect(root.querySelector('[data-progress-detail]')!.textContent).toMatch(/^ends ~\d\d:\d\d \(in 6 min\)$/);
   });
 
-  it('truncates the reason of a missing estimate too', () => {
+  it('fills the width for the reason of a missing estimate too, the whole reason in its tooltip', () => {
     const { container } = card(RUNNING, NONE);
     const el = container.querySelector('[data-job-progress-row] [data-progress-state="none"]')!;
-    expect(el.getAttribute('class')).toContain('truncate');
-    expect(el.getAttribute('title')).toBe(NONE.reason);
+    expect(el).toHaveAttribute('data-fill', 'true');
+    expect(tooltipOf(el)).toBe(NONE.reason);
   });
 
   it('adds no row to a card that is not running', () => {
@@ -106,11 +106,10 @@ describe('progress row of the job card', () => {
     expect(card(RUNNING, null).container.querySelector('[data-job-progress-row]')).toBeNull();
   });
 
-  it('leaves the other placements as they were: no fill, no title', () => {
+  it('leaves the other placements as they were: no fill', () => {
     const { container } = render(<JobProgress progress={estimate()} nowMs={NOW} />);
     const root = container.querySelector('[data-progress-state="estimate"]')!;
-    expect(root.getAttribute('class')).not.toContain('w-full');
-    expect(root.querySelector('[data-progress-detail]')!.hasAttribute('title')).toBe(false);
+    expect(root).not.toHaveAttribute('data-fill');
   });
 });
 

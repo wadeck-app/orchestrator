@@ -1,5 +1,6 @@
 import React from 'react';
 import { render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { configureOrchUi, resetOrchUiConfig } from '../runtime-config.js';
@@ -58,3 +59,37 @@ describe('FailureBanner log link', () => {
     expect(screen.queryByRole('link')).toBeNull();
   });
 });
+
+describe('FailureBanner acknowledging', () => {
+  const TWO = [
+    ...FAILURES,
+    { jobId: 'b', jobLabel: 'Job B', entry: { startedAt: '2026-10-18T09:20:00.000Z', exitCode: 2, pid: 2 } },
+  ];
+
+  it('acknowledges one failure by its job id', async () => {
+    const onAcknowledge = vi.fn();
+    render(<MemoryRouter><FailureBanner failures={TWO} onAcknowledge={onAcknowledge} onAcknowledgeAll={vi.fn()} /></MemoryRouter>);
+    await userEvent.setup().click(screen.getAllByRole('button', { name: 'Acknowledge' })[1]);
+    expect(onAcknowledge).toHaveBeenCalledWith('b');
+  });
+
+  it('offers "Acknowledge all" with the count only when there are several failures', async () => {
+    const onAcknowledgeAll = vi.fn();
+    const { unmount } = render(<MemoryRouter><FailureBanner failures={TWO} onAcknowledge={vi.fn()} onAcknowledgeAll={onAcknowledgeAll} /></MemoryRouter>);
+    await userEvent.setup().click(screen.getByRole('button', { name: 'Acknowledge all (2)' }));
+    expect(onAcknowledgeAll).toHaveBeenCalledTimes(1);
+    unmount();
+
+    renderOne();
+    expect(screen.queryByRole('button', { name: /acknowledge all/i })).toBeNull();
+  });
+
+  it('renders nothing when there is no failure', () => {
+    const { container } = render(<FailureBanner failures={[]} onAcknowledge={vi.fn()} onAcknowledgeAll={vi.fn()} />);
+    expect(container).toBeEmptyDOMElement();
+  });
+});
+
+function renderOne() {
+  return render(<MemoryRouter><FailureBanner failures={FAILURES} onAcknowledge={vi.fn()} onAcknowledgeAll={vi.fn()} /></MemoryRouter>);
+}

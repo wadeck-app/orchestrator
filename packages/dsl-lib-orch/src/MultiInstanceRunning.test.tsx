@@ -6,7 +6,7 @@ import { describe, it, expect, vi, afterEach } from 'vitest';
 import { isJobRunning, liveOrLatestRun, type Job, type RuntimeEntry } from './types.js';
 import { JobCard } from './components/JobCard.js';
 import { JobCardGrid } from './components/JobCardGrid.js';
-import { NavBar } from './components/NavBar.js';
+import { OrchAppShell } from './components/OrchAppShell.js';
 import { LogViewer } from './components/LogViewer.js';
 import { RunningBannerDetail } from './components/RunningBannerDetail.js';
 
@@ -111,7 +111,7 @@ describe('JobCardGrid list view status', () => {
   });
 });
 
-describe('NavBar running counter', () => {
+describe('OrchAppShell running counter', () => {
   afterEach(() => { vi.unstubAllGlobals(); });
 
   it('counts a job with an older instance alive, although its newest run ended', async () => {
@@ -119,7 +119,7 @@ describe('NavBar running counter', () => {
       json: () => Promise.resolve([{ job: JOB, runHistory: BOTH }]),
     })));
 
-    render(<MemoryRouter><NavBar /></MemoryRouter>);
+    render(<MemoryRouter><OrchAppShell><p>page</p></OrchAppShell></MemoryRouter>);
 
     await waitFor(() => expect(screen.getByText('1 running')).toBeInTheDocument());
   });
