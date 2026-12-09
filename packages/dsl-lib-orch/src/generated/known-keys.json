@@ -410,6 +410,11 @@
       "stats",
       "jobs",
       "status"
+    ],
+    "uses": [
+      "Badge",
+      "HorizontalStack",
+      "Text"
     ]
   },
   "NextFireCountdown": {
@@ -424,6 +429,8 @@
       "window"
     ],
     "uses": [
+      "HorizontalStack",
+      "Text",
       "Tooltip"
     ]
   },
@@ -619,6 +626,9 @@
       "manual",
       "cron",
       "retry"
+    ],
+    "uses": [
+      "Badge"
     ]
   },
   "TriggerButton": {

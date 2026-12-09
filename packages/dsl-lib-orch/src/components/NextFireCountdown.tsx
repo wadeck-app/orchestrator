@@ -1,5 +1,5 @@
 import React from 'react';
-import { Tooltip } from '@wadeck-app/dsl-ui';
+import { HorizontalStack, Text, Tooltip } from '@wadeck-app/dsl-ui';
 import { describeCron } from '../cron-describe.js';
 import { describeMoment, describeAgo, formatApproxDuration } from '../relative-time.js';
 import { windowStateAt, msUntilStart, msUntilEnd } from '../active-window.js';
@@ -35,14 +35,14 @@ export function NextFireCountdown({ job, nowMs }: NextFireCountdownProps): React
   const now = nowMs ?? Date.now();
 
   if (job.type === 'startup') {
-    return <span className="text-sm text-muted">On startup</span>;
+    return <Text text="On startup" tone="muted" size="sm" />;
   }
   // Nothing is ever armed for it, so there is no time to count down to.
   if (job.type === 'manual') {
-    return <span className="text-sm text-muted">Never scheduled; run with Trigger</span>;
+    return <Text text="Never scheduled; run with Trigger" tone="muted" size="sm" />;
   }
   if (job.type === 'once') {
-    return <span className="text-sm text-muted">{onceWording(job, now)}</span>;
+    return <Text text={onceWording(job, now)} tone="muted" size="sm" />;
   }
 
   const schedule = job.schedule ?? null;
@@ -55,24 +55,24 @@ export function NextFireCountdown({ job, nowMs }: NextFireCountdownProps): React
    * happen -- the same mistake `orch timers` used to make by calling a finished job un-armed.
    */
   if (state === 'expired') {
-    return <span className="text-sm text-muted">Active period ended</span>;
+    return <Text text="Active period ended" tone="muted" size="sm" />;
   }
 
   // The schedule still shows for a pending job: it is what the job will do once the window opens, and
   // hiding it would leave the card unable to say what "starts in 3d" actually starts.
   const scheduleLabel = described !== null && schedule !== null
-    ? <Tooltip content={schedule}><span className="text-sm text-muted">{described}</span></Tooltip>
-    : <span className="text-sm text-muted">Cron: {schedule ?? '-'}</span>;
+    ? <Tooltip content={schedule}><Text text={described} tone="muted" size="sm" /></Tooltip>
+    : <Text text={`Cron: ${schedule ?? '-'}`} tone="muted" size="sm" />;
 
   const window = windowWording(job, now, state);
   if (window === null) {
     return scheduleLabel;
   }
   return (
-    <span className="flex items-center gap-1.5">
+    <HorizontalStack gap="gap-1.5" align="items-center">
       {scheduleLabel}
-      <span className="text-xs text-muted opacity-80">({window})</span>
-    </span>
+      <Text text={`(${window})`} tone="muted" size="xs" />
+    </HorizontalStack>
   );
 }
 

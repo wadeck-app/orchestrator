@@ -12,10 +12,12 @@ describe('TriggerBadge', () => {
     expect(screen.queryByText(/manual/)).toBeNull();
   });
 
-  it('gives a retry a look of its own, distinct from manual', () => {
-    const { container: retry } = render(<TriggerBadge source={{ kind: 'retry', attempt: 1 }} />);
-    const { container: manual } = render(<TriggerBadge source={{ kind: 'manual' }} />);
-    expect(retry.firstElementChild?.className).not.toBe(manual.firstElementChild?.className);
+  // The look (variant) is a prop of dsl-ui Badge, not observable by role/text/data-*; what a reader can observe is the explanation.
+  it('explains a retry in its tooltip, and manual shows the user agent', () => {
+    render(<TriggerBadge source={{ kind: 'retry', attempt: 1 }} />);
+    expect(screen.getByTitle('Started again by the daemon after a retryable exit code (attempt 1)')).toHaveTextContent('retry #1');
+    render(<TriggerBadge source={{ kind: 'manual', userAgent: 'curl/8' }} />);
+    expect(screen.getByTitle('curl/8')).toHaveTextContent('manual');
   });
 
   // restartOnExit starts the job again after any exit; it must not fall through to the manual branch like retry once did.

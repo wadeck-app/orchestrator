@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { Badge, HorizontalStack, Text } from '@wadeck-app/dsl-ui';
 import { getApiBase } from '../runtime-config.js';
 import { isJobRunning, isRunFailed, latestRun, type Job, type RuntimeEntry } from '../types.js';
 
@@ -53,11 +54,11 @@ export function NavStats({ refreshMs = DEFAULT_REFRESH_MS }: NavStatsProps): Rea
     return null;
   }
   return (
-    <div className="hidden sm:flex items-center gap-2 text-xs text-muted mr-3">
-      <span>{stats.total} jobs</span>
-      {stats.running > 0 && <span className="text-primary">{stats.running} running</span>}
-      {stats.failed > 0  && <span className="text-danger">{stats.failed} failed</span>}
-      {stats.running === 0 && stats.failed === 0 && <span className="text-success">All OK</span>}
-    </div>
+    <HorizontalStack gap="gap-2" align="items-center">
+      <Text text={`${stats.total} jobs`} tone="muted" size="xs" />
+      {stats.running > 0 && <Badge label={`${stats.running} running`} variant="primary" tone="subtle" />}
+      {stats.failed > 0  && <Badge label={`${stats.failed} failed`} variant="danger" tone="subtle" />}
+      {stats.running === 0 && stats.failed === 0 && <Badge label="All OK" variant="success" tone="subtle" />}
+    </HorizontalStack>
   );
 }
