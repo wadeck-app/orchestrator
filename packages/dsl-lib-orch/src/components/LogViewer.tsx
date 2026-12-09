@@ -1,73 +1,24 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { X, RotateCw, ArrowDown, Pause, CircleOff, ChevronsLeftRight, ChevronsRightLeft, Maximize2, Minimize2 } from 'lucide-react';
-import { ChipButton, CompactSelect, LogPane, SearchBar, ThemeScope, useConfirmNotifyDialog } from '@wadeck-app/dsl-ui';
+import {
+  ChipButton, CompactSelect, Divider, HighlightMark, HorizontalStack, LogPane, SearchBar, Text, useConfirmNotifyDialog,
+} from '@wadeck-app/dsl-ui';
 // Aliased: `isJobRunning` is already this component's state value.
 import { getErrorMessage, isJobRunning as jobHasOpenRun, type ProgressEstimate, type RuntimeEntry } from '../types.js';
 import { JobProgress } from './JobProgress.js';
-import { LOG_FILL_HEIGHT_CLASS } from './log-fill-height.js';
-import { useWidePane, widthClass } from './log-pane-width.js';
+import { LogGlyph } from './forks/LogGlyph.js';
+import { LogLink } from './forks/LogLink.js';
+import { LOG_INK_CLS, LogShell } from './forks/LogShell.js';
+import { useWidePane } from './log-pane-width.js';
 import { getApiBase } from '../runtime-config.js';
 import { postRestart, readErrorSentence } from '../trigger-job.js';
 // The pane paints with its own palette: a colour sequence a job wrote (older run files still hold some) would show
 // up as "[90m[2m(client)[22m[39m" around the text.
 import { stripEscapeSequences } from '../strip-ansi.js';
 
-// violations-suppress-start: tailwind/no-raw-color-class,tailwind/no-inline-classname,react/no-raw-button terminal/console pane must stay dark regardless of app theme; semantic surface tokens would invert on light mode; Button component doesn't support icon+label in compact terminal header style
-// @formatter:off
 // How often the run list is refreshed. Matches the job-status poll below: a new run is exactly the
 // event that changes both, so refreshing at different rates would let the two disagree on screen.
 const RUN_LIST_POLL_MS = 2000;
-/*
- * The terminal palette, handed to dsl-ui's ThemeScope.
- *
- * This used to be a string of Tailwind arbitrary properties plus a separate `[color-scheme:dark]`,
- * maintained here. ThemeScope generalises exactly that: it carries the palette AND the UA
- * colour-scheme together, so the two cannot drift - and it is the same component any other app
- * uses for a console, a code viewer or a print preview.
- *
- * Declared at module scope, not inline in the render, because changing a custom property
- * invalidates computed style for the whole subtree. A frozen object can never do that.
- */
-const TERMINAL_TOKENS: Record<string, string> = {
-  '--color-surface': '#374151',
-  '--color-bg': '#111827',
-  '--color-content': '#e5e7eb',
-  '--color-muted': '#9ca3af',
-  '--color-muted-bg': '#4b5563',
-  '--color-border': '#4b5563',
-  '--color-bg-secondary': '#4b5563',
-  '--color-primary': '#60a5fa',
-  '--color-primary-solid': '#2563eb',
-  '--color-primary-solid-hover': '#1d4ed8',
-};
-// @formatter:on
-// min-h-0 lets the pane shrink inside a flex parent; without it a flex child is min-height:auto,
-// never overflows, and follow-tail silently does nothing.
-const CONTAINER_BASE_CLS = 'flex flex-col min-h-0';
-// Fallback for hosts that give the widget no height: h-full would resolve to
-// auto, so the pane would never overflow and follow-tail would silently do
-// nothing. 75vh keeps it scrollable without the host's help.
-const CONTAINER_CAPPED_CLS = `${CONTAINER_BASE_CLS} h-full max-h-[75vh]`;
-// Claims the viewport minus the log page's chrome, term by term - see log-fill-height.ts. It was
-// a single hand-written 6.75rem, which covered the chrome above the pane and forgot the container's
-// padding below it, so the page grew a scrollbar of its own.
-// DSL sections stack in a plain space-y container rather than a flex column, so flex-1 would
-// collapse to nothing here and the viewport has to be measured against instead.
-const CONTAINER_FILL_CLS = `${CONTAINER_BASE_CLS} ${LOG_FILL_HEIGHT_CLASS}`;
-// Semantic tokens, resolved to the terminal palette by TERMINAL_TOKENS above. These were
-// bg-gray-800/700/900 literals, which is what locked every design-system component out.
-const LOG_HEADER_CLS     = 'flex items-center gap-2 px-3 py-1.5 bg-surface text-muted text-xs rounded-t';
-// The frame of the log pane: the surface under the lines (the bare LogPane has none) and the rounded bottom. A flex column so the
-// pane shrinks inside it (min-h-0) and scrolls itself instead of pushing the page.
-const LOG_FRAME_CLS      = 'flex flex-1 min-h-0 flex-col bg-bg rounded-b';
-// The console green stays literal: it is the terminal's own ink, not a themed surface. Handed to LogPane's textClassName: it lands on the text of every line.
-const LOG_INK_CLS        = 'text-green-400';
-// The highlight marks. The active one (data-active) is what LogPane scrolls to; it is told apart by more than its colour.
-const MARK_CLS           = 'bg-yellow-400 text-gray-900 rounded-sm';
-const ACTIVE_MARK_CLS    = 'bg-orange-400 text-gray-900 rounded-sm underline decoration-2 underline-offset-2';
-// @formatter:on
-// violations-suppress-end: tailwind/no-raw-color-class,tailwind/no-inline-classname
 
 // Matches file:/// URLs, http(s) URLs, and Windows absolute paths with known extensions.
 // The drive letter must not be the end of a word (the tail of "ERROR" is not a drive): nothing alphanumeric before it.
@@ -134,9 +85,7 @@ export function renderLogLine(
         currentGiven = true;
       }
       parts.push(
-        // violations-suppress: tailwind/no-raw-color-class search highlight uses yellow which has no semantic token
-        <mark key={key++} data-active={active ? 'true' : undefined} aria-current={current ? 'true' : undefined}
-          className={active ? ACTIVE_MARK_CLS : MARK_CLS}>{text.slice(start, end)}</mark>,
+        <HighlightMark key={key++} active={active} current={current}>{text.slice(start, end)}</HighlightMark>,
       );
       at = end;
     }
@@ -152,9 +101,9 @@ export function renderLogLine(
   for (const m of text.matchAll(URL_RE)) {
     nodes.push(...piece(at, m.index));
     nodes.push(
-      // violations-suppress: tailwind/no-raw-color-class link inside dark terminal - no semantic token for terminal-link color
-      <a key={key++} href={openHref(m[0], apiBase)} target={isLocalFile(m[0]) ? '_self' : '_blank'} rel="noopener noreferrer"
-        className="underline opacity-80 hover:opacity-100">{piece(m.index, m.index + m[0].length)}</a>,
+      <LogLink key={key++} href={openHref(m[0], apiBase)} target={isLocalFile(m[0]) ? '_self' : '_blank'}>
+        {piece(m.index, m.index + m[0].length)}
+      </LogLink>,
     );
     at = m.index + m[0].length;
   }
@@ -433,214 +382,166 @@ export function LogViewer({ jobId, apiBase = getApiBase(), fill = false, progres
     [apiBase],
   );
 
+  // The glyph names what the chip says: following (arrow), paused, nothing arriving. `null` carries no icon: every glyph there
+  // would be a claim about a state not yet known.
+  const followGlyph = logIsLive === true
+    ? <LogGlyph name={autoScroll ? 'arrow-down' : 'pause'} />
+    : logIsLive === false ? <LogGlyph name="circle-off" /> : undefined;
+
   return (
-    // theme="dark" for the UA chrome - the scrollbar and the run select are browser-painted, and in
-    // a light app they would come out white over a near-black pane. surface="none" because the
-    // palette below supplies the background itself.
-    <ThemeScope
-      theme="dark"
-      surface="none"
-      tokens={TERMINAL_TOKENS}
-      // The width preference lands on the pane's own container, so the page shell does not have to
-      // know about it - job-logs.yaml asks PageContent for `full` and delegates the decision here.
-      className={`${fill ? CONTAINER_FILL_CLS : CONTAINER_CAPPED_CLS} ${widthClass(widePane)}`}
-    >
-      {/* violations-suppress-start: tailwind/no-raw-color-class terminal palette - intentional dark theme separate from app theme tokens */}
-      <div className={LOG_HEADER_CLS}>
-        {runs.length > 0 && (
-          /*
-           * dsl-ui's CompactSelect, not a raw select. The suppression this replaces claimed the
-           * terminal palette was incompatible with the design system, which was not so: the classes
-           * here were semantic tokens all along and the pane is already inside a ThemeScope, so tokens
-           * resolve against the terminal theme. What was genuinely missing was a compact label-less
-           * select - PageSizeSelect is locked to pagination and FieldSelect renders a visible label.
-           *
-           * The placeholder IS the way back to the tail: it carries '', which is what keeps the
-           * stream unpinned, while showing the run the tail is on so it never reads as a blank choice.
-           * Pinning with no way back is a trap - the reader leaves the tail and cannot return without
-           * editing the URL.
-           *
-           * It says "Live" only while the job is running. The tail is the newest run either way, but
-           * "Live" names output that is arriving, and on a job that stopped (or whose status has not
-           * come back yet) that is untrue - the same false signal the status chip was fixed for.
-           */
-          <span className="mr-2">
-            {/* The tail option names the newest run, so the list holds the older ones only: listing the newest again
-                showed the same run twice, once to follow and once to pin, with nothing to tell the two apart. A pin on
-                the newest run (a link carrying ?run=) has no option of its own and shows the tail option, which is it. */}
-            <CompactSelect
-              value={selectedRun === latestRunName ? '' : selectedRun}
-              onChange={handleSelectRun}
-              ariaLabel="Which run to show"
-              placeholder={`${isJobRunning === true ? 'Live' : 'Latest'}${latestRunName ? ` - ${fmtRunName(latestRunName, 0, runs.length)}${segmentNote(runs[0])}` : ''}`}
-              options={runs.flatMap((r, i) => (r.name === latestRunName ? [] : [{ value: r.name, label: `${fmtRunName(r.name, i, runs.length)}${segmentNote(r)}` }]))}
-            />
-          </span>
-        )}
-        <span className="flex-1">
-          {connected
-            ? matchCount !== null ? `${matchCount} / ${lines.length} lines` : `${lines.length} lines`
-            : 'Connecting...'}
-        </span>
-        <div className="flex min-w-0 items-center gap-3">
-          {/* Button group for the destructive action and the status/view controls. All three are
-              ChipButton, not a mix of ChipButton and ButtonAction: ButtonAction owns its own
-              padding and height by design (dsl-ui's `size` is a fixed geometry, never a custom
-              one), so sitting it next to a chip put a 2px-taller, differently-bordered button in
-              the same row as the others. One component means one geometry, which is the point of
-              going through the design system rather than hand-tuning each control to match. */}
-          <div className="flex items-center gap-1.5">
-            {isJobRunning && (
-              <ChipButton
-                active={false}
-                aria-pressed={false}
-                shape="square"
-                onClick={() => { if (!restarting) { handleRestartJob(); } }}
-                title={restarting ? 'Restarting...' : `Restart job "${jobId}"`}
-                className={restarting ? 'gap-1 opacity-50 cursor-not-allowed' : 'gap-1'}
-              >
-                <RotateCw size={12} />
-                {restarting ? 'Restarting...' : 'Restart'}
-              </ChipButton>
+    <LogShell
+      fill={fill}
+      wide={widePane}
+      header={
+        // The count takes the free room (it shrinks first), which pushes the controls to the right edge.
+        <HorizontalStack gap="gap-2" itemSizes={[undefined, 'flex', undefined]}>
+          {/* One child whatever the run list holds: itemSizes is positional, and an absent child would shift every size. */}
+          <>
+            {runs.length > 0 && (
+              /*
+               * The placeholder IS the way back to the tail: it carries '', which is what keeps the stream unpinned, while showing
+               * the run the tail is on so it never reads as a blank choice. Pinning with no way back is a trap - the reader leaves
+               * the tail and cannot return without editing the URL.
+               *
+               * It says "Live" only while the job is running. The tail is the newest run either way, but "Live" names output that
+               * is arriving, and on a job that stopped (or whose status has not come back yet) that is untrue - the same false
+               * signal the status chip was fixed for.
+               *
+               * The tail option names the newest run, so the list holds the older ones only: listing the newest again showed the
+               * same run twice, once to follow and once to pin, with nothing to tell the two apart. A pin on the newest run (a link
+               * carrying ?run=) has no option of its own and shows the tail option, which is it.
+               */
+              <CompactSelect
+                value={selectedRun === latestRunName ? '' : selectedRun}
+                onChange={handleSelectRun}
+                ariaLabel="Which run to show"
+                placeholder={`${isJobRunning === true ? 'Live' : 'Latest'}${latestRunName ? ` - ${fmtRunName(latestRunName, 0, runs.length)}${segmentNote(runs[0])}` : ''}`}
+                options={runs.flatMap((r, i) => (r.name === latestRunName ? [] : [{ value: r.name, label: `${fmtRunName(r.name, i, runs.length)}${segmentNote(r)}` }]))}
+              />
             )}
-            {isJobRunning && (
-              <ChipButton
-                active
-                color="red"
-                aria-pressed={false}
-                shape="square"
-                onClick={() => { if (!killing) { handleKillJob(); } }}
-                title={killing ? 'Killing...' : `Kill running job "${jobId}"`}
-                className={killing ? 'gap-1 opacity-50 cursor-not-allowed' : 'gap-1'}
-              >
-                <X size={12} />
-                {killing ? 'Killing...' : 'Kill'}
-              </ChipButton>
-            )}
-            {/* One control, and it IS the state indicator: green "Live" while output is arriving and the
-                pane is following it, amber "Paused" when the reader has stopped following, grey "Ended"
-                when there is nothing arriving at all. There used to be a separate amber badge beside it
-                saying Paused while the button still read "Auto", which is how the two came to disagree -
-                the badge and the button were reading different variables. Saying it once means they
-                cannot.
-
-                "Live" rather than "Auto" because it names what the reader sees - the pane is showing the
-                log as it arrives - where "Auto" named the mechanism. Which is exactly why it must not be
-                shown for a log that is not arriving: it read "Live" in green on a job that had exited
-                hours earlier, and on a historical run the reader had pinned. A state indicator that
-                names something untrue is worse than no indicator.
-
-                The colour comes from ChipButton's own palettes, which resolve hue tokens, so it is
-                correct inside the terminal's ThemeScope rather than a hard-coded yellow.
-
-                ChipButton carries aria-pressed itself, which keeps the state readable rather than only
-                visible, and is the only thing a test can hold it to. */}
-            <ChipButton
-              // Always `active`, because every state is a filled chip - a chip's inactive palette is
-              // the muted grey one, so `active={autoScroll}` would drop the amber and leave Paused
-              // looking switched off rather than paused. The colour carries the state.
-              active
-              // No hue unless we know output is arriving: the default palette is the grey one, which is
-              // what "this log is not moving" should look like beside a green one that is. `null` - the
-              // status not yet in - takes the same grey, because green would be a guess.
-              color={logIsLive === true ? (autoScroll ? 'green' : 'yellow') : undefined}
-              // The real toggle state, overriding the one ChipButton derives from `active`. Without this
-              // the control would report itself as permanently pressed, which is the accessibility half
-              // of the bug where the badge and the button disagreed.
-              aria-pressed={autoScroll}
-              shape="square"
-              onClick={handleAutoScrollToggle}
-              title={logIsLive === true
-                ? (autoScroll ? 'Following the log - click to pause' : 'Paused - click to follow the log')
-                : logIsLive === false
-                ? `Nothing is arriving${selectedRun ? ' on this run' : ' - the job is not running'}. Following is ${autoScroll ? 'on' : 'off'} for when it resumes.`
-                : `Checking whether the job is running. Following is ${autoScroll ? 'on' : 'off'}.`}
-              // chipBaseClass carries no icon/label gap - every other chip in this row needs it too,
-              // but this one is the only state with no icon at all (the `null` branch below), so it
-              // cannot rely on an icon's own margin and has to ask for the gap itself.
-              className="gap-1"
-            >
-              {logIsLive === true && autoScroll && <ArrowDown size={12} />}
-              {logIsLive === true && !autoScroll && <Pause size={12} />}
-              {/* CircleOff, not Square: an empty outline square at 12px reads as a broken image
-                  icon, not as "stopped". CircleOff is lucide's actual off/disabled glyph. */}
-              {logIsLive === false && <CircleOff size={12} />}
-              {/* `null` carries no icon: every glyph here would be a claim about a state not yet known. */}
-              {logIsLive === true ? (autoScroll ? 'Live' : 'Paused')
-                : logIsLive === false ? 'Ended'
-                // Names the follow setting only, which is the one thing that IS known before the status
-                // lands. "Live" here would be the guess this whole branch exists to avoid.
-                : (autoScroll ? 'Following' : 'Paused')}
-            </ChipButton>
-            {/* Width, remembered per reader. A log line is long, and the reading column that suits the
-                rest of the dashboard is the one place it works against you - but it stays a preference,
-                which is why the choice is stored rather than decided here.
-
-                The icon names the current state: maximize icon when narrow (shows what clicking will do),
-                minimize icon when wide (shows what clicking will do).
-
-                `active` tracks the mode here, unlike the Live/Paused chip beside it. There both states
-                are meaningful and the colour carries which one, so it is always filled; full width is
-                plainly on or off, and the muted inactive palette says "off" correctly. */}
-            <ChipButton
-              active={widePane}
-              color="blue"
-              aria-pressed={widePane}
-              shape="square"
-              onClick={toggleWidePane}
-              title={widePane ? 'Full width - click for the fixed reading width' : 'Fixed width - click to use the full page'}
-              className="gap-1"
-            >
-              {widePane ? <Minimize2 size={12} /> : <Maximize2 size={12} />}
-              {widePane ? 'Narrow' : 'Wide'}
-            </ChipButton>
-          </div>
-          {/* Subtle separator between button group and search */}
-          <div className="h-5 w-px bg-border opacity-50" />
-          {/* The same SearchBar the job list uses. It brings its own search icon, clear button
-              and role=search, and the scoped tokens make it terminal-dark. debounceMs 0 keeps
-              filtering per keystroke, which a log tail needs. */}
-          <SearchBar
-            value={search}
-            onChange={handleSearch}
-            placeholder="Search..."
-            debounceMs={0}
-            size="sm"
+          </>
+          <Text
+            tone="muted"
+            size="xs"
+            text={connected
+              ? matchCount !== null ? `${matchCount} / ${lines.length} lines` : `${lines.length} lines`
+              : 'Connecting...'}
           />
-          {/* Nothing is drawn without an estimate, so a page that passes none keeps its toolbar as it was. */}
-          {/* The room left in the toolbar: the estimate's text is cut with an ellipsis there instead of running off the edge. */}
-          <div className="min-w-0 flex-1">
+          {/* The room left in the toolbar goes to the estimate: its text is cut with an ellipsis there instead of running off the edge. */}
+          <HorizontalStack gap="gap-3" itemSizes={[undefined, undefined, undefined, 'flex']}>
+            {/* The destructive action and the status/view controls, all ChipButton: one component means one geometry. */}
+            <HorizontalStack gap="gap-1.5">
+              {isJobRunning && (
+                <ChipButton
+                  active={false}
+                  shape="square"
+                  icon="rotate-ccw"
+                  onClick={handleRestartJob}
+                  disabled={restarting}
+                  disabledReason="Restarting..."
+                  title={`Restart job "${jobId}"`}
+                >
+                  {restarting ? 'Restarting...' : 'Restart'}
+                </ChipButton>
+              )}
+              {isJobRunning && (
+                <ChipButton
+                  active
+                  color="red"
+                  aria-pressed={false}
+                  shape="square"
+                  icon="x"
+                  onClick={handleKillJob}
+                  disabled={killing}
+                  disabledReason="Killing..."
+                  title={`Kill running job "${jobId}"`}
+                >
+                  {killing ? 'Killing...' : 'Kill'}
+                </ChipButton>
+              )}
+              {/* One control, and it IS the state indicator: green "Live" while output is arriving and the pane is following it,
+                  amber "Paused" when the reader has stopped following, grey "Ended" when there is nothing arriving at all. A
+                  separate badge beside a button saying "Auto" is how the two once came to disagree: they read different variables.
+
+                  "Live" names what the reader sees (the log as it arrives), so it must not be shown for a log that is not
+                  arriving: it read "Live" in green on a job that had exited hours earlier. A state indicator that names something
+                  untrue is worse than no indicator. */}
+              <ChipButton
+                // Always `active`, because every state is a filled chip - a chip's inactive palette is the muted grey one, so
+                // `active={autoScroll}` would drop the amber and leave Paused looking switched off rather than paused.
+                active
+                // No hue unless we know output is arriving: the default palette is the grey one, which is what "this log is not
+                // moving" should look like beside a green one. `null` - the status not yet in - takes the same grey, because
+                // green would be a guess.
+                color={logIsLive === true ? (autoScroll ? 'green' : 'yellow') : undefined}
+                // The real toggle state, overriding the one ChipButton derives from `active`: without it the control would report
+                // itself as permanently pressed.
+                aria-pressed={autoScroll}
+                shape="square"
+                icon={followGlyph}
+                onClick={handleAutoScrollToggle}
+                title={logIsLive === true
+                  ? (autoScroll ? 'Following the log - click to pause' : 'Paused - click to follow the log')
+                  : logIsLive === false
+                  ? `Nothing is arriving${selectedRun ? ' on this run' : ' - the job is not running'}. Following is ${autoScroll ? 'on' : 'off'} for when it resumes.`
+                  : `Checking whether the job is running. Following is ${autoScroll ? 'on' : 'off'}.`}
+              >
+                {logIsLive === true ? (autoScroll ? 'Live' : 'Paused')
+                  : logIsLive === false ? 'Ended'
+                  // Names the follow setting only, which is the one thing that IS known before the status lands. "Live" here
+                  // would be the guess this whole branch exists to avoid.
+                  : (autoScroll ? 'Following' : 'Paused')}
+              </ChipButton>
+              {/* Width, remembered per reader. A log line is long, and the reading column that suits the rest of the dashboard
+                  is the one place it works against you - but it stays a preference, which is why the choice is stored. The icon
+                  and label name what a click does. `active` tracks the mode: full width is plainly on or off. */}
+              <ChipButton
+                active={widePane}
+                color="blue"
+                aria-pressed={widePane}
+                shape="square"
+                icon={<LogGlyph name={widePane ? 'minimize' : 'maximize'} />}
+                onClick={toggleWidePane}
+                title={widePane ? 'Full width - click for the fixed reading width' : 'Fixed width - click to use the full page'}
+              >
+                {widePane ? 'Narrow' : 'Wide'}
+              </ChipButton>
+            </HorizontalStack>
+            <Divider orientation="vertical" />
+            {/* The same SearchBar the job list uses: its own search icon, clear button and role=search. debounceMs 0 keeps
+                filtering per keystroke, which a log tail needs. */}
+            <SearchBar value={search} onChange={handleSearch} placeholder="Search..." debounceMs={0} size="sm" />
+            {/* Nothing is drawn without an estimate, so a page that passes none keeps its toolbar as it was. */}
             <JobProgress progress={progress} />
-          </div>
-        </div>
-      </div>
-      <div className={LOG_FRAME_CLS}>
-        <LogPane
-          lines={lines}
-          ariaLabel={`Log of job ${jobId}`}
-          variant="bare"
-          textClassName={LOG_INK_CLS}
-          // Under the toolbar, in a frame that takes what is left. Without `fill` the pane keeps its own 75vh cap and shrinks with the frame.
-          fillHeight={fill ? 'parent' : false}
-          // Our chip is the follow control and the only one: it drives the pane, the pane reports the reader's scrolling back to it.
-          showFollowToggle={false}
-          follow={autoScroll && !resyncPane}
-          onFollowChange={handlePaneFollowChange}
-          // Our SearchBar owns the input and the count. The pane only marks and filters, as the page always did.
-          search="external"
-          searchMode="filter"
-          query={search}
-          renderLineText={renderLineText}
-          // The stream is stripped on ingest (see stripEscapeSequences): nothing left for the pane to strip, and nothing capped.
-          stripAnsi={false}
-          maxLines={Infinity}
-          // With a query and no line at all the pane would say "No log output yet": the answer to the query is that nothing matches.
-          // While connecting the pane stays blank otherwise, the header says "Connecting...".
-          emptyText={search ? 'No matching lines.' : connected ? 'No log output yet' : ''}
-        />
-      </div>
-      {/* violations-suppress-end: tailwind/no-raw-color-class */}
+          </HorizontalStack>
+        </HorizontalStack>
+      }
+    >
+      <LogPane
+        lines={lines}
+        ariaLabel={`Log of job ${jobId}`}
+        variant="bare"
+        textClassName={LOG_INK_CLS}
+        // Under the toolbar, in a frame that takes what is left. Without `fill` the pane keeps its own 75vh cap and shrinks with the frame.
+        fillHeight={fill ? 'parent' : false}
+        // Our chip is the follow control and the only one: it drives the pane, the pane reports the reader's scrolling back to it.
+        showFollowToggle={false}
+        follow={autoScroll && !resyncPane}
+        onFollowChange={handlePaneFollowChange}
+        // Our SearchBar owns the input and the count. The pane only marks and filters, as the page always did.
+        search="external"
+        searchMode="filter"
+        query={search}
+        renderLineText={renderLineText}
+        // The stream is stripped on ingest (see stripEscapeSequences): nothing left for the pane to strip, and nothing capped.
+        stripAnsi={false}
+        maxLines={Infinity}
+        // With a query and no line at all the pane would say "No log output yet": the answer to the query is that nothing matches.
+        // While connecting the pane stays blank otherwise, the header says "Connecting...".
+        emptyText={search ? 'No matching lines.' : connected ? 'No log output yet' : ''}
+      />
+      {/* Asks before killing or restarting: the app's own dialog, not the browser's confirm(). See useConfirmNotifyDialog (dsl-ui). */}
       {dialog}
-    </ThemeScope>
+    </LogShell>
   );
 }

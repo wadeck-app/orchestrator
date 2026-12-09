@@ -374,19 +374,16 @@
       "sse"
     ],
     "uses": [
-      "ArrowDown",
       "ChipButton",
-      "CircleOff",
       "CompactSelect",
+      "Divider",
+      "HorizontalStack",
       "JobProgress",
+      "LogGlyph",
       "LogPane",
-      "Maximize2",
-      "Minimize2",
-      "Pause",
-      "RotateCw",
+      "LogShell",
       "SearchBar",
-      "ThemeScope",
-      "X"
+      "Text"
     ]
   },
   "MutationFeedback": {

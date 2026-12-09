@@ -3,6 +3,7 @@ import { render, screen, act, waitFor, fireEvent } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom';
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import { LogViewer } from './LogViewer.js';
+import { tooltipOf } from './tooltip-test-helpers.js';
 
 const renderInRouter = (ui: React.ReactElement) =>
   render(<MemoryRouter>{ui}</MemoryRouter>);
@@ -41,57 +42,28 @@ describe('LogViewer', () => {
     expect(screen.getByRole('log').textContent?.trim()).toBe('');
   });
 
-  // The widget keeps its dark terminal palette in both app themes, so it must
-  // not inherit the app's color-scheme: in light theme that paints a white
-  // scrollbar over the near-black pane. It pins the dark scheme on the root and
-  // lets the scroll pane and the toolbar's native controls inherit it.
-  //
-  // Asserted on the class name, not getComputedStyle: Tailwind never runs in the
-  // test pipeline, so jsdom resolves no stylesheet and a computed-style check
-  // would pass against an empty cascade. Real rendering is verified in-browser.
-  it('pins a dark color-scheme covering the scroll pane and toolbar controls', () => {
+  // The widget keeps its dark terminal palette in both app themes, so it must not inherit the app's
+  // color-scheme. The classes and the palette belong to the LogShell fork and are asserted in its own
+  // test; here the page only has to sit inside that dark scope, scroll pane included.
+  it('sits in a dark theme scope that holds the scroll pane and the toolbar', () => {
     vi.stubGlobal('EventSource', MockEventSource);
     const { container } = renderInRouter(<LogViewer jobId="j1" />);
 
     const root = container.firstElementChild as HTMLElement;
-    // Asserted as "the pane is in a dark theme scope", not as a particular utility class. It used
-    // to require the literal `[color-scheme:dark]`, which broke when dsl-ui's ThemeScope took over
-    // the job - the behaviour was identical and only the mechanism moved, so the test was pinning
-    // the wrong thing.
     expect(root.getAttribute('data-theme-scope')).toBe('dark');
-
-    // The terminal palette has to come with it, or the scheme is right and the surfaces are not.
-    expect(root.style.getPropertyValue('--color-bg')).toBe('#111827');
-
-    // The scroll container must sit inside that subtree for inheritance to reach it.
-    const log = root.querySelector('[role="log"]');
-    expect(log).not.toBeNull();
-    expect(log!.className).toMatch(/overflow-auto/);
+    expect(root.querySelector('[role="log"]')).not.toBeNull();
+    expect(root.querySelector('[role="search"]')).not.toBeNull();
   });
 
-  // The 75vh cap is a fallback for hosts that give the widget no height: without
-  // it `h-full` resolves to auto, the pane never overflows and follow-tail
-  // silently does nothing. A host that does manage the height must be able to
-  // drop the cap, otherwise the pane cannot use the space the host reserved.
-  it('caps its height at 75vh by default', () => {
+  // fill is what the log page passes: it must reach the shell (which owns the height classes, see forks/LogShell.test.tsx).
+  it('tells its shell whether it fills the page', () => {
     vi.stubGlobal('EventSource', MockEventSource);
-    const { container } = renderInRouter(<LogViewer jobId="j1" />);
+    const capped = renderInRouter(<LogViewer jobId="j1" />);
+    expect(capped.container.querySelector('[data-log-fill]')?.getAttribute('data-log-fill')).toBe('capped');
+    capped.unmount();
 
-    expect((container.firstElementChild as HTMLElement).className).toMatch(/max-h-\[75vh\]/);
-  });
-
-  // DSL pages stack sections in a plain space-y container, not a flex column, so
-  // flex-1 would collapse. fill claims the viewport height minus the page chrome
-  // instead, which is what lets the pane use the space a compact header frees up.
-  it('claims the viewport height instead of the 75vh cap when fill is set', () => {
-    vi.stubGlobal('EventSource', MockEventSource);
-    const { container } = renderInRouter(<LogViewer jobId="j1" fill />);
-
-    const cls = (container.firstElementChild as HTMLElement).className;
-    expect(cls).not.toMatch(/max-h-\[75vh\]/);
-    expect(cls).toMatch(/h-\[calc\(100vh-/);
-    // min-h-0 is what lets the pane shrink and scroll rather than grow forever.
-    expect(cls).toMatch(/min-h-0/);
+    const filled = renderInRouter(<LogViewer jobId="j1" fill />);
+    expect(filled.container.querySelector('[data-log-fill]')?.getAttribute('data-log-fill')).toBe('page');
   });
 
   /*
@@ -313,7 +285,7 @@ describe('LogViewer', () => {
 
     // Both states are coloured. The paused one used to be the chip's muted inactive grey, which reads
     // as switched off rather than paused.
-    it('is green while live and amber while paused, never grey', async () => {
+    it('says following while live and paused when not, each with its own glyph', async () => {
       await renderLive();
 
       /*
@@ -329,11 +301,14 @@ describe('LogViewer', () => {
        * and pinned there by ChipButton's own tests -- the background is still the clearer assertion to
        * make from here, but it is no longer the only one available.
        */
-      expect(autoButton().className).toMatch(/bg-\S*green/);
+      // The hue itself is ChipButton's (color green / yellow); what the page owns is which state it says.
+      expect(tooltipOf(autoButton())).toBe('Following the log - click to pause');
+      expect(autoButton().querySelector('[data-glyph]')?.getAttribute('data-glyph')).toBe('arrow-down');
 
       scrollPaneTo(false);
 
-      expect(autoButton().className).toMatch(/bg-\S*yellow/);
+      expect(tooltipOf(autoButton())).toBe('Paused - click to follow the log');
+      expect(autoButton().querySelector('[data-glyph]')?.getAttribute('data-glyph')).toBe('pause');
     });
 
     it('scrolling up pauses, and the button agrees rather than still claiming to follow', async () => {
@@ -417,13 +392,14 @@ describe('LogViewer', () => {
       });
 
       // Grey, not green: the colour is the other half of the claim.
-      it('drops the green fill when nothing is arriving', async () => {
+      it('drops the following claim when nothing is arriving', async () => {
         stubJobStatus(false);
         vi.stubGlobal('EventSource', MockEventSource);
         renderInRouter(<LogViewer jobId="j1" />);
 
         await waitFor(() => { expect(screen.getByText('Ended')).toBeInTheDocument(); });
-        expect(autoButton().className).not.toMatch(/bg-\S*green/);
+        expect(tooltipOf(autoButton())).toMatch(/^Nothing is arriving/);
+        expect(autoButton().querySelector('[data-glyph]')?.getAttribute('data-glyph')).toBe('circle-off');
       });
 
       /*
@@ -903,15 +879,15 @@ describe('LogViewer', () => {
     // Kill shares the ChipButton geometry with Live/Ended and Wide rather than ButtonAction's own
     // sizing, so the three controls in the "job is running" row render at one consistent height
     // instead of ButtonAction's taller, differently-bordered box next to them.
-    it('renders Kill with the same chip geometry as the other action-bar controls', async () => {
+    it('renders Kill as a chip of the toolbar, named by its tooltip', async () => {
       stubRunning();
       vi.stubGlobal('EventSource', MockEventSource);
       renderInRouter(<LogViewer jobId="j1" />);
 
       const kill = await screen.findByRole('button', { name: /kill/i });
-      expect(kill.className).toMatch(/\bborder\b/);
-      expect(kill.className).toMatch(/\bpx-2\.5\b/);
-      expect(kill.className).toMatch(/\bpy-0\.5\b/);
+      // A ChipButton (the toggle state is always written), same family as the Live/Ended and Wide chips.
+      expect(kill.getAttribute('aria-pressed')).toBe('false');
+      expect(tooltipOf(kill)).toBe('Kill running job "j1"');
     });
 
     it('does not render Kill once the job is not running', async () => {
@@ -951,14 +927,14 @@ describe('LogViewer', () => {
       });
     }
 
-    it('renders Restart next to Kill with the same chip geometry while the job runs', async () => {
+    it('renders Restart next to Kill as a chip while the job runs', async () => {
       stubRunning();
       vi.stubGlobal('EventSource', MockEventSource);
       renderInRouter(<LogViewer jobId="j1" />);
 
       const restart = await screen.findByRole('button', { name: /restart/i });
-      expect(restart.className).toMatch(/\bborder\b/);
-      expect(restart.className).toMatch(/\bpx-2\.5\b/);
+      expect(restart.getAttribute('aria-pressed')).toBe('false');
+      expect(tooltipOf(restart)).toBe('Restart job "j1"');
       expect(screen.getByRole('button', { name: /kill/i })).toBeInTheDocument();
     });
 
@@ -1049,5 +1025,26 @@ describe('LogViewer progress', () => {
 
     // Shown, and repeated in the sr-only copy of the tooltip: only the visible one counts here.
     expect(screen.getAllByText('needs 3 usable runs, has 1').some(el => el.closest('[role="tooltip"]') === null)).toBe(true);
+  });
+
+  // The width preference: a chip that names what a click does, remembered per reader (log-pane-width.ts).
+  describe('wide chip', () => {
+    afterEach(() => { localStorage.removeItem('orch.logs.widePane'); });
+
+    it('toggles between Wide and Narrow, with the state pressed and the tooltip naming the click', () => {
+      vi.stubGlobal('EventSource', MockEventSource);
+      renderInRouter(<LogViewer jobId="j1" />);
+
+      const wide = screen.getByRole('button', { name: 'Wide' });
+      expect(wide.getAttribute('aria-pressed')).toBe('false');
+      expect(tooltipOf(wide)).toBe('Fixed width - click to use the full page');
+
+      act(() => { wide.click(); });
+
+      const narrow = screen.getByRole('button', { name: 'Narrow' });
+      expect(narrow.getAttribute('aria-pressed')).toBe('true');
+      expect(tooltipOf(narrow)).toBe('Full width - click for the fixed reading width');
+      expect(narrow.querySelector('[data-glyph]')?.getAttribute('data-glyph')).toBe('minimize');
+    });
   });
 });
