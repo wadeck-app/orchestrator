@@ -4,6 +4,7 @@ import { MemoryRouter } from 'react-router-dom';
 import { describe, it, expect, vi } from 'vitest';
 import { JobCard, runDotState } from './JobCard.js';
 import type { Job, RuntimeEntry } from '../types.js';
+import { tooltipOf } from './tooltip-test-helpers.js';
 
 const BASE_JOB: Job = {
   id: 'j1', type: 'cron', label: 'WhatsApp', command: 'wa-scraper',
@@ -29,7 +30,7 @@ function renderCard(runHistory: RuntimeEntry[]) {
 }
 
 // A run in progress used to be a grey dot among the coloured ones, which reads as "no result"
-// rather than "going". It is a blue play triangle now.
+// rather than "going". It is a play triangle now (the look of each dot is forks/StatusDotRow.test.tsx).
 describe('JobCard run history dots', () => {
   it('marks a run in progress with a play icon, not a dot', () => {
     const { container } = renderCard([entry(null)]);
@@ -41,23 +42,18 @@ describe('JobCard run history dots', () => {
     expect(screen.getByLabelText('Running')).toBeInTheDocument();
   });
 
-  // Blue, via the semantic token. Amber would read as a warning, and a run in progress is not one.
-  it('colours the running icon with the primary token rather than a grey or amber literal', () => {
-    const { container } = renderCard([entry(null)]);
-
-    const running = container.querySelector('[data-run-state="running"]')!;
-    expect(running.getAttribute('class')).toContain('text-primary');
-    expect(running.getAttribute('class')).not.toContain('gray');
-    expect(running.getAttribute('class')).not.toContain('orange');
-    expect(running.getAttribute('class')).not.toContain('yellow');
-  });
-
   it('still draws finished runs as dots', () => {
     const { container } = renderCard([entry(0), entry(1)]);
 
     expect(container.querySelector('[data-run-state="ok"]')!.tagName.toLowerCase()).toBe('span');
     expect(container.querySelector('[data-run-state="failed"]')!.tagName.toLowerCase()).toBe('span');
     expect(container.querySelector('[data-run-state="running"]')).toBeNull();
+  });
+
+  it('says what the dots are in a tooltip', () => {
+    const { container } = renderCard([entry(0)]);
+
+    expect(tooltipOf(container.querySelector('[data-run-dot]')!)).toBe('Last 5 runs, newest first');
   });
 
   it('always shows five slots, padding with empties', () => {
@@ -82,13 +78,12 @@ describe('runDotState', () => {
     expect(runDotState(skipped(null))).toBe('skipped');
   });
 
-  it('draws the skipped dot muted - never red, never green', () => {
+  it('draws a skipped last run as a skipped dot, not as an outcome', () => {
     const { container } = renderCard([skipped(2)]);
 
-    const dot = container.querySelector('[data-run-state="skipped"]')!;
-    expect(dot.getAttribute('class')).toContain('bg-muted');
-    expect(dot.getAttribute('class')).not.toContain('red');
-    expect(dot.getAttribute('class')).not.toContain('green');
+    expect(container.querySelector('[data-run-state="skipped"]')).not.toBeNull();
+    expect(container.querySelector('[data-run-state="failed"]')).toBeNull();
+    expect(container.querySelector('[data-run-state="ok"]')).toBeNull();
   });
 });
 
@@ -194,7 +189,7 @@ describe('JobCard consecutive failures counter', () => {
   it('states the count and since when in the tooltip', () => {
     renderWith(2);
     // The oldest failure of the streak (10:00), not the last success and not the newest failure.
-    expect(screen.getByText('2 failures in a row, since 2h ago')).toBeInTheDocument();
+    expect(tooltipOf(screen.getByText('2 fails'))).toBe('2 failures in a row, since 2h ago');
   });
 
   it('shows the count from two even when the job sets a higher alertAfterFailures', () => {
@@ -214,19 +209,18 @@ describe('JobCard description', () => {
     );
   }
 
-  it('shows the first line only, with the full text as its title', () => {
+  it('shows the first line only', () => {
     cardWith('Backs up the database.\nRuns before the export.');
 
-    const line = screen.getByText('Backs up the database.');
-    expect(line.getAttribute('title')).toBe('Backs up the database.\nRuns before the export.');
+    expect(screen.getByText('Backs up the database.')).toBeInTheDocument();
     expect(screen.queryByText(/Runs before the export/)).toBeNull();
   });
 
-  it('is truncated to one line by CSS, not cut in the text', () => {
+  // The cut itself (one line, an ellipsis, the text in a tooltip only when cut) is dsl-ui's Text truncate: jsdom has no layout to observe it.
+  it('keeps the whole first line in the text and leaves the cutting to the display', () => {
     cardWith('x'.repeat(500));
 
-    const line = screen.getByText('x'.repeat(500));
-    expect(line.className).toContain('truncate');
+    expect(screen.getByText('x'.repeat(500))).toBeInTheDocument();
   });
 
   it('adds no element at all when the job has no description', () => {
@@ -235,11 +229,9 @@ describe('JobCard description', () => {
     expect(cardWith('   ').container.querySelector('[data-job-description]')).toBeNull();
   });
 
-  it('is a plain paragraph under the label, not a tooltip-only secret', () => {
+  it('is plain text under the label, not a tooltip-only secret', () => {
     const { container } = cardWith('Visible text');
-    const p = container.querySelector('[data-job-description]')!;
-    expect(p.tagName.toLowerCase()).toBe('p');
-    expect(p.textContent).toBe('Visible text');
+    expect(container.querySelector('[data-job-description]')!.textContent).toBe('Visible text');
   });
 });
 
@@ -259,8 +251,8 @@ describe('JobCard resource limits badge', () => {
 
     const badge = container.querySelector('[data-resource-limits]')!;
     expect(badge.textContent).toBe('Resource limits: warn only');
-    expect(badge.getAttribute('title')).toContain('Hard factor: 5');
-    expect(badge.getAttribute('title')).toContain('Sustained for: 30 s');
+    expect(tooltipOf(badge)).toContain('Hard factor: 5');
+    expect(tooltipOf(badge)).toContain('Sustained for: 30 s');
   });
 
   it('says custom when only values are set', () => {

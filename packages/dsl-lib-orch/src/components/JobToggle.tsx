@@ -33,12 +33,10 @@ export function JobToggle({ job }: JobToggleProps): React.ReactElement {
 
   const hint = optimistic ? 'Enabled - click to disable' : 'Disabled - click to enable';
 
+  // Inside a clickable job card, a click on the switch does not reach the card: dsl-ui's Card skips the controls nested in it.
   return (
-    // The span carries stopPropagation: this can sit inside a clickable job card.
-    <span onClick={e => e.stopPropagation()}>
-      <Tooltip content={hint}>
-        <Switch checked={optimistic} onChange={handleChange} disabled={loading} size="sm" />
-      </Tooltip>
-    </span>
+    <Tooltip content={hint}>
+      <Switch checked={optimistic} onChange={handleChange} disabled={loading} size="sm" />
+    </Tooltip>
   );
 }

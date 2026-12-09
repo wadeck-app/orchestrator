@@ -33,7 +33,7 @@ function estimate(progress: number | null, over: Partial<ProgressEstimate> = {})
 }
 
 function cardOf(label: string): HTMLElement {
-  return screen.getByText(label).closest('[class*="shadow-sm"]') as HTMLElement;
+  return screen.getByText(label).closest('[role="button"]') as HTMLElement;
 }
 
 function renderGrid(items: React.ComponentProps<typeof JobCardGrid>['items']) {

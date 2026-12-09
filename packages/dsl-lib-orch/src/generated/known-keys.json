@@ -127,20 +127,22 @@
       "card"
     ],
     "uses": [
-      "AlertTriangle",
+      "Badge",
       "ButtonLink",
       "Card",
       "Checkbox",
       "EnableToggle",
-      "FileText",
-      "Flame",
+      "HorizontalStack",
       "JobProgress",
       "LateMarker",
       "NextFireCountdown",
-      "Play",
       "Progress",
+      "StatusDotRow",
+      "Text",
+      "TitleChipsRow",
       "Tooltip",
-      "TriggerButton"
+      "TriggerButton",
+      "VerticalStack"
     ]
   },
   "JobCardGrid": {
@@ -180,20 +182,23 @@
       "list"
     ],
     "uses": [
+      "Badge",
+      "BulkActionsToolbar",
       "ButtonAction",
       "ButtonLink",
       "CannotBeRead",
+      "CardGrid",
       "Checkbox",
+      "ClickStop",
       "DataTable",
-      "FileText",
-      "IconButton",
+      "HorizontalStack",
       "JobCard",
       "JobEtaCell",
       "JobProgressBarCell",
       "JobStatusBadge",
-      "LayoutGrid",
-      "LayoutList",
-      "Spinner"
+      "Spinner",
+      "Text",
+      "VerticalStack"
     ]
   },
   "JobConfigDisplay": {
@@ -244,20 +249,24 @@
     "uses": [
       "ButtonAction",
       "ButtonCancel",
-      "CronBuilder",
-      "FieldDateRange",
+      "Card",
+      "Checkbox",
+      "Collapsible",
+      "ControlledForm",
       "FieldDateTime",
       "FieldNumber",
       "FieldSelect",
       "FieldText",
       "FieldTextarea",
-      "IconButton",
-      "Plus",
+      "HorizontalStack",
+      "JobFormCronFields",
+      "KeyValueRowsField",
+      "Notice",
       "ResourceLimitsFields",
       "RestartFields",
       "TagsField",
-      "Wand2",
-      "X"
+      "Text",
+      "VerticalStack"
     ]
   },
   "JobFormSection": {

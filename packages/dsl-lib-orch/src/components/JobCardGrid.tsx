@@ -1,15 +1,15 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { LayoutGrid, LayoutList, FileText } from 'lucide-react';
-import { ButtonAction, ButtonLink, Checkbox, ColumnHelpers, DataTable, IconButton, Spinner, type TableColumn, useConfirmNotifyDialog } from '@wadeck-app/dsl-ui';
-import { getErrorMessage, isJobRunning, isRunCancelled, isRunFailed, isRunSkipped, latestRun, runEndReason, type RuntimeEntry } from '../types.js';
+import { Badge, BulkActionsToolbar, ButtonAction, ButtonLink, Checkbox, ColumnHelpers, DataTable, HorizontalStack, Spinner, Text, VerticalStack, type TableColumn, useConfirmNotifyDialog } from '@wadeck-app/dsl-ui';
+import { getErrorMessage, isJobRunning, isRunCancelled, isRunFailed, isRunSkipped, latestRun, runEndReason, type Job, type RuntimeEntry } from '../types.js';
 import { postTrigger, readErrorSentence } from '../trigger-job.js';
 import type { JobWithHistory } from '../job-with-history.js';
-import { JobCard, TYPE_BADGE_BASE, TYPE_COLORS } from './JobCard.js';
+import { JobCard, relativeTime } from './JobCard.js';
 import { JobStatusBadge } from './JobStatusBadge.js';
 import { JobEtaCell } from './JobEtaCell.js';
 import { JobProgressBarCell } from './JobProgressBarCell.js';
-import { relativeTime } from './JobCard.js';
+import { CardGrid } from './forks/CardGrid.js';
+import { ClickStop } from './forks/ClickStop.js';
 import { deleteJob, elevateForJobWrites } from '../job-delete.js';
 import { CannotBeRead } from '../cannot-be-read.js';
 import type { SourceFailure } from '../source-failure.js';
@@ -31,16 +31,18 @@ function readViewMode(): ViewMode {
   catch { return 'grid'; }
 }
 
-// @formatter:off
-const BULK_BAR_CLS  = 'fixed bottom-4 left-1/2 -translate-x-1/2 z-50 flex items-center gap-2 px-4 py-2.5 bg-surface rounded-lg border border-border shadow-lg flex-wrap max-w-2xl';
-// @formatter:on
+// What the Type column of the list draws for each type: a Badge only has dsl-ui's hues and variants, while the ribbon of the card keeps
+// its own tokens (TYPE_COLORS). Once and manual are both neutral: the label is what tells them apart.
+const TYPE_BADGE: Record<Job['type'], { hue: 'purple' | 'cyan' } | { hue?: undefined }> = {
+  cron:    { hue: 'purple' },
+  startup: { hue: 'cyan' },
+  once:    {},
+  manual:  {},
+};
 
 // Column widths of the list view, in dsl-ui's spacing units (4 px each). Job is the narrow one: it truncates.
 const JOB_COL_WIDTH      = 48;
 const PROGRESS_COL_WIDTH = 28;
-// The name fills its column exactly (DataTable cells pad 12 px a side). A percentage or max-width would be ignored by the
-// auto table layout, which widens the column to the longest name instead of cutting it.
-const JOB_NAME_WIDTH_PX   = JOB_COL_WIDTH * 4 - 24;
 const ACTIONS_COL_WIDTH  = 42;
 
 /**
@@ -165,10 +167,16 @@ function overrunOf(items: JobCardGridProps['items'], now: number): number | null
   let least: number | null = null;
   for (const item of items ?? []) {
     const p = item.progress;
-    if (!p || p.progress == null || !isJobRunning(item.runHistory)) continue;
+    if (!p || p.progress == null || !isJobRunning(item.runHistory)) {
+      continue;
+    }
     const over = p.etaAt ? now - Date.parse(p.etaAt) : (typeof p.detail?.overrunMs === 'number' ? p.detail.overrunMs : 0);
-    if (p.etaAt && !(over >= 0)) continue;
-    if (least === null || over < least) least = over;
+    if (p.etaAt && !(over >= 0)) {
+      continue;
+    }
+    if (least === null || over < least) {
+      least = over;
+    }
   }
   return least;
 }
@@ -180,13 +188,20 @@ function useRefreshPastEta(items: JobCardGridProps['items'], onRefreshWanted: ((
   callbackRef.current = onRefreshWanted;
   const enabled = onRefreshWanted !== undefined;
   useEffect(() => {
-    if (!enabled) return undefined;
+    if (!enabled) {
+      return undefined;
+    }
     let ticks = 0;
     const id = setInterval(() => {
       const over = overrunOf(itemsRef.current, Date.now());
-      if (over === null) { ticks = 0; return; }
+      if (over === null) {
+        ticks = 0;
+        return;
+      }
       ticks += 1;
-      if (over > SLOW_AFTER_MS && ticks % SLOW_EVERY_TICKS !== 0) return;
+      if (over > SLOW_AFTER_MS && ticks % SLOW_EVERY_TICKS !== 0) {
+        return;
+      }
       callbackRef.current?.();
     }, REFRESH_TICK_MS);
     return () => clearInterval(id);
@@ -334,7 +349,7 @@ export function JobCardGrid({ items, loadError, search = '', filter = 'all', fil
     return <CannotBeRead failure={loadError} />;
   }
   if (!items) {
-    return <div className="flex justify-center py-12"><Spinner size="lg" /></div>;
+    return <HorizontalStack justify="justify-center"><Spinner size="lg" /></HorizontalStack>;
   }
 
   const visible = items.filter(({ job, runHistory }) => {
@@ -394,36 +409,32 @@ export function JobCardGrid({ items, loadError, search = '', filter = 'all', fil
       key: 'select',
       label: '',
       width: 6,
+      // The click is stopped on the input itself: DataTable runs the row click for a click anywhere in the row.
       render: ({ item }) => (
-        <span onClick={e => { e.stopPropagation(); toggleSelect(item.job.id); }}>
-          <Checkbox
-            checked={selected.has(item.job.id)}
-            onChange={() => {}}
-            aria-label={`Select ${item.job.label}`}
-            className="cursor-pointer"
-          />
-        </span>
+        <Checkbox
+          checked={selected.has(item.job.id)}
+          onChange={() => toggleSelect(item.job.id)}
+          onClick={e => e.stopPropagation()}
+          aria-label={`Select ${item.job.label}`}
+        />
       ),
     },
-    // Truncated in a fixed width, the full name in a tooltip: a long name used to break mid-word over several
-    // lines (the default for a free-width column) and took the room the progress columns need. The span does it,
-    // not DataTable's own `truncate`, whose max-w-xs (20rem) cell is far wider than this column should be.
+    // Truncated in the column, the full name in a tooltip when it is cut: a long name used to break mid-word over several
+    // lines (the default for a free-width column) and took the room the progress columns need. Text does it, not DataTable's
+    // own `truncate`, whose max-w-xs (20rem) cell is far wider than this column should be. 2xs (160 px) is the widest cap below the
+    // column's 168 px of room.
     {
       key: 'label',
       label: 'Job',
       nowrap: true,
       width: JOB_COL_WIDTH,
-      render: ({ item }) => <span title={item.job.label} style={{ width: JOB_NAME_WIDTH_PX }} className="block truncate">{item.job.label}</span>,
+      render: ({ item }) => <Text text={item.job.label} truncate maxWidth="2xs" />,
     },
     {
       key: 'type',
       label: 'Type',
       nowrap: true,
-      render: ({ item }) => (
-        <span className={`${TYPE_BADGE_BASE} ${TYPE_COLORS[item.job.type as keyof typeof TYPE_COLORS] ?? 'bg-tag-once-bg text-tag-once'}`}>
-          {item.job.type}
-        </span>
-      ),
+      render: ({ item }) => <Badge label={item.job.type} size="sm" {...(TYPE_BADGE[item.job.type] ?? {})} />,
     },
     ColumnHelpers.text<JobRow>('schedule', 'Schedule', { mono: true, muted: true }),
     {
@@ -454,30 +465,30 @@ export function JobCardGrid({ items, loadError, search = '', filter = 'all', fil
       key: 'actions',
       label: 'Actions',
       // A fixed width, as narrow as the two buttons: the spare room of the table then goes to the other columns
-      // instead of widening this one into dead space on the right of the buttons. The wrapper pushes them to the
+      // instead of widening this one into dead space on the right of the buttons. The stack pushes them to the
       // right edge in case the cell is still wider.
       nowrap: true,
       width: ACTIONS_COL_WIDTH,
-      // Same pair as the card footer, at the same size. The spans stop the row's click.
+      // Same pair as the card footer, at the same size. ClickStop keeps a click on either from running the row's click.
       render: ({ item }) => (
-        <div className="ml-auto flex items-center justify-end gap-2">
-          <span onClick={e => e.stopPropagation()}>
-            <ButtonLink to={appPath(`/jobs/${item.job.id}/logs`)} label="Logs" icon={<FileText size={12} />} variant="secondary" size="sm" />
-          </span>
-          <span onClick={e => e.stopPropagation()}>
-            <ButtonAction label="Run now" size="sm" onClick={() => { void handleRowTrigger(item.job.id, item.job.label); }} />
-          </span>
-        </div>
+        <HorizontalStack gap="gap-2" justify="justify-end">
+          <ClickStop>
+            <ButtonLink to={appPath(`/jobs/${item.job.id}/logs`)} label="Logs" icon="file-text" variant="secondary" size="sm" />
+          </ClickStop>
+          <ClickStop>
+            <ButtonAction label="Run now" icon="play" size="sm" onClick={() => { void handleRowTrigger(item.job.id, item.job.label); }} />
+          </ClickStop>
+        </HorizontalStack>
       ),
     },
   ];
 
   return (
-    <div>
+    <VerticalStack gap="gap-4">
       {/* One toolbar: filters left, actions right. The filters arrive as a slot so they share
           this row instead of stacking above it - the actions alone used 85px of a 1152px row. */}
-      <div className="flex items-center justify-between gap-3 mb-4 flex-wrap">
-        <div className="flex items-center gap-3 flex-wrap">
+      <HorizontalStack gap="gap-3" justify="justify-between" wrap>
+        <HorizontalStack gap="gap-3" wrap>
           {filters}
           {/* Select-all lives here rather than in a header cell, because TableColumn.label is a
               string. It therefore also covers grid view, which never had one.
@@ -485,40 +496,31 @@ export function JobCardGrid({ items, loadError, search = '', filter = 'all', fil
               Visibly labelled, not just aria-labelled: a bare checkbox sitting beside the filter
               chips reads as one more filter. The checked state carries the select/deselect sense,
               which is what a checkbox is for. */}
-          {visible.length > 0 && (
-            <label className="flex items-center gap-1.5 text-xs text-muted cursor-pointer">
-              <Checkbox checked={allVisibleSelected} onChange={toggleSelectAll} className="cursor-pointer" />
-              Select all
-            </label>
-          )}
-        </div>
-        <div className="flex items-center gap-2">
+          {visible.length > 0 && <Checkbox label="Select all" checked={allVisibleSelected} onChange={toggleSelectAll} />}
+        </HorizontalStack>
+        <HorizontalStack gap="gap-2">
           {onExport && <ButtonAction variant="secondary" label="Export" onClick={onExport} />}
           {onImport && <ButtonAction variant="secondary" label="Import" onClick={onImport} />}
           <ButtonAction label="Add job" onClick={() => onAddJob ? onAddJob() : navigate(appPath('/jobs/new'))} />
-          <IconButton icon={viewMode === 'grid' ? <LayoutList size={16} /> : <LayoutGrid size={16} />} aria-label={viewMode === 'grid' ? 'List view' : 'Grid view'} onClick={toggleView} variant="ghost" />
-        </div>
-      </div>
+          {/* The label names where the click goes. No icon: dsl-ui has no grid or list icon name to put before it. */}
+          <ButtonAction variant="ghost" label={viewMode === 'grid' ? 'List view' : 'Grid view'} onClick={toggleView} />
+        </HorizontalStack>
+      </HorizontalStack>
 
-      {selected.size > 0 && (
-        <div className={BULK_BAR_CLS}>
-          <span className="text-sm text-muted">{selected.size} selected</span>
-          <ButtonAction label="Enable" variant="secondary" onClick={handleBulkEnable} />
-          <ButtonAction label="Disable" variant="secondary" onClick={handleBulkDisable} />
-          <ButtonAction label="Run now" variant="primary" onClick={handleBulkTrigger} />
-          <ButtonAction label="Delete" variant="danger" onClick={handleBulkDelete} />
-          {/* violations-suppress: react/no-raw-button bulk clear text-link - no Button variant for inline text-link */}
-          <button onClick={() => setSelected(new Set())} className="ml-auto text-xs text-muted hover:text-content">Clear</button>
-        </div>
-      )}
+      <BulkActionsToolbar floating selectedCount={selected.size} onClearSelection={() => setSelected(new Set())}>
+        <ButtonAction label="Enable" icon="check" variant="secondary" onClick={handleBulkEnable} />
+        <ButtonAction label="Disable" icon="x" variant="secondary" onClick={handleBulkDisable} />
+        <ButtonAction label="Run now" icon="play" variant="primary" onClick={handleBulkTrigger} />
+        <ButtonAction label="Delete" icon="trash" variant="danger" onClick={handleBulkDelete} />
+      </BulkActionsToolbar>
 
-      {items.length === 0 && <p className="text-muted text-center py-12">No jobs registered yet.</p>}
+      {items.length === 0 && <HorizontalStack justify="justify-center"><Text text="No jobs registered yet." tone="muted" /></HorizontalStack>}
       {/* List view gets this from DataTable's emptyMessage; saying it twice there is worse than
           saying it once in each place. */}
-      {viewMode === 'grid' && items.length > 0 && visible.length === 0 && <p className="text-muted text-center py-12">No jobs match the current filter.</p>}
+      {viewMode === 'grid' && items.length > 0 && visible.length === 0 && <HorizontalStack justify="justify-center"><Text text="No jobs match the current filter." tone="muted" /></HorizontalStack>}
 
       {viewMode === 'grid' ? (
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <CardGrid>
           {visible.map((item) => (
             <JobCard key={item.job.id} job={item.job} runHistory={item.runHistory}
               uptimePercent={uptimeMap?.[item.job.id] ?? item.uptimePercent}
@@ -527,9 +529,9 @@ export function JobCardGrid({ items, loadError, search = '', filter = 'all', fil
               onClick={() => onJobClick ? onJobClick(item.job.id) : navigate(appPath(`/jobs/${item.job.id}`))}
               onTrigger={handleTrigger} onToggle={handleToggle}
               selected={selected.has(item.job.id)}
-              onSelect={e => { e.stopPropagation(); toggleSelect(item.job.id); }} />
+              onSelect={() => toggleSelect(item.job.id)} />
           ))}
-        </div>
+        </CardGrid>
       ) : (
         <DataTable
           rows={visible.map(toJobRow)}
@@ -539,6 +541,6 @@ export function JobCardGrid({ items, loadError, search = '', filter = 'all', fil
         />
       )}
       {dialog}
-    </div>
+    </VerticalStack>
   );
 }

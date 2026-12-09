@@ -1,5 +1,4 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { CheckCircle, Play, XCircle } from 'lucide-react';
 import { ButtonAction } from '@wadeck-app/dsl-ui';
 import { getErrorMessage, isTriggerRefused, type TriggerRefused } from '../types.js';
 
@@ -34,14 +33,14 @@ const VARIANT_BY_STATUS = {
   refused: 'secondary',
 } as const satisfies Record<Status, 'primary' | 'secondary' | 'success' | 'danger'>;
 
-// ButtonAction drops the icon while loading, where the spinner takes that slot.
-const CONTENT_BY_STATUS: Record<Status, { icon?: React.ReactNode; label: string }> = {
-  idle:    { icon: <Play size={14} />,        label: 'Run now' },
+// Icons by name (dsl-ui draws them). ButtonAction drops the icon while loading, where the spinner takes that slot.
+const CONTENT_BY_STATUS: Record<Status, { icon?: string; label: string }> = {
+  idle:    { icon: 'play',  label: 'Run now' },
   loading: {                                  label: 'Running...' },
-  success: { icon: <CheckCircle size={14} />, label: 'Triggered' },
-  error:   { icon: <XCircle size={14} />,     label: 'Error' },
+  success: { icon: 'check', label: 'Triggered' },
+  error:   { icon: 'x',     label: 'Error' },
   // The label is built from the refusal, which carries the count; see the render.
-  refused: { icon: <Play size={14} />,        label: 'Already running' },
+  refused: { icon: 'play',  label: 'Already running' },
 };
 
 /**
@@ -103,24 +102,21 @@ export function TriggerButton({ jobId, onTrigger, feedbackDurationMs = FEEDBACK_
 
   const { icon, label } = CONTENT_BY_STATUS[status];
 
+  // Inside a clickable job card, a click on the button does not reach the card: dsl-ui's Card skips the controls nested in it.
   return (
-    // The span carries stopPropagation, not the button: this sits inside a clickable job
-    // card, and ButtonAction's onClick takes no event to stop the bubble with.
-    <span onClick={e => e.stopPropagation()}>
-      <ButtonAction
-        onClick={handleClick}
-        variant={VARIANT_BY_STATUS[status]}
-        size={size}
-        icon={icon}
-        // Renders the spinner and disables, so no hand-rolled Loader2 or opacity is needed.
-        loading={status === 'loading'}
-        // The error text is the label in that state, so it needs no separate tooltip.
-        label={status === 'error'
-          ? (errorMsg ?? 'Error')
-          : status === 'refused' && refusal
-          ? `Already running (${refusal.running}/${refusal.maxConcurrency}) - run anyway?`
-          : label}
-      />
-    </span>
+    <ButtonAction
+      onClick={handleClick}
+      variant={VARIANT_BY_STATUS[status]}
+      size={size}
+      icon={icon}
+      // Renders the spinner and disables, so no hand-rolled Loader2 or opacity is needed.
+      loading={status === 'loading'}
+      // The error text is the label in that state, so it needs no separate tooltip.
+      label={status === 'error'
+        ? (errorMsg ?? 'Error')
+        : status === 'refused' && refusal
+        ? `Already running (${refusal.running}/${refusal.maxConcurrency}) - run anyway?`
+        : label}
+    />
   );
 }

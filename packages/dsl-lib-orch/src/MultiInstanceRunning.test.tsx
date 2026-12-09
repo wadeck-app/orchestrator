@@ -104,7 +104,7 @@ describe('JobCardGrid list view status', () => {
         <JobCardGrid items={[{ job: JOB, runHistory: BOTH }]} />
       </MemoryRouter>,
     );
-    await user.click(screen.getByLabelText('List view'));
+    await user.click(screen.getByRole('button', { name: 'List view' }));
 
     // Scoped to the table: the card view is gone, so any "Running" left is the row's badge.
     expect(screen.getByRole('table')).toHaveTextContent('Running');

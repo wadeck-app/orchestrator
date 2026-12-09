@@ -1,5 +1,4 @@
 import React, { useState } from 'react';
-import { X, Plus, Wand2 } from 'lucide-react';
 import { DESCRIPTION_MAX_LENGTH, getErrorMessage, type Job, type JobFormPayload, type MissedFiring, type LivenessConfig, type LivenessStrategy, type UnsettableJobField } from '../types.js';
 import { describeCron } from '../cron-describe.js';
 import { inputsFromLimits, limitsFromInputs, validateResourceLimitFields, type ResourceLimitErrors } from '../resource-limits.js';
@@ -9,16 +8,13 @@ import { inputsFromRestart, restartFromInputs, retryConflictMessage, validateRes
 import { LIVENESS_TIMEOUT_DEFAULT_SECONDS, livenessTimeoutError } from '../liveness-timeout.js';
 import { RestartFields } from './RestartFields.js';
 import { TagsField } from './TagsField.js';
-import { ButtonAction, ButtonCancel, CronBuilder, FieldDateRange, FieldDateTime, FieldNumber, FieldSelect, FieldText, FieldTextarea, IconButton, type DateRange, type FieldSelectOption } from '@wadeck-app/dsl-ui';
+import { ButtonAction, ButtonCancel, Card, Checkbox, Collapsible, FieldDateTime, FieldNumber, FieldSelect, FieldText, FieldTextarea, HorizontalStack, Notice, Text, VerticalStack, type DateRange, type FieldSelectOption } from '@wadeck-app/dsl-ui';
+import { JobFormCronFields } from './JobFormCronFields.js';
+import { ControlledForm } from './forks/ControlledForm.js';
+import { KeyValueRowsField, type KeyValueRow } from './forks/KeyValueRowsField.js';
 
 // @formatter:off
-const CHIP_BTN_CLS   = 'text-xs px-2 py-0.5 rounded border border-border text-muted hover:bg-muted-bg hover:text-content transition-colors';
-const MONO_INPUT     = 'w-32 rounded border border-border px-2 py-1 text-sm bg-surface text-content font-mono';
-const FULL_INPUT    = 'w-full rounded border border-border px-3 py-1.5 text-sm bg-surface text-content focus:outline-none focus:ring-2 focus:ring-primary';
-
-// Option lists for the selects. Hoisted out of the render so each is declared once, and so the
-// four selects read as data rather than as four hand-rolled label-plus-select blocks - which is
-// what they were, at py-1.5 against the design system's py-2.
+// Option lists for the selects. Hoisted out of the render so each is declared once and the selects read as data.
 // Typed, not `as const`: FieldSelect takes a mutable FieldSelectOption[], and a readonly
 // tuple cannot be assigned to it.
 const TYPE_OPTIONS: FieldSelectOption[] = [
@@ -48,26 +44,7 @@ const LIVENESS_OPTIONS: FieldSelectOption[] = [
   { value: 'command',  label: 'Command' },
 ];
 
-/*
- * "Active for three weeks" as one click. Days rather than a duration string, because the form deals
- * in dates and the daemon takes timestamps - parsing "3w" here would only reintroduce a unit to get
- * wrong.
- */
-const ACTIVE_PERIOD_PRESETS = [
-  { label: '1 week',   days: 7   },
-  { label: '2 weeks',  days: 14  },
-  { label: '3 weeks',  days: 21  },
-  { label: '1 month',  days: 30  },
-  { label: '3 months', days: 90  },
-] as const;
-
-const CRON_TEMPLATES = [
-  { label: 'Every 5 min',   value: '*/5 * * * *'  },
-  { label: 'Every hour',    value: '0 * * * *'    },
-  { label: 'Daily midnight',value: '0 0 * * *'    },
-  { label: 'Weekdays 9am',  value: '0 9 * * 1-5'  },
-  { label: '1st of month',  value: '0 9 1 * *'    },
-] as const;
+const PROGRESS_MODE_OPTIONS: FieldSelectOption[] = PROGRESS_MODES.map(m => ({ value: m.id, label: m.label }));
 // @formatter:on
 
 type JobType = Job['type'];
@@ -154,18 +131,6 @@ function wasConfigured(value: unknown): boolean {
   return true;
 }
 
-/**
- * A period of `days`, measured from `from` when one is already chosen and from today otherwise.
- *
- * Measuring from the existing start is what makes "active from 1 March" + "3 weeks" mean the three
- * weeks after 1 March rather than the three weeks after today.
- */
-function periodFromNow(days: number, from: Date | null): DateRange {
-  const start = from ?? new Date();
-  const end = new Date(start.getTime() + days * 86_400_000);
-  return { from: start, to: end };
-}
-
 /** The window as the daemon wants it: ISO strings, or absent. */
 function periodToPayload(period: DateRange): { activeFrom?: string; activeUntil?: string } {
   return {
@@ -217,14 +182,6 @@ function parseProgressOptions(mode: string, text: string): { ok: true; value: Re
     return { ok: false, error: `The options must be a JSON object, for example ${spec.optionsExample}` };
   }
   return { ok: true, value: parsed as Record<string, unknown> };
-}
-
-/** The Cancel click, without the form submission a typeless button would also cause (see the Cancel button). */
-function cancelWithoutSubmitting(onCancel: () => void): () => void {
-  return ((event?: { preventDefault?: () => void }) => {
-    event?.preventDefault?.();
-    onCancel();
-  }) as () => void;
 }
 
 /**
@@ -281,7 +238,6 @@ export function JobForm({ initial, onSubmit, onCancel, busy }: JobFormProps): Re
   // The restart policy: the switch and the boxes as typed. An existing policy is loaded, so a Save that touches nothing
   // sends it back unchanged, and Cancel sends nothing at all.
   const [restart, setRestart] = useState(() => inputsFromRestart(initial?.restartOnExit));
-  const [showBuilder, setShowBuilder] = useState(false);
   const [loading, setLoading] = useState(false);
   const [errors, setErrors] = useState<FormErrors>();
   // Kept apart from `errors`, which is per-field validation. A rejected save is about the request,
@@ -298,15 +254,13 @@ export function JobForm({ initial, onSubmit, onCancel, busy }: JobFormProps): Re
   const [livenessTimeout, setLivenessTimeout] = useState(initLiveness?.timeoutSeconds === undefined ? '' : String(initLiveness.timeoutSeconds));
 
   // onExitCode: array of [code, message] pairs for UI editing
-  const initExitCodes = Object.entries(initial?.onExitCode ?? {}).map(([k, v]) => ({ code: k, msg: v }));
-  const [exitCodePairs, setExitCodePairs] = useState<{ code: string; msg: string }[]>(
-    initExitCodes.length > 0 ? initExitCodes : []
+  const [exitCodePairs, setExitCodePairs] = useState<KeyValueRow[]>(
+    () => Object.entries(initial?.onExitCode ?? {}).map(([key, value]) => ({ key, value })),
   );
 
   // env vars: key=value pairs
-  const initEnv = Object.entries(initial?.env ?? {}).map(([k, v]) => ({ key: k, val: v }));
-  const [envPairs, setEnvPairs] = useState<{ key: string; val: string }[]>(
-    initEnv.length > 0 ? initEnv : []
+  const [envPairs, setEnvPairs] = useState<KeyValueRow[]>(
+    () => Object.entries(initial?.env ?? {}).map(([key, value]) => ({ key, value })),
   );
 
   // tags
@@ -518,9 +472,9 @@ export function JobForm({ initial, onSubmit, onCancel, busy }: JobFormProps): Re
       }
 
       // onExitCode
-      const validPairs = exitCodePairs.filter(p => p.code.trim() && p.msg.trim());
+      const validPairs = exitCodePairs.filter(p => p.key.trim() && p.value.trim());
       if (validPairs.length > 0) {
-        data.onExitCode = Object.fromEntries(validPairs.map(p => [p.code.trim(), p.msg.trim()]));
+        data.onExitCode = Object.fromEntries(validPairs.map(p => [p.key.trim(), p.value.trim()]));
       } else {
         clearIfWasConfigured('onExitCode', initial?.onExitCode);
       }
@@ -528,7 +482,7 @@ export function JobForm({ initial, onSubmit, onCancel, busy }: JobFormProps): Re
       // env vars
       const validEnv = envPairs.filter(p => p.key.trim());
       if (validEnv.length > 0) {
-        data.env = Object.fromEntries(validEnv.map(p => [p.key.trim(), p.val]));
+        data.env = Object.fromEntries(validEnv.map(p => [p.key.trim(), p.value]));
       } else {
         clearIfWasConfigured('env', initial?.env);
       }
@@ -618,359 +572,236 @@ export function JobForm({ initial, onSubmit, onCancel, busy }: JobFormProps): Re
   const cronHint = type === 'cron' && schedule.trim() && !errors?.schedule
     ? describeCron(schedule)
     : null;
-
-  const labelClass = 'block text-sm font-medium text-content mb-1';
+  const selectedProgressMode = progressModeOf(progressMode);
+  const descriptionLength = description.trim().length;
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-4">
-      {/* Create only. It is the registry key, the URL segment and what `orch trigger <id>` takes,
-          so it is the one field the daemon cannot invent. */}
-      {isCreating && (
-        <FieldText
-          label="Id"
-          value={jobId}
-          onChange={setJobId}
-          placeholder="my-job"
-          error={errors?.id}
-          required
+    <ControlledForm onSubmit={handleSubmit}>
+      <VerticalStack gap="gap-4">
+        {/* Create only. It is the registry key, the URL segment and what `orch trigger <id>` takes,
+            so it is the one field the daemon cannot invent. */}
+        {isCreating && (
+          <FieldText
+            label="Id"
+            value={jobId}
+            onChange={setJobId}
+            placeholder="my-job"
+            error={errors?.id}
+            required
+          />
+        )}
+
+        <FieldText label="Label" value={label} onChange={setLabel} placeholder="My job" error={errors?.label} required />
+
+        {/* Documentation for humans, so it sits next to the name and not among the advanced options.
+            The counter is outside the field because FieldTextarea has no slot for one; it turns to the
+            danger tone past the limit, and the refusal itself is announced as an alert on submit. */}
+        <VerticalStack gap="gap-1">
+          <FieldTextarea
+            label="Description"
+            description="Shown on the job card and the job page. Plain text, up to 2000 characters."
+            value={description}
+            onChange={setDescription}
+            rows={3}
+            error={errors?.description}
+          />
+          <Text tone={descriptionLength > DESCRIPTION_MAX_LENGTH ? 'danger' : 'muted'} size="xs" text={`${descriptionLength} / ${DESCRIPTION_MAX_LENGTH}`} />
+        </VerticalStack>
+
+        <TagsField value={tagInput} onChange={setTagInput} />
+
+        <FieldSelect
+          label="Type"
+          value={type}
+          onChange={v => setType(v as JobType)}
+          options={TYPE_OPTIONS}
+          helpText={type === 'manual' ? MANUAL_TYPE_HINT : undefined}
         />
-      )}
 
-      <FieldText label="Label" value={label} onChange={setLabel} placeholder="My job" error={errors?.label} required />
+        <FieldText label="Command" value={command} onChange={setCommand} placeholder="node script.js" error={errors?.command} required />
+        <FieldText label="Working directory" value={cwd} onChange={setCwd} placeholder="/optional/path" />
 
-      {/* Documentation for humans, so it sits next to the name and not among the advanced options.
-          The counter is outside the field because FieldTextarea has no slot for one; it turns to the
-          danger colour past the limit, and the refusal itself is announced as an alert on submit. */}
-      <div>
-        <FieldTextarea
-          label="Description"
-          description="Shown on the job card and the job page. Plain text, up to 2000 characters."
-          value={description}
-          onChange={setDescription}
-          rows={3}
+        <FieldSelect
+          label="Trigger mode"
+          value={triggerMode}
+          onChange={v => setTriggerMode(v as TriggerMode)}
+          options={TRIGGER_MODE_OPTIONS}
         />
-        <p className={`mt-1 text-xs ${description.trim().length > DESCRIPTION_MAX_LENGTH ? 'text-danger' : 'text-muted'}`}>
-          {description.trim().length} / {DESCRIPTION_MAX_LENGTH}
-        </p>
-        {errors?.description && <p role="alert" className="mt-1 text-xs text-danger">{errors.description}</p>}
-      </div>
 
-      <TagsField value={tagInput} onChange={setTagInput} />
+        {type === 'cron' && (
+          <JobFormCronFields
+            schedule={schedule}
+            onScheduleChange={setSchedule}
+            scheduleError={errors?.schedule}
+            scheduleHint={cronHint}
+            activePeriod={activePeriod}
+            onActivePeriodChange={setActivePeriod}
+            activePeriodError={errors?.activePeriod}
+          />
+        )}
 
-      <FieldSelect
-        label="Type"
-        value={type}
-        onChange={v => setType(v as JobType)}
-        options={TYPE_OPTIONS}
-      />
-      {type === 'manual' && <p className="-mt-3 text-xs text-muted">{MANUAL_TYPE_HINT}</p>}
+        {type === 'startup' && (
+          <FieldNumber label="Delay (seconds)" value={delaySeconds} onChange={numericSetter(setDelaySeconds)} min={0} />
+        )}
 
-      <FieldText label="Command" value={command} onChange={setCommand} placeholder="node script.js" error={errors?.command} required />
-      <FieldText label="Working directory" value={cwd} onChange={setCwd} placeholder="/optional/path" />
+        {type === 'once' && (
+          <FieldDateTime
+            label="Run at"
+            description="The single moment this job fires."
+            value={onceMoment}
+            onChange={setOnceMoment}
+            minDate={new Date()}
+            error={errors?.onceMoment}
+            required
+          />
+        )}
 
-      <FieldSelect
-        label="Trigger mode"
-        value={triggerMode}
-        onChange={v => setTriggerMode(v as TriggerMode)}
-        options={TRIGGER_MODE_OPTIONS}
-      />
+        <RestartFields
+          enabled={restart.enabled}
+          onToggle={enabled => setRestart(prev => ({ ...prev, enabled }))}
+          inputs={restart.inputs}
+          onChange={inputs => setRestart(prev => ({ ...prev, inputs }))}
+          errors={errors?.restart ?? {}}
+          timeoutSeconds={timeoutSeconds}
+          lockedReason={retryConflictMessage(initial ?? {}) ?? undefined}
+          conflictError={errors?.restartConflict}
+        />
 
-      {type === 'cron' && (
-        <div>
-          <div className="flex items-end gap-2">
-            <div className="flex-1">
-              <FieldText label="Schedule (cron expression)" value={schedule} onChange={setSchedule} placeholder="*/5 * * * *" error={errors?.schedule} />
-            </div>
-            {/* The row is items-end, so the button's bottom lines up with the input's. The
-                hand-rolled version was a p-2 box nudged by mb-1, which left it 6px shorter
-                than the field and off by 2px at the top and 4px at the bottom. */}
-            <IconButton
-              type="button"
-              onClick={() => setShowBuilder(v => !v)}
-              aria-label="Open cron builder"
-              icon={<Wand2 size={14} />}
-              size="icon-field"
-              variant="secondary"
-            />
-          </div>
-          {cronHint && <p className="mt-1 text-xs text-primary">{cronHint}</p>}
-          {showBuilder && (
-            <CronBuilder value={schedule} onChange={v => { setSchedule(v); setShowBuilder(false); }} onClose={() => setShowBuilder(false)} />
-          )}
-          <div className="flex flex-wrap gap-1 mt-2">
-            {CRON_TEMPLATES.map(t => (
-              // violations-suppress: react/no-raw-button cron template chip - Button component doesn't fit compact chip pattern
-              <button key={t.value} type="button"
-                onClick={() => setSchedule(t.value)}
-                className={CHIP_BTN_CLS}>
-                {t.label}
-              </button>
-            ))}
-          </div>
-
-          {/* The active period. dsl-ui's own range field rather than two date inputs: a period IS a
-              range, and FieldDateRange already exists for exactly this.
-              The presets are what "active for three weeks" looks like as one click - the same shape as
-              the cron templates above, because it is the same kind of choice. */}
-          <div className="mt-4">
-            <FieldDateRange
-              label="Active period (optional)"
-              description="Leave empty to run indefinitely. A start in the future is allowed - the job waits. At the end the job is disabled, not deleted."
-              value={activePeriod}
-              onChange={setActivePeriod}
-            />
-            {errors?.activePeriod && <p className="mt-1 text-xs text-danger">{errors.activePeriod}</p>}
-            <div className="flex flex-wrap gap-1 mt-2">
-              {ACTIVE_PERIOD_PRESETS.map(p => (
-                // violations-suppress: react/no-raw-button period preset chip - same compact chip pattern as the cron templates above
-                <button key={p.label} type="button"
-                  onClick={() => setActivePeriod(periodFromNow(p.days, activePeriod.from))}
-                  className={CHIP_BTN_CLS}>
-                  {p.label}
-                </button>
-              ))}
-              {(activePeriod.from !== null || activePeriod.to !== null) && (
-                // violations-suppress: react/no-raw-button clear chip - same compact chip pattern
-                <button type="button"
-                  onClick={() => setActivePeriod({ from: null, to: null })}
-                  className={CHIP_BTN_CLS}>
-                  Clear
-                </button>
+        <Collapsible title="Advanced options" open={showAdvanced} onOpenChange={setShowAdvanced}>
+          <Card padding="sm" shadow={false}>
+            <VerticalStack gap="gap-4">
+              <FieldNumber
+                label="Timeout (seconds)"
+                description="Kill the run after this long. 0 means no timeout, for a process that must stay up."
+                value={timeoutSeconds}
+                onChange={optionalNumericSetter(setTimeoutSeconds)}
+                min={0}
+              />
+              <FieldNumber
+                label="Max concurrent runs"
+                description="Empty means no limit. At the limit, a new start is skipped and recorded as already running; Run now can force one."
+                value={maxConcurrency}
+                onChange={optionalNumericSetter(setMaxConcurrency)}
+                min={1}
+              />
+              {type !== 'manual' && (
+                <FieldSelect
+                  label="Missed firing"
+                  value={missedFiring}
+                  onChange={v => setMissedFiring(v as MissedFiring)}
+                  options={MISSED_FIRING_OPTIONS}
+                />
               )}
-            </div>
-          </div>
-        </div>
-      )}
 
-      {type === 'startup' && (
-        <FieldNumber label="Delay (seconds)" value={delaySeconds} onChange={numericSetter(setDelaySeconds)} min={0} />
-      )}
-
-      {type === 'once' && (
-        <FieldDateTime
-          label="Run at"
-          description="The single moment this job fires."
-          value={onceMoment}
-          onChange={setOnceMoment}
-          minDate={new Date()}
-          error={errors?.onceMoment}
-          required
-        />
-      )}
-
-      <RestartFields
-        enabled={restart.enabled}
-        onToggle={enabled => setRestart(prev => ({ ...prev, enabled }))}
-        inputs={restart.inputs}
-        onChange={inputs => setRestart(prev => ({ ...prev, inputs }))}
-        errors={errors?.restart ?? {}}
-        timeoutSeconds={timeoutSeconds}
-        lockedReason={retryConflictMessage(initial ?? {}) ?? undefined}
-        conflictError={errors?.restartConflict}
-      />
-
-      <div>
-        {/* violations-suppress: react/no-raw-button text-link toggle - no Button variant for inline text links */}
-        <button type="button" className="text-xs text-primary hover:underline" onClick={() => setShowAdvanced((v) => !v)}>
-          {showAdvanced ? '(hide) Advanced options' : '(show) Advanced options'}
-        </button>
-      </div>
-
-      {showAdvanced && (
-        <div className="rounded border border-border p-3 space-y-4">
-          {/* Timeout */}
-          <FieldNumber
-            label="Timeout (seconds)"
-            description="Kill the run after this long. 0 means no timeout, for a process that must stay up."
-            value={timeoutSeconds}
-            onChange={optionalNumericSetter(setTimeoutSeconds)}
-            min={0}
-          />
-          <FieldNumber
-            label="Max concurrent runs"
-            description="Empty means no limit. At the limit, a new start is skipped and recorded as already running; Run now can force one."
-            value={maxConcurrency}
-            onChange={optionalNumericSetter(setMaxConcurrency)}
-            min={1}
-          />
-          {type !== 'manual' && (
-            <FieldSelect
-              label="Missed firing"
-              value={missedFiring}
-              onChange={v => setMissedFiring(v as MissedFiring)}
-              options={MISSED_FIRING_OPTIONS}
-            />
-          )}
-
-          <FieldSelect
-            label="Liveness check"
-            value={livenessStrategy}
-            onChange={v => setLivenessStrategy(v as LivenessStrategy)}
-            options={LIVENESS_OPTIONS}
-          />
-          {livenessStrategy === 'portFile' && (
-            <FieldText label="Port file path" value={livenessPort} onChange={setLivenessPort} placeholder="/tmp/app.port" />
-          )}
-          {livenessStrategy === 'command' && (
-            <FieldText label="Liveness command" value={livenessCommand} onChange={setLivenessCommand} placeholder="curl -sf http://localhost:3000/health" />
-          )}
-          {livenessStrategy === 'command' && (
-            <div>
-              <label htmlFor="liveness-timeout" className={labelClass}>Liveness timeout (seconds)</label>
-              {/* violations-suppress: react/no-raw-input needs a placeholder showing the default, which FieldNumber does not offer */}
-              <input
-                id="liveness-timeout"
-                type="number"
-                step="any"
-                value={livenessTimeout}
-                placeholder={String(LIVENESS_TIMEOUT_DEFAULT_SECONDS)}
-                aria-invalid={errors?.livenessTimeout !== undefined}
-                aria-describedby="liveness-timeout-hint"
-                onChange={e => setLivenessTimeout(e.target.value)}
-                className={`${MONO_INPUT} aria-[invalid=true]:border-danger`}
+              <FieldSelect
+                label="Liveness check"
+                value={livenessStrategy}
+                onChange={v => setLivenessStrategy(v as LivenessStrategy)}
+                options={LIVENESS_OPTIONS}
               />
-              <p id="liveness-timeout-hint" className="mt-1 text-xs text-muted">
-                The liveness command is killed after this long and the target counts as not alive, so the job starts. Whole seconds, 1 to 3600. Empty means {LIVENESS_TIMEOUT_DEFAULT_SECONDS} s.
-              </p>
-              {errors?.livenessTimeout && <p role="alert" className="mt-1 text-xs text-danger">{errors.livenessTimeout}</p>}
-            </div>
-          )}
-
-          {/* onExitCode */}
-          <div>
-            <label className={labelClass}>Exit code messages</label>
-            <p className="text-xs text-muted mb-2">Show a custom message in the tray when the job exits with a specific code.</p>
-            {exitCodePairs.map((pair, i) => (
-              <div key={i} className="flex gap-2 mb-2 items-center">
-                {/* violations-suppress: react/no-raw-input paired compact inline field - FieldNumber requires visible label; accessible via aria-label */}
-                <input
-                  type="number" placeholder="exit code" value={pair.code} aria-label="Exit code"
-                  onChange={e => setExitCodePairs(prev => prev.map((p, j) => j === i ? { ...p, code: e.target.value } : p))}
-                  className="w-24 rounded border border-border px-2 py-1 text-sm bg-surface text-content"
+              {livenessStrategy === 'portFile' && (
+                <FieldText label="Port file path" value={livenessPort} onChange={setLivenessPort} placeholder="/tmp/app.port" />
+              )}
+              {livenessStrategy === 'command' && (
+                <FieldText label="Liveness command" value={livenessCommand} onChange={setLivenessCommand} placeholder="curl -sf http://localhost:3000/health" />
+              )}
+              {livenessStrategy === 'command' && (
+                // FieldText with type="number", step="any" and a placeholder (same reason as ResourceLimitsFields):
+                // FieldNumber has neither, and the default belongs in the empty box.
+                <FieldText
+                  id="liveness-timeout"
+                  type="number"
+                  step="any"
+                  label="Liveness timeout (seconds)"
+                  value={livenessTimeout}
+                  placeholder={String(LIVENESS_TIMEOUT_DEFAULT_SECONDS)}
+                  helpText={`The liveness command is killed after this long and the target counts as not alive, so the job starts. Whole seconds, 1 to 3600. Empty means ${LIVENESS_TIMEOUT_DEFAULT_SECONDS} s.`}
+                  error={errors?.livenessTimeout}
+                  onChange={setLivenessTimeout}
                 />
-                {/* violations-suppress: react/no-raw-input paired compact inline field - FieldText requires visible label; accessible via aria-label */}
-                <input
-                  type="text" placeholder="message" value={pair.msg} aria-label="Exit code message"
-                  onChange={e => setExitCodePairs(prev => prev.map((p, j) => j === i ? { ...p, msg: e.target.value } : p))}
-                  className="flex-1 rounded border border-border px-2 py-1 text-sm bg-surface text-content"
-                />
-                {/* violations-suppress: react/no-raw-button icon-only remove button - no accessible Button variant for compact remove */}
-                <button type="button" onClick={() => setExitCodePairs(prev => prev.filter((_, j) => j !== i))}
-                  className="text-danger hover:opacity-70 text-xs px-1"><X size={12} /></button>
-              </div>
-            ))}
-            {/* violations-suppress: react/no-raw-button add-row button - Button component doesn't fit compact list-append pattern */}
-            <button type="button" onClick={() => setExitCodePairs(prev => [...prev, { code: '', msg: '' }])}
-              className="text-xs text-primary hover:underline">+ Add exit code</button>
-          </div>
+              )}
 
-          {/* Environment variables */}
-          <div>
-            <label className={labelClass}>Environment variables</label>
-            <p className="text-xs text-muted mb-2">Extra env vars injected into the job process.</p>
-            {envPairs.map((pair, i) => (
-              <div key={i} className="flex gap-2 mb-2 items-center">
-                {/* violations-suppress: react/no-raw-input paired compact inline field - FieldText requires visible label; accessible via aria-label */}
-                <input type="text" placeholder="KEY" value={pair.key} aria-label="Environment variable key"
-                  onChange={e => setEnvPairs(prev => prev.map((p, j) => j === i ? { ...p, key: e.target.value } : p))}
-                  className={MONO_INPUT} />
-                {/* violations-suppress: react/no-raw-input paired compact inline field - FieldText requires visible label; accessible via aria-label */}
-                <input type="text" placeholder="value" value={pair.val} aria-label="Environment variable value"
-                  onChange={e => setEnvPairs(prev => prev.map((p, j) => j === i ? { ...p, val: e.target.value } : p))}
-                  className="flex-1 rounded border border-border px-2 py-1 text-sm bg-surface text-content" />
-                {/* violations-suppress: react/no-raw-button icon-only remove - no Button variant for compact remove */}
-                <button type="button" onClick={() => setEnvPairs(prev => prev.filter((_, j) => j !== i))}
-                  className="text-danger hover:opacity-70 px-1"><X size={12} /></button>
-              </div>
-            ))}
-            {/* violations-suppress: react/no-raw-button add-row - Button doesn't fit compact list-append */}
-            <button type="button" onClick={() => setEnvPairs(prev => [...prev, { key: '', val: '' }])}
-              className="text-xs text-primary hover:underline flex items-center gap-1"><Plus size={10} />Add variable</button>
-          </div>
-          {/* Dependency */}
-          <div>
-            {/* Tied to the input by id: the label was floating, so a screen reader announced an
-                unnamed text box and getByLabelText could not find it either. */}
-            <label className={labelClass} htmlFor="dependsOn">Run after job (ID)</label>
-            {/* violations-suppress: react/no-raw-input compact ID input - no shared select for job IDs */}
-            <input type="text" id="dependsOn" value={dependsOn} onChange={e => setDependsOn(e.target.value)}
-              placeholder="Leave empty for no dependency"
-              className={FULL_INPUT} />
-          </div>
-
-          {/* SLA window */}
-          <FieldNumber label="SLA window (minutes, 0 = disabled)" value={slaWindowMinutes} onChange={numericSetter(setSlaWindowMinutes)} min={0} />
-
-          {/* Dry run */}
-          <div className="flex items-center gap-2">
-            {/* violations-suppress: react/no-raw-input boolean checkbox - no FieldText variant for checkbox */}
-            <input type="checkbox" id="dryRunSupported" checked={dryRunSupported} onChange={e => setDryRunSupported(e.target.checked)}
-              className="rounded border-border" />
-            <label htmlFor="dryRunSupported" className="text-sm text-content">Supports dry run (appends --dry-run to command)</label>
-          </div>
-        </div>
-      )}
-
-      <div>
-        {/* violations-suppress: react/no-raw-button text-link toggle - same pattern as the advanced options toggle */}
-        <button type="button" className="text-xs text-primary hover:underline" aria-expanded={showLimits} onClick={() => setShowLimits(v => !v)}>
-          {showLimits ? '(hide) Resource limits' : '(show) Resource limits'}
-        </button>
-      </div>
-      {showLimits && (
-        <ResourceLimitsFields inputs={limitInputs} onChange={setLimitInputs} errors={errors?.resourceLimits ?? {}} />
-      )}
-
-      <div>
-        {/* violations-suppress: react/no-raw-button text-link toggle - same pattern as the advanced options toggle */}
-        <button type="button" className="text-xs text-primary hover:underline" aria-expanded={showProgress} onClick={() => setShowProgress(v => !v)}>
-          {showProgress ? '(hide) Progress' : '(show) Progress'}
-        </button>
-      </div>
-      {showProgress && (
-        <div className="rounded border border-border p-3 space-y-3">
-          <FieldSelect
-            label="Progress mode"
-            value={progressMode}
-            onChange={setProgressMode}
-            options={PROGRESS_MODES.map(m => ({ value: m.id, label: m.label }))}
-          />
-          {progressModeOf(progressMode) && <p className="-mt-1 text-xs text-muted">{progressModeOf(progressMode)!.explanation}</p>}
-          {progressModeOf(progressMode)?.optionsExample !== undefined && (
-            <div>
-              {/* FieldTextarea has no placeholder and no error slot, so the example goes in its description
-                  (visible while typing, unlike a placeholder) and the refusal is announced below it. */}
-              <FieldTextarea
-                label={progressModeOf(progressMode)!.optionsRequired === true ? 'Progress options (JSON, required)' : 'Progress options (JSON, optional)'}
-                description={`Example: ${progressModeOf(progressMode)!.optionsExample}`}
-                value={progressOptions}
-                onChange={setProgressOptions}
-                rows={4}
+              <KeyValueRowsField
+                label="Exit code messages"
+                description="Show a custom message in the tray when the job exits with a specific code."
+                rows={exitCodePairs}
+                onChange={setExitCodePairs}
+                keyLabel="Exit code"
+                valueLabel="Exit code message"
+                keyPlaceholder="exit code"
+                valuePlaceholder="message"
+                keyType="number"
+                removeLabel={n => `Remove exit code ${n}`}
+                addLabel="Add exit code"
               />
-              {errors?.progressOptions && <p role="alert" className="mt-1 text-xs text-danger">{errors.progressOptions}</p>}
-            </div>
-          )}
-        </div>
-      )}
 
-      {/* Directly above the button that failed, so the cause is where the eye already is.
-          role="alert" so it is announced rather than only drawn. */}
-      {submitError !== null && (
-        <div role="alert" className="rounded border border-danger bg-danger-subtle px-3 py-2 text-sm text-danger">
-          Could not save: {submitError}
-        </div>
-      )}
+              <KeyValueRowsField
+                label="Environment variables"
+                description="Extra env vars injected into the job process."
+                rows={envPairs}
+                onChange={setEnvPairs}
+                keyLabel="Environment variable key"
+                valueLabel="Environment variable value"
+                keyPlaceholder="KEY"
+                valuePlaceholder="value"
+                removeLabel={n => `Remove environment variable ${n}`}
+                addLabel="Add variable"
+              />
 
-      <div className="flex justify-end gap-2 pt-2">
-        {/* dsl-ui's ButtonCancel renders a button with no type, which inside a form is a submit button: clicking
-            Cancel saved the form (edits of a job, or a new job) and then cancelled. ButtonCancel hands its onCancel
-            straight to onClick, so the click event arrives here and preventDefault stops the submission. */}
-        <ButtonCancel onCancel={cancelWithoutSubmitting(onCancel)} />
-        {/* `loading || busy`: under the DSL the brain owns the request, so `onSubmit` resolves
-            immediately and the internal `loading` flickers off while the save is still in flight.
-            `busy` carries the brain's own $pending, which is the only thing that knows. */}
-        <ButtonAction label="Save" variant="primary" type="submit" loading={loading || busy === true} />
-      </div>
-    </form>
+              <FieldText label="Run after job (ID)" value={dependsOn} onChange={setDependsOn} placeholder="Leave empty for no dependency" />
+
+              <FieldNumber label="SLA window (minutes, 0 = disabled)" value={slaWindowMinutes} onChange={numericSetter(setSlaWindowMinutes)} min={0} />
+
+              <Checkbox
+                label="Supports dry run (appends --dry-run to command)"
+                checked={dryRunSupported}
+                onChange={e => setDryRunSupported(e.target.checked)}
+              />
+            </VerticalStack>
+          </Card>
+        </Collapsible>
+
+        <Collapsible title="Resource limits" open={showLimits} onOpenChange={setShowLimits}>
+          <ResourceLimitsFields inputs={limitInputs} onChange={setLimitInputs} errors={errors?.resourceLimits ?? {}} />
+        </Collapsible>
+
+        <Collapsible title="Progress" open={showProgress} onOpenChange={setShowProgress}>
+          <Card padding="sm" shadow={false}>
+            <VerticalStack gap="gap-3">
+              <FieldSelect
+                label="Progress mode"
+                value={progressMode}
+                onChange={setProgressMode}
+                options={PROGRESS_MODE_OPTIONS}
+                helpText={selectedProgressMode?.explanation}
+              />
+              {selectedProgressMode?.optionsExample !== undefined && (
+                // The example goes in the description (visible while typing, unlike a placeholder).
+                <FieldTextarea
+                  label={selectedProgressMode.optionsRequired === true ? 'Progress options (JSON, required)' : 'Progress options (JSON, optional)'}
+                  description={`Example: ${selectedProgressMode.optionsExample}`}
+                  value={progressOptions}
+                  onChange={setProgressOptions}
+                  rows={4}
+                  error={errors?.progressOptions}
+                />
+              )}
+            </VerticalStack>
+          </Card>
+        </Collapsible>
+
+        {/* Directly above the button that failed, so the cause is where the eye already is. */}
+        {submitError !== null && <Notice variant="danger" maxLines={6} label={`Could not save: ${submitError}`} />}
+
+        <HorizontalStack gap="gap-2" justify="justify-end">
+          {/* dsl-ui buttons are type="button" unless they say otherwise, so Cancel does not submit the form it sits in. */}
+          <ButtonCancel onCancel={onCancel} />
+          {/* `loading || busy`: under the DSL the brain owns the request, so `onSubmit` resolves
+              immediately and the internal `loading` flickers off while the save is still in flight.
+              `busy` carries the brain's own $pending, which is the only thing that knows. */}
+          <ButtonAction label="Save" variant="primary" type="submit" loading={loading || busy === true} />
+        </HorizontalStack>
+      </VerticalStack>
+    </ControlledForm>
   );
 }

@@ -25,7 +25,7 @@ const refusal = (): Response => new Response(
 describe('JobCardGrid', () => {
   it('renders spinner when items is undefined', () => {
     wrap(<JobCardGrid />);
-    expect(document.querySelector('.animate-spin')).toBeTruthy();
+    expect(screen.getByRole('status', { name: 'Loading...' })).toBeInTheDocument();
   });
 
   it('renders correct number of cards when items provided', () => {
@@ -89,6 +89,15 @@ describe('JobCardGrid bulk actions', () => {
 
   /** The bulk bar's Delete and the dialog's Delete share a label, so the dialog has to be scoped. */
   const confirmDelete = () => within(screen.getByRole('dialog')).getByRole('button', { name: 'Delete' });
+
+  it('clears the selection from the bulk bar', async () => {
+    const user = await selectFirstJob();
+
+    await user.click(screen.getByRole('button', { name: 'Clear selection' }));
+
+    expect(screen.queryByText('1 selected')).toBeNull();
+    expect(screen.queryByRole('toolbar', { name: 'Bulk actions' })).toBeNull();
+  });
 
   it('asks before delegating a delete to the page', async () => {
     const onBulkDelete = vi.fn();
@@ -181,8 +190,8 @@ describe('JobCardGrid bulk actions', () => {
       ]} {...extra} />);
       await user.click(screen.getByLabelText('Select Job A'));
       await user.click(screen.getByLabelText('Select Job B'));
-      // The bulk bar renders above the cards, so its button is the first "Run now".
-      return { user, runSelection: () => user.click(screen.getAllByRole('button', { name: 'Run now' })[0]!) };
+      // The cards have a Run now too: the bulk bar's one is the one in the toolbar.
+      return { user, runSelection: () => user.click(within(screen.getByRole('toolbar', { name: 'Bulk actions' })).getByRole('button', { name: 'Run now' })) };
     }
 
     it('says nothing when every job started', async () => {
@@ -299,7 +308,7 @@ describe('JobCardGrid list view', () => {
   async function inListView(extra: Partial<React.ComponentProps<typeof JobCardGrid>> = {}) {
     const user = userEvent.setup();
     wrap(<JobCardGrid items={ITEMS} {...extra} />);
-    await user.click(screen.getByLabelText('List view'));
+    await user.click(screen.getByRole('button', { name: 'List view' }));
     return user;
   }
 
@@ -353,8 +362,17 @@ describe('JobCardGrid list view', () => {
     await user.click(screen.getByLabelText('Select Job A'));
     expect(screen.getByText('1 selected')).toBeInTheDocument();
 
-    await user.click(screen.getByLabelText('Grid view'));
+    await user.click(screen.getByRole('button', { name: 'Grid view' }));
     expect(screen.getByText('1 selected')).toBeInTheDocument();
+  });
+
+  it('per-row Logs opens the log without triggering the row click', async () => {
+    const onJobClick = vi.fn();
+    const user = await inListView({ onJobClick });
+
+    await user.click(screen.getAllByRole('link', { name: 'Logs' })[0]!);
+
+    expect(onJobClick).not.toHaveBeenCalled();
   });
 
   it('per-row Run now triggers that job without navigating', async () => {
@@ -407,7 +425,7 @@ describe('JobCardGrid list view', () => {
   it('DataTable owns the empty state, so the message is not doubled', async () => {
     const user = userEvent.setup();
     wrap(<JobCardGrid items={ITEMS} search="nothing matches this" />);
-    await user.click(screen.getByLabelText('List view'));
+    await user.click(screen.getByRole('button', { name: 'List view' }));
 
     expect(screen.getAllByText('No jobs match the current filter.')).toHaveLength(1);
   });

@@ -15,13 +15,6 @@ export interface JobProgressProps {
   fill?: boolean;
 }
 
-/**
- * Obsolete for a dsl-ui Progress since 2026.12.9-488, which outlines its unfilled track with the 3:1 token itself: nothing of this
- * file uses it any more. Kept only for the bars JobCard still wraps in it (its uptime bar), until JobCard is migrated; then this
- * export, the `--color-progress-track` token of src/styles/orchestrator.css and tailwind.config.ts, and test/progress-track.test.ts go.
- */
-export const PROGRESS_TRACK_CLS = '[&_[role=progressbar]]:bg-progress-track';
-
 const TWO_DIGITS = (n: number): string => String(n).padStart(2, '0');
 
 /**

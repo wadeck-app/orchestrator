@@ -72,7 +72,7 @@ describe('progress row of the job card', () => {
   const card = (runHistory: RuntimeEntry[], progress?: ProgressEstimate | null, uptimePercent: number | null = 90) => render(
     <MemoryRouter><JobCard job={JOB} runHistory={runHistory} progress={progress} uptimePercent={uptimePercent} onTrigger={vi.fn()} onToggle={vi.fn()} /></MemoryRouter>,
   );
-  const lastRun = (c: HTMLElement): Element => [...c.querySelectorAll('p')].find(p => p.textContent?.startsWith('Last run'))!;
+  const lastRun = (c: HTMLElement): Element => [...c.querySelectorAll('span')].find(p => p.textContent?.startsWith('Last run'))!;
 
   it('puts the progress of a running job on a row of its own, under the status line and above the last run', () => {
     const { container } = card(RUNNING, estimate());
@@ -110,15 +110,5 @@ describe('progress row of the job card', () => {
     const { container } = render(<JobProgress progress={estimate()} nowMs={NOW} />);
     const root = container.querySelector('[data-progress-state="estimate"]')!;
     expect(root).not.toHaveAttribute('data-fill');
-  });
-});
-
-describe('track of the bars of the job card', () => {
-  it('paints the uptime track with the progress-track token, like the progress bar', () => {
-    const { container } = render(
-      <MemoryRouter><JobCard job={JOB} runHistory={DONE} uptimePercent={87.5} onTrigger={vi.fn()} onToggle={vi.fn()} /></MemoryRouter>,
-    );
-    const bar = container.querySelector('[role="progressbar"]')!;
-    expect(bar.closest('[class*="bg-progress-track"]')).not.toBeNull();
   });
 });

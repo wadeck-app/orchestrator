@@ -1,17 +1,19 @@
 import React from 'react';
-import { Flame, AlertTriangle, CalendarClock, Clock, FileText, Hand, Play, Power, type LucideIcon } from 'lucide-react';
-import { ButtonLink, Card, Checkbox, Progress, Tooltip } from '@wadeck-app/dsl-ui';
+import { Badge, ButtonLink, Card, Checkbox, HorizontalStack, Progress, Text, Tooltip, VerticalStack } from '@wadeck-app/dsl-ui';
 import { isJobRunning, isRunActive, isRunCancelled, isRunFailed, isRunSkipped, latestRun, runEndReason, type Job, type ProgressEstimate, type RuntimeEntry, type TriggerRefused } from '../types.js';
 import { windowStateAt } from '../active-window.js';
 import { descriptionFirstLine } from '../job-description.js';
 import { describeAgo } from '../relative-time.js';
 import { describeResourceLimits, hasCustomLimits, limitsBadgeLabel } from '../resource-limits.js';
+import { tagHue } from '../tag-hue.js';
 import { END_REASON_PILL, JobStatusPill } from './JobStatusPill.js';
-import { JobProgress, PROGRESS_TRACK_CLS } from './JobProgress.js';
+import { JobProgress } from './JobProgress.js';
 import { LateMarker } from './LateMarker.js';
 import { NextFireCountdown } from './NextFireCountdown.js';
 import { TriggerButton } from './TriggerButton.js';
 import { EnableToggle } from './EnableToggle.js';
+import { StatusDotRow, type StatusDot } from './forks/StatusDotRow.js';
+import { TitleChipsRow } from './forks/TitleChipsRow.js';
 import { appPath } from '../runtime-config.js';
 
 export interface JobCardProps {
@@ -25,7 +27,8 @@ export interface JobCardProps {
   onToggle: (id: string, enabled: boolean) => Promise<void>;
   onClick?: () => void;
   selected?: boolean;
-  onSelect?: (e: React.MouseEvent) => void;
+  /** The selection checkbox was used. The card ignores clicks on its controls, so there is no click event to stop. */
+  onSelect?: () => void;
   /**
    * "Now", in epoch millis. Defaults to the real clock; the tests pass a fixed value.
    *
@@ -37,24 +40,15 @@ export interface JobCardProps {
 }
 
 // @formatter:off
+// The ribbon colours of the four job types: the one class constant the card keeps, because Card.ribbonVariant has no look of its
+// own for them (dsl-ui's muted tokens had 4.3:1 text (light) and a pill the colour of the card (dark)). Tokens of
+// src/styles/orchestrator.css, whose contrast test/tag-colors.test.ts checks.
 export const TYPE_COLORS: Record<Job['type'], string> = {
   cron:    'bg-tag-cron-bg text-tag-cron',
   startup: 'bg-tag-startup-bg text-tag-startup',
   once:    'bg-tag-once-bg text-tag-once',
-  // dsl-ui's muted tokens had 4.3:1 text (light) and a pill the colour of the card (dark): own tokens.
   manual:  'bg-tag-manual-bg text-tag-manual',
 };
-
-const TYPE_ICON: Record<Job['type'], LucideIcon> = {
-  cron:    Clock,
-  startup: Power,
-  once:    CalendarClock,
-  manual:  Hand,
-};
-
-// Tag color palette (6 semantic tokens added to tailwind.config + index.css)
-const TAG_BG  = ['bg-tag-1-bg','bg-tag-2-bg','bg-tag-3-bg','bg-tag-4-bg','bg-tag-5-bg','bg-tag-6-bg'] as const;
-const TAG_TEXT = ['text-tag-1','text-tag-2','text-tag-3','text-tag-4','text-tag-5','text-tag-6'] as const;
 // @formatter:on
 
 /**
@@ -94,16 +88,6 @@ export function runDotState(entry: RuntimeEntry | undefined): RunDotState {
   return entry.exitCode === 0 ? 'ok' : 'failed';
 }
 
-function tagColor(name: string): { bg: string; text: string } {
-  let h = 0;
-  for (let i = 0; i < name.length; i++) h = (h * 31 + name.charCodeAt(i)) >>> 0;
-  const idx = h % 6;
-  return { bg: TAG_BG[idx]!, text: TAG_TEXT[idx]! };
-}
-
-// @formatter:off
-export const TYPE_BADGE_BASE = 'inline-flex items-center px-1.5 py-0.5 rounded text-xs font-medium shrink-0';
-// @formatter:on
 
 /**
  * Kept as a named re-export so the two call sites read the same as before.
@@ -200,13 +184,41 @@ function failureStreakSince(runHistory: RuntimeEntry[], count: number): string |
   return seen === count ? since : null;
 }
 
+
+// What each run state is drawn as (the look is the fork's): in progress is a play mark, a cancelled run amber, a skipped one muted.
+const DOT_OF: Record<RunDotState, StatusDot> = {
+  running:   { state: 'running', kind: 'active', label: 'Running' },
+  cancelled: { state: 'cancelled', kind: 'warning' },
+  skipped:   { state: 'skipped', kind: 'muted' },
+  ok:        { state: 'ok', kind: 'success' },
+  failed:    { state: 'failed', kind: 'danger' },
+  empty:     { state: 'empty', kind: 'empty' },
+};
+
+/** "Last run: 2h ago (1.2s)", or "Last run: Never". */
+function lastRunText(runHistory: RuntimeEntry[]): string {
+  const last = latestRun(runHistory);
+  if (!last) {
+    return 'Last run: Never';
+  }
+  const text = `Last run: ${relativeTime(last.startedAt)}`;
+  if (last.finishedAt) {
+    const ms = new Date(last.finishedAt).getTime() - new Date(last.startedAt).getTime();
+    if (ms >= 0) {
+      const s = ms / 1000;
+      const dur = s < 60 ? `${s.toFixed(1)}s` : `${Math.floor(s / 60)}m ${Math.round(s % 60)}s`;
+      return `${text} (${dur})`;
+    }
+  }
+  return text;
+}
+
 /**
  * @registryCategory composite
  * @registryTags job card
  */
 export function JobCard({ job, runHistory, uptimePercent, progress, consecutiveFailures, onTrigger, onToggle, onClick, selected, onSelect, nowMs }: JobCardProps): React.ReactElement {
   const streak = successStreak(runHistory);
-  const TypeIcon = TYPE_ICON[job.type];
   const now = nowMs ?? Date.now();
   const descriptionLine = descriptionFirstLine(job.description);
 
@@ -221,202 +233,125 @@ export function JobCard({ job, runHistory, uptimePercent, progress, consecutiveF
   // to show. For every other type the log is also where a failure to start shows up, so it always
   // stays -- the absence of runs is exactly when it is worth opening.
   const hasLogs = !isOnce || job.spent === true;
+  const showUptime = uptimePercent !== null && uptimePercent !== undefined;
+  // From 2, not from alertAfterFailures: at 1 the status pill already says Failed, at 2 it has become
+  // a pattern. alertAfterFailures stays what it was, the point where the daemon alerts.
+  const showFailures = consecutiveFailures !== undefined && consecutiveFailures >= 2;
+  const lateRun = latestRun(runHistory)?.late === true && !isJobRunning(runHistory);
 
   return (
     // The type is the card's ribbon (dsl-ui Card draws it in its own 16px row above the content, centred, so it covers
-    // neither the checkbox nor the toggle). padding none + the px-4 pb-4 box below: that row replaces the old top padding, so the card keeps its height.
+    // neither the checkbox nor the toggle). The card is the click target: Card does not run onClick for a click on a control
+    // inside it (the toggle, the checkbox, the links and buttons), and ariaLabel names it, so two cards are not two buttons
+    // with the same content.
     <Card
-      padding="none"
       ribbonLabel={job.type}
-      ribbonIcon={TypeIcon}
       ribbonTitle={`Job type: ${job.type}`}
       ribbonClassName={TYPE_COLORS[job.type]}
-      // Not Card's onClick: a clickable Card is role="button" and its accessible name is the whole content of the card,
-      // which makes every control inside it ambiguous (two "Already running" buttons). The click stays on the body, as before.
-      className="cursor-pointer hover:shadow-md transition-shadow"
+      onClick={onClick}
+      ariaLabel={`Open ${job.label}`}
     >
-    <div className="px-4 pb-4" onClick={onClick}>
-      <div className="flex items-start justify-between gap-2 mb-2">
-        {/* The tags wrap under the title when they do not fit; the checkbox and the title stay together on their row (the title truncates). */}
-        <div className="flex flex-wrap items-center gap-2 min-w-0">
-          <div className="flex flex-nowrap items-center gap-2 min-w-0">
-            {onSelect != null && (
+      <VerticalStack gap="gap-2">
+        <HorizontalStack gap="gap-2" align="items-start" itemSizes={['flex', undefined]}>
+          {/* The tags wrap under the title when they do not fit; the checkbox and the title stay together on their row (the title truncates). */}
+          <TitleChipsRow
+            title={job.label}
+            leading={onSelect != null && (
               // aria-label because the box has no visible label: it was previously an unlabelled
               // raw input, announced as nothing at all.
-              <Checkbox
-                checked={selected ?? false}
-                onChange={() => {}}
-                onClick={onSelect}
-                aria-label={`Select ${job.label}`}
-                className="shrink-0 cursor-pointer"
+              <Checkbox checked={selected ?? false} onChange={() => onSelect()} aria-label={`Select ${job.label}`} />
+            )}
+          >
+            {(job.tags ?? []).map(tag => {
+              const hue = tagHue(tag);
+              return <Badge key={tag} label={tag} hue={hue} size="sm" data={{ 'job-tag': true, 'tag-hue': hue }} />;
+            })}
+          </TitleChipsRow>
+          <EnableToggle job={job} onToggle={onToggle} />
+        </HorizontalStack>
+
+        {/*
+          * First line only, one line, cut by Text (the line shows in a tooltip when it is cut). Not rendered at all without a
+          * description, so a card without one is not a pixel taller.
+          */}
+        {descriptionLine !== undefined && (
+          <Text text={descriptionLine} size="xs" tone="muted" truncate data={{ 'job-description': true }} />
+        )}
+
+        {/* Only when the limits depart from the defaults, so a default card gains nothing. The values are the tooltip. */}
+        {job.resourceLimits !== undefined && hasCustomLimits(job.resourceLimits) && (
+          <Tooltip content={(
+            <VerticalStack gap="gap-0.5">
+              {describeResourceLimits(job.resourceLimits).map(line => <Text key={line} text={line} size="xs" />)}
+            </VerticalStack>
+          )}
+          >
+            <Text text={limitsBadgeLabel(job.resourceLimits)} size="xs" tone="muted" data={{ 'resource-limits': true }} />
+          </Tooltip>
+        )}
+
+        <HorizontalStack gap="gap-3">
+          {jobListBadge(job, runHistory, now)}
+          <NextFireCountdown job={job} nowMs={now} />
+        </HorizontalStack>
+
+        {/* A running job's progress has a row of its own, the full card width: next to the uptime bar its text wrapped into
+            three lines. Nothing is rendered for an idle job, so its card keeps its height. */}
+        {progress != null && isJobRunning(runHistory) && (
+          <VerticalStack data-job-progress-row="">
+            <JobProgress progress={progress} fill />
+          </VerticalStack>
+        )}
+
+        {/* Last 5 runs as coloured dots, on the right. The tooltip is what makes them readable: five 6px dots with no legend
+            told the reader nothing about what they were looking at. */}
+        <HorizontalStack gap="gap-2" justify="justify-between">
+          <HorizontalStack gap="gap-2">
+            <Text text={lastRunText(runHistory)} size="xs" tone="muted" />
+            {lateRun && <LateMarker />}
+          </HorizontalStack>
+          {runHistory.length > 0 && !isOnce && (
+            <StatusDotRow dots={Array.from({ length: 5 }, (_, i) => DOT_OF[runDotState(runHistory[i])])} tooltip="Last 5 runs, newest first" />
+          )}
+        </HorizontalStack>
+
+        {/* The whole row goes for a once job: with the streak, the uptime bar and the failure warning
+            all suppressed it would be an empty row that still eats its gap. */}
+        {!isOnce && (streak >= 2 || showUptime || showFailures) && (
+          <HorizontalStack gap="gap-3">
+            {streak >= 2 && <Text text={`${streak} streak`} size="xs" tone="muted" />}
+            {/* A bar reads faster than a number in a grid; valueLabel keeps the decimal that the rounded percentage was hiding. */}
+            {showUptime && (
+              <Tooltip content="Share of recent runs that succeeded">
+                <Progress
+                  value={uptimePercent}
+                  variant={uptimeVariant(uptimePercent)}
+                  valueLabel={`${uptimePercent.toFixed(1)}% uptime`}
+                  showValue
+                  layout="inline"
+                  size="sm"
+                />
+              </Tooltip>
+            )}
+            {showFailures && (
+              <Badge
+                label={`${consecutiveFailures} fails`}
+                variant="warning"
+                tone="subtle"
+                size="xs"
+                icon="triangle-alert"
+                title={failuresTooltip(consecutiveFailures, failureStreakSince(runHistory, consecutiveFailures), now)}
               />
             )}
-            <span className="font-semibold text-content truncate">{job.label}</span>
-          </div>
-          {(job.tags ?? []).map(tag => {
-            const { bg, text } = tagColor(tag);
-            return <span key={tag} className={`${TYPE_BADGE_BASE} ${bg} ${text}`}>{tag}</span>;
-          })}
-        </div>
-        <EnableToggle job={job} onToggle={onToggle} />
-      </div>
-
-      {/*
-        * First line only, one line, truncated by CSS. The whole text is the native title: dsl-ui's Tooltip
-        * wraps its child in an inline-flex box that would defeat the truncation, and the title is
-        * announced by screen readers and honours line breaks. Not rendered at all without a description,
-        * so a card without one is not a pixel taller. The negative margin cancels the header's own.
-        */}
-      {descriptionLine !== undefined && (
-        <p data-job-description className="text-xs text-muted truncate -mt-1 mb-2" title={job.description}>
-          {descriptionLine}
-        </p>
-      )}
-
-      {/* Only when the limits depart from the defaults, so a default card gains nothing. The values are the native title, like the description. */}
-      {job.resourceLimits !== undefined && hasCustomLimits(job.resourceLimits) && (
-        <p data-resource-limits className="text-xs text-muted mb-2" title={describeResourceLimits(job.resourceLimits).join('\n')}>
-          {limitsBadgeLabel(job.resourceLimits)}
-        </p>
-      )}
-
-      <div className="flex items-center gap-3 mb-1">
-        {jobListBadge(job, runHistory, now)}
-        <NextFireCountdown job={job} nowMs={now} />
-      </div>
-      {/* A running job's progress has a row of its own, the full card width: next to the uptime bar its text wrapped into
-          three lines. Nothing is rendered for an idle job, so its card keeps its height. */}
-      {progress != null && isJobRunning(runHistory) && (
-        <div data-job-progress-row className="mb-2 min-w-0">
-          <JobProgress progress={progress} fill />
-        </div>
-      )}
-      <div className="flex items-center gap-2 mb-3">
-        <p className="text-xs text-muted">
-          {latestRun(runHistory)
-            ? (() => {
-                const last = latestRun(runHistory)!;
-                const t = `Last run: ${relativeTime(last.startedAt)}`;
-                if (last.finishedAt) {
-                  const ms = new Date(last.finishedAt).getTime() - new Date(last.startedAt).getTime();
-                  if (ms >= 0) {
-                    const s = ms / 1000;
-                    const dur = s < 60 ? `${s.toFixed(1)}s` : `${Math.floor(s / 60)}m ${Math.round(s % 60)}s`;
-                    return `${t} (${dur})`;
-                  }
-                }
-                return t;
-              })()
-            : 'Last run: Never'}
-        </p>
-        {latestRun(runHistory)?.late === true && !isJobRunning(runHistory) && <LateMarker />}
-        {/* Last 5 runs as coloured dots. The tooltip is what makes them readable: five 6px
-            dots with no legend told the reader nothing about what they were looking at. */}
-        {/* ml-auto has to sit on the outermost element to push the dots to the card edge.
-            Tooltip inserts its own inline-flex wrapper and takes no className, so leaving
-            ml-auto on the inner div left the dots crammed against the timestamp. */}
-        {runHistory.length > 0 && !isOnce && (
-          <span className="ml-auto">
-          <Tooltip content="Last 5 runs, newest first">
-          <div className="flex items-center gap-0.5">
-            {Array.from({ length: 5 }, (_, i) => {
-              const state = runDotState(runHistory[i]);
-              // In progress reads as a shape, not just another colour: a grey circle among
-              // coloured ones says "no result" far more than it says "running". A play triangle
-              // says the thing is going. Blue rather than amber - it is activity, not a warning.
-              if (state === 'running') {
-                return (
-                  <Play
-                    key={i}
-                    size={8}
-                    data-run-state={state}
-                    data-run-dot=""
-                    aria-label="Running"
-                    className="text-primary fill-current shrink-0"
-                  />
-                );
-              }
-              // violations-suppress-start: tailwind/no-raw-color-class pass/fail dot colors have no semantic-token equivalents in design system
-              const CLS: Record<Exclude<RunDotState, 'running'>, string> = {
-                cancelled: 'bg-orange-400',
-                // Muted on purpose: a skipped run reports nothing, so it must not read as an
-                // outcome. Darker than the empty slot so it is still visibly a recorded run.
-                skipped:   'bg-muted',
-                ok:        'bg-green-500',
-                failed:    'bg-red-500',
-                empty:     'bg-border',
-              };
-              // violations-suppress-end: tailwind/no-raw-color-class
-              return (
-                <span key={i} data-run-state={state} data-run-dot="" className={`w-1.5 h-1.5 rounded-full ${CLS[state]}`} />
-              );
-            })}
-          </div>
-          </Tooltip>
-          </span>
+          </HorizontalStack>
         )}
-      </div>
 
-      {/* The whole row goes for a once job: with the streak, the uptime bar and the failure warning
-          all suppressed it would render as an empty flex row that still eats its margin. */}
-      {!isOnce && (
-        <div className="flex items-center gap-3 mb-2">
-          {streak >= 2 && (
-            <div className="flex items-center gap-0.5">
-              {/* violations-suppress: tailwind/no-raw-color-class streak flame icon uses orange which has no semantic token */}
-              <Flame size={10} className="text-orange-400" />
-              <span className="text-xs text-muted">{streak} streak</span>
-            </div>
-          )}
-          {/* A bar reads faster than a number in a grid. This was bare text because Progress was
-              w-full with its label on a separate line; it takes an inline layout now, and
-              valueLabel keeps the decimal that the rounded percentage was hiding. */}
-          {uptimePercent !== null && uptimePercent !== undefined && (
-            <Tooltip content="Share of recent runs that succeeded">
-              {/* The track would be nearly invisible on the card's light surface: same token as the progress bar. */}
-              <span className={`inline-flex ${PROGRESS_TRACK_CLS}`}>
-              <Progress
-                value={uptimePercent}
-                variant={uptimeVariant(uptimePercent)}
-                valueLabel={`${uptimePercent.toFixed(1)}% uptime`}
-                showValue
-                layout="inline"
-                size="sm"
-              />
-              </span>
-            </Tooltip>
-          )}
-          {/* From 2, not from alertAfterFailures: at 1 the status pill already says Failed, at 2 it has become
-              a pattern. alertAfterFailures stays what it was, the point where the daemon alerts. */}
-          {consecutiveFailures !== undefined && consecutiveFailures >= 2 && (
-            <Tooltip content={failuresTooltip(consecutiveFailures, failureStreakSince(runHistory, consecutiveFailures), now)}>
-              <div className="flex items-center gap-0.5 text-warning">
-                <AlertTriangle size={10} />
-                <span className="text-xs">{consecutiveFailures} fails</span>
-              </div>
-            </Tooltip>
-          )}
-        </div>
-      )}
-
-      {/* Both controls at sm: a card footer is a compact context, and the two have to agree.
-          They used to be a hand-rolled 26px link beside a 38px button. The span carries
-          stopPropagation because the whole card is clickable. */}
-      <div className="flex justify-end items-center gap-2">
-        {hasLogs && (
-          <span onClick={(e) => e.stopPropagation()}>
-            <ButtonLink
-              to={appPath(`/jobs/${job.id}/logs`)}
-              label="Logs"
-              icon={<FileText size={12} />}
-              variant="secondary"
-              size="sm"
-            />
-          </span>
-        )}
-        <TriggerButton jobId={job.id} onTrigger={onTrigger} size="sm" />
-      </div>
-    </div>
+        {/* Both controls at sm: a card footer is a compact context, and the two have to agree. */}
+        <HorizontalStack gap="gap-2" justify="justify-end">
+          {hasLogs && <ButtonLink to={appPath(`/jobs/${job.id}/logs`)} label="Logs" icon="file-text" variant="secondary" size="sm" />}
+          <TriggerButton jobId={job.id} onTrigger={onTrigger} size="sm" />
+        </HorizontalStack>
+      </VerticalStack>
     </Card>
   );
 }

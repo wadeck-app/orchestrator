@@ -1,5 +1,5 @@
 import React from 'react';
-import { render, screen, act } from '@testing-library/react';
+import { render, screen, act, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { JobCardGrid } from './JobCardGrid.js';
@@ -174,31 +174,24 @@ describe('JobCardGrid list view progress', () => {
 });
 
 describe('JobCardGrid list view layout', () => {
-  it('pushes the Actions buttons to the right edge of their cell, in a cell as narrow as the buttons', () => {
+  it('holds Logs and Run now in an Actions cell of a fixed width, as narrow as the buttons', () => {
     renderList([{ job: JOB('a', 'Alpha'), runHistory: DONE }]);
 
     const actions = cell('Alpha', 'Actions');
-    const wrapper = actions.firstElementChild as HTMLElement;
-    expect(wrapper.className).toContain('justify-end');
-    expect(wrapper.className).toContain('ml-auto');
+    expect(within(actions).getByRole('link', { name: 'Logs' })).toBeInTheDocument();
+    expect(within(actions).getByRole('button', { name: 'Run now' })).toBeInTheDocument();
     // A fixed width (DataTable sets it in px from the column's width), so the spare room of the table goes to
     // the other columns instead of widening this one into dead space on the right of the buttons.
     expect(actions.style.width).not.toBe('');
   });
 
-  it('truncates a long job name with the full name as its tooltip, in a fixed-width cell', () => {
+  // The cut itself (an ellipsis, the whole name in a tooltip only when cut) is dsl-ui's Text truncate: jsdom has no layout to observe it.
+  it('keeps the whole name in a Job cell of a fixed width, the cut being the display\'s', () => {
     const long = 'A job whose name is much too long for the narrow Job column of the list view';
     renderList([{ job: JOB('a', long), runHistory: DONE }]);
 
     const name = cell(long, 'Job');
-    const text = screen.getByText(long);
-    expect(text.className).toContain('truncate');
-    // Cut at the column's own edge: no max-width class (a rem cap narrower than the column leaves room unused), and a
-    // width that is the column's minus the 24 px of cell padding. A max-width or 100 % would be ignored by the auto
-    // table layout, which widens the column to the longest name instead.
-    expect(text.className).not.toMatch(/max-w-/);
-    expect(parseInt(text.style.width, 10)).toBe(parseInt(name.style.width, 10) - 24);
-    expect(text.getAttribute('title')).toBe(long);
+    expect(within(name).getByText(long)).toBeInTheDocument();
     expect(name.style.width).not.toBe('');
   });
 });

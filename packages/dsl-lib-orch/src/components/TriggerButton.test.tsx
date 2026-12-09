@@ -36,7 +36,6 @@ describe('TriggerButton', () => {
     await userEvent.click(screen.getByRole('button'));
 
     expect(screen.getByRole('button')).toHaveTextContent('Triggered');
-    expect(screen.getByRole('button')).toHaveClass('bg-success');
 
     await waitFor(() =>
       expect(screen.getByRole('button')).toHaveTextContent('Run now'),
@@ -51,7 +50,6 @@ describe('TriggerButton', () => {
     await userEvent.click(screen.getByRole('button'));
 
     expect(screen.getByRole('button')).toHaveTextContent('daemon-not-running');
-    expect(screen.getByRole('button')).toHaveClass('bg-danger');
 
     await waitFor(() =>
       expect(screen.getByRole('button')).toHaveTextContent('Run now'),
@@ -72,8 +70,6 @@ describe('TriggerButton', () => {
 
       const btn = screen.getByRole('button');
       expect(btn).toHaveTextContent('Already running (1/1)');
-      expect(btn).not.toHaveClass('bg-danger');
-      expect(btn).not.toHaveClass('bg-success');
     });
 
     it('a second click forces the run', async () => {
@@ -131,55 +127,25 @@ describe('TriggerButton', () => {
   });
 });
 
-// Reported from a screenshot: "Run now" sat 8px shorter than the "View logs" / "Edit" /
-// "Delete" buttons beside it. It was hand-rolled at px-3 py-1.5 text-xs while those come
-// from dsl-ui at px-4 py-2 text-sm. Geometry belongs to the design system, so this button
-// must not carry its own padding or font size.
-describe('TriggerButton geometry comes from the design system', () => {
-  it('renders the design system button, not a hand-rolled one', () => {
-    render(<TriggerButton jobId="j1" onTrigger={async () => {}} />);
+// Geometry and colour belong to the design system's ButtonAction: this button is a composition of it, so what is its own is
+// the label and the icon of each state, and that it takes a size from its host.
+describe('TriggerButton is a design system button', () => {
+  it('shows an icon beside the label while idle, and none while it waits (the button shows its own wait)', async () => {
+    let resolve!: () => void;
+    render(<TriggerButton jobId="j1" onTrigger={() => new Promise<void>((r) => { resolve = r; })} feedbackDurationMs={FAST_MS} />);
 
-    const btn = screen.getByRole('button');
-    // dsl-ui's button base; absent from the previous hand-rolled class string.
-    expect(btn.className).toContain('justify-center');
-    expect(btn.className).toContain('focus-visible:ring-2');
+    expect(screen.getByRole('button').querySelector('svg')).not.toBeNull();
+    const user = userEvent.setup({ delay: null });
+    void user.click(screen.getByRole('button'));
+    await act(async () => { await Promise.resolve(); });
+
+    expect(screen.getByRole('button')).toHaveTextContent('Running...');
+    resolve();
   });
 
-  it('sets no padding or font size of its own', () => {
-    render(<TriggerButton jobId="j1" onTrigger={async () => {}} />);
-
-    const cls = screen.getByRole('button').className;
-    // The exact combination that made it shorter than its neighbours.
-    expect(cls).not.toContain('py-1.5');
-    expect(cls).not.toContain('text-xs');
-  });
-
-  it('matches the size its neighbours use, so a row of actions lines up', () => {
-    render(<TriggerButton jobId="j1" onTrigger={async () => {}} />);
-
-    const cls = screen.getByRole('button').className;
-    // dsl-ui `md`, which is what ButtonAction renders and what sits next to it.
-    expect(cls).toContain('px-4');
-    expect(cls).toContain('py-2');
-    expect(cls).toContain('text-sm');
-  });
-});
-
-// A card footer is a compact context; a detail page's action row is not. Aligning this
-// button to `md` fixed the action row and then left it 12px taller than the "Logs" link
-// beside it in every job card. Size is the host's call, not this component's.
-describe('TriggerButton size', () => {
-  it('defaults to md, matching a detail page action row', () => {
-    render(<TriggerButton jobId="j1" onTrigger={async () => {}} />);
-
-    expect(screen.getByRole('button').className).toContain('px-4');
-  });
-
-  it('accepts sm for compact hosts like a card footer', () => {
+  it('accepts the size of a compact host without changing what it says', () => {
     render(<TriggerButton jobId="j1" onTrigger={async () => {}} size="sm" />);
 
-    const cls = screen.getByRole('button').className;
-    expect(cls).toContain('px-3');
-    expect(cls).toContain('text-xs');
+    expect(screen.getByRole('button', { name: 'Run now' })).toBeInTheDocument();
   });
 });
