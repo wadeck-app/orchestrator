@@ -34,6 +34,10 @@ All runtime communication is via HTTP (daemon RPC). The dependency graph is one-
 
 orch observes a job's exit code and process lifetime; it never models what the job did. `skipExitCodes` declares how to classify a code, not a guarantee that nothing happened: a program that does work before checking its own lock exits "skipped" having changed state anyway. A classification is therefore never treated as evidence: the real exit code and the child's stderr always stay in the run history and the per-run log, which is where the truth about a run lives. Reject any feature that requires orch to understand what happens inside a job.
 
+## P-9: Components follow the three layers of an app (dsl-view)
+
+`packages/dsl-lib-orch/src/components` holds business components: logic, data and dsl-ui calls, no markup, no `className`/`style`, no class constants, no drawing library. What dsl-ui cannot express goes into `components/forks/`, one file per piece, each starting with a `@fork` block (`@upstream`, `@lacks`, `@considered`); a fork is a candidate for dsl-ui and is handed over when mature. The rules `no-styling-in-business`, `fork-contract` and `no-duplicate-of-dsl-ui` are registered in `.violations/config.ts` and must report 0. Details: dsl-view's consumer reference, "The three layers of an app".
+
 ## Working rules
 
 - Read the spec (`specs/`) before proposing an alternative approach: the DSL + capability-framework pattern for pages is decided there.
