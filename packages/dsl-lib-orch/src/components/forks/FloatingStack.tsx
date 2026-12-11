@@ -2,7 +2,7 @@ import React from 'react';
 import { reportAuthoringMistake } from './reportAuthoringMistake.js';
 
 /**
- * @dsl-view-candidate status: incubating
+ * @dsl-view-candidate status: ready-to-propose
  *
  * @fork
  * @upstream FloatingNoticeStack

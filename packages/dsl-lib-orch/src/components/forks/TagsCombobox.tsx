@@ -4,7 +4,7 @@ import { FieldWrapper } from '@wadeck-app/dsl-ui';
 import { commonKeyDown, keepFocus, useTagField, type TagAutocompleteProps } from '../tag-autocomplete/tag-field.js';
 
 /**
- * @dsl-view-candidate status: incubating
+ * @dsl-view-candidate status: ready-to-propose
  *
  * @fork
  * @upstream FieldTagsAutocomplete

@@ -3,7 +3,7 @@ import { ButtonAction, FieldText, HorizontalStack, IconButton, Text, VerticalSta
 import { reportAuthoringMistake } from './reportAuthoringMistake.js';
 
 /**
- * @dsl-view-candidate status: incubating
+ * @dsl-view-candidate status: ready-to-propose
  *
  * @fork
  * @upstream FieldKeyValueList
