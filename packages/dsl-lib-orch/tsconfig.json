@@ -8,5 +8,7 @@
     "noEmit": true,
     "types": ["node"]
   },
-  "include": ["src/**/*", "test/**/*", "scripts/**/*", "tailwind.config.ts", "vitest.config.ts"]
+  "include": ["src/**/*", "test/**/*", "scripts/**/*", "tailwind.config.ts", "vitest.config.ts"],
+  // Stories need Storybook types, which this repository does not install: tsconfig.candidates.json checks them.
+  "exclude": ["src/**/*.stories.tsx"]
 }

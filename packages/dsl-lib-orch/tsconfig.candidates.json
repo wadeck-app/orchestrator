@@ -1,0 +1,13 @@
+{
+  // Typechecks the stories of the dsl-view candidates (src/components/forks/*.stories.tsx) against the Storybook types of the
+  // dsl-view checkout next to this repository, which this repository does not install. The components themselves resolve
+  // @wadeck-app/dsl-ui to the installed package. Run: npm run typecheck:candidates. The normal tsconfig.json leaves the stories out.
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "paths": {
+      "@storybook/react": ["../../../dsl-view/node_modules/@storybook/react/dist/index.d.ts"]
+    }
+  },
+  "include": ["src/test-setup.ts", "src/**/*.stories.tsx"],
+  "exclude": []
+}

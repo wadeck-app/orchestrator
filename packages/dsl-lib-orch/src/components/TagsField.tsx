@@ -48,6 +48,9 @@ export function useExistingTags(override?: string[]): { tags: string[]; error: s
   return { tags: override ?? fetched, error: override === undefined ? error : null };
 }
 
+// The usage count of a suggestion, as the form words it.
+const jobCount = (count: number): string => `${count} ${count === 1 ? 'job' : 'jobs'}`;
+
 const parseTags = (text: string): string[] => text.split(',').map(t => t.trim()).filter(Boolean);
 
 export interface TagsFieldProps {
@@ -68,7 +71,7 @@ export function TagsField({ value, onChange, existingTags }: TagsFieldProps): Re
 
   return (
     <VerticalStack gap="gap-1">
-      <TagsCombobox existing={existing} value={chips} onChange={next => onChange(next.join(', '))} label={LABEL} placeholder={PLACEHOLDER} />
+      <TagsCombobox suggestions={existing} value={chips} onChange={next => onChange(next.join(', '))} label={LABEL} placeholder={PLACEHOLDER} countLabel={jobCount} />
       {error !== null && <Text tone="muted" size="xs" text={`Tag suggestions unavailable: ${error}. Tags can still be typed.`} />}
     </VerticalStack>
   );
