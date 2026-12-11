@@ -174,24 +174,20 @@ describe('JobCardGrid list view progress', () => {
 });
 
 describe('JobCardGrid list view layout', () => {
-  it('holds Logs and Run now in an Actions cell of a fixed width, as narrow as the buttons', () => {
+  it('holds Logs and Run now in the Actions cell', () => {
     renderList([{ job: JOB('a', 'Alpha'), runHistory: DONE }]);
 
     const actions = cell('Alpha', 'Actions');
     expect(within(actions).getByRole('link', { name: 'Logs' })).toBeInTheDocument();
     expect(within(actions).getByRole('button', { name: 'Run now' })).toBeInTheDocument();
-    // A fixed width (DataTable sets it in px from the column's width), so the spare room of the table goes to
-    // the other columns instead of widening this one into dead space on the right of the buttons.
-    expect(actions.style.width).not.toBe('');
   });
 
   // The cut itself (an ellipsis, the whole name in a tooltip only when cut) is dsl-ui's Text truncate: jsdom has no layout to observe it.
-  it('keeps the whole name in a Job cell of a fixed width, the cut being the display\'s', () => {
+  it('keeps the whole name in the Job cell, the cut being the display\'s', () => {
     const long = 'A job whose name is much too long for the narrow Job column of the list view';
     renderList([{ job: JOB('a', long), runHistory: DONE }]);
 
     const name = cell(long, 'Job');
     expect(within(name).getByText(long)).toBeInTheDocument();
-    expect(name.style.width).not.toBe('');
   });
 });

@@ -114,7 +114,7 @@ function fill(label: RegExp, value: string): void {
 // The Tags field shows its tags as chips (the default autocomplete): each one is removed with its own button.
 function removeTags(...tags: string[]): void {
   for (const tag of tags) {
-    fireEvent.click(screen.getByRole('button', { name: `Remove tag ${tag}` }));
+    fireEvent.click(screen.getByRole('button', { name: `Remove ${tag}` }));
   }
 }
 

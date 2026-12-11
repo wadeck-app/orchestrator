@@ -14,28 +14,10 @@
      hover has to be a step down from that rather than from the solid token. */
   --color-primary-hover:  #2563eb;
   --color-on-primary:     #ffffff;
-  /* Job type badge tokens, light: text 4.5:1 on the pill, pill 1.3:1 off every surface (tag-colors.test.ts) */
-  --color-tag-cron:        #4c1d95;
-  --color-tag-cron-bg:     #d3c6fb;
-  --color-tag-startup:     #0c4a6e;
-  --color-tag-startup-bg:  #a9d6f5;
-  --color-tag-once:        #292524;
-  --color-tag-once-bg:     #d6d3d1;
-  --color-tag-manual:      #1e293b;
-  --color-tag-manual-bg:   #cbd5e1;
 }
 
 .dark, [data-theme="dark"] {
   /* Lighter than the base in dark mode, where a darker hover reads as disabled. */
   --color-primary-hover:  #93c5fd;
   --color-on-primary:     #0f172a;
-  /* Job type badge tokens, dark: text 4.5:1 on the pill, pill 1.3:1 off every surface (tag-colors.test.ts) */
-  --color-tag-cron:        #ddd6fe;
-  --color-tag-cron-bg:     #4c3a8f;
-  --color-tag-startup:     #bae6fd;
-  --color-tag-startup-bg:  #0e5c80;
-  --color-tag-once:        #e7e5e4;
-  --color-tag-once-bg:     #57534e;
-  --color-tag-manual:      #e2e8f0;
-  --color-tag-manual-bg:   #475569;
 }

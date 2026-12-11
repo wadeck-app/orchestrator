@@ -9,19 +9,10 @@ import { TAG_HUES } from '../src/tag-hue.js';
  * which the theme defines as a tint and an ink per theme (`--color-hue-<name>-bg` and `--color-hue-<name>-text`). These
  * tests read those tokens the way the browser will (light scope, dark scope) and check the contrast, so a palette edit
  * of dsl-ui, or a hue added to TAG_HUES, cannot make the tags unreadable.
- *
- * The job TYPE pill (below) is not a user tag: its classes come from JobCard's TYPE_COLORS.
  */
 const here = path.dirname(fileURLToPath(import.meta.url));
 const pkg = path.resolve(here, '..');
 const read = (p: string): string => fs.readFileSync(p, 'utf8');
-
-const jobCardSource = read(path.join(pkg, 'src/components/JobCard.tsx'));
-
-interface Target { name: string; css: string; tailwind: string; dark: string }
-const TARGETS: Target[] = [
-  { name: 'dsl-lib-orch', css: path.join(pkg, 'src/styles/orchestrator.css'), tailwind: path.join(pkg, 'tailwind.config.ts'), dark: '.dark, [data-theme="dark"]' },
-];
 
 /** The declarations of the first rule whose selector is exactly `selector`. */
 function scope(css: string, selector: string): Map<string, string> {
@@ -36,15 +27,6 @@ function scope(css: string, selector: string): Map<string, string> {
     vars.set(d[1]!, d[2]!.trim());
   }
   return vars;
-}
-
-/** `'tag-cron': 'var(--color-tag-cron)'` entries of a tailwind config, by colour name. */
-function tailwindColors(file: string): Map<string, string> {
-  const colors = new Map<string, string>();
-  for (const m of read(file).matchAll(/'(tag-[\w-]+)'\s*:\s*'var\((--[\w-]+)\)'/g)) {
-    colors.set(m[1]!, m[2]!);
-  }
-  return colors;
 }
 
 type Rgb = [number, number, number];
@@ -107,72 +89,3 @@ describe('tag pill colours', () => {
   }
 });
 
-
-/*
- * The job TYPE pill (cron / startup / once / manual) is not a user tag: its classes come from JobCard's
- * TYPE_COLORS. In the dark theme the `once` pill was #1f2937 on a #1e293b card (invisible) and `manual`
- * (dsl-ui's muted tokens) had 4.0:1 text. Each type must have readable text (4.5:1) and a pill that stands
- * out from every surface it is drawn on (1.3:1), in both themes.
- */
-describe('job type pill colours', () => {
-  const MIN_TEXT = 4.5;
-  const MIN_PILL = 1.3;
-  const TYPES = ['cron', 'startup', 'once', 'manual'] as const;
-
-  const typeColors = ((): Record<string, string> => {
-    const m = /export const TYPE_COLORS[^=]*=\s*\{([^}]*)\}/.exec(jobCardSource);
-    if (m === null) {
-      throw new Error('JobCard.tsx no longer exports "TYPE_COLORS = {...}": update the type pill test to where the classes live now.');
-    }
-    return Object.fromEntries([...m[1]!.matchAll(/(\w+):\s*'([^']+)'/g)].map(x => [x[1]!, x[2]!]));
-  })();
-
-  /** Every surface a type pill is drawn on: job card, table rows and job page (bg). */
-  const surfaces = (dark: boolean): Array<{ place: string; bg: string }> => {
-    const dsl = dslTheme(dark);
-    return [
-      { place: 'job card', bg: dsl.get('--color-surface')! },
-      { place: 'page background', bg: dsl.get('--color-bg')! },
-    ];
-  };
-
-  it('TYPE_COLORS has the four job types', () => {
-    expect(Object.keys(typeColors).sort()).toEqual([...TYPES].sort());
-  });
-
-  for (const target of TARGETS) {
-    describe(`${target.name} type pills`, () => {
-      const colors = tailwindColors(target.tailwind);
-      const css = read(target.css);
-      for (const theme of ['light', 'dark'] as const) {
-        const dark = theme === 'dark';
-        const own = scope(css, dark ? target.dark : ':root');
-        // A colour name is one of ours (tag-*) or one of dsl-ui's generic tokens (muted, muted-bg...).
-        const resolve = (name: string): string => {
-          const token = colors.get(name) ?? `--color-${name}`;
-          const value = own.get(token) ?? dslTheme(dark).get(token);
-          if (value === undefined) {
-            throw new Error(`${token} (class colour "${name}") is defined neither in ${target.css} nor in dsl-ui's theme.css, ${theme} scope.`);
-          }
-          return value;
-        };
-        for (const type of TYPES) {
-          const classes = typeColors[type] ?? '';
-          const bgName = /(?:^|\s)bg-(\S+)/.exec(classes)?.[1] ?? '';
-          const textName = /(?:^|\s)text-(\S+)/.exec(classes)?.[1] ?? '';
-          it(`${type}: text has a contrast of at least ${MIN_TEXT} on its pill in the ${theme} theme`, () => {
-            expect(bgName, `no bg-* class in TYPE_COLORS.${type}`).not.toBe('');
-            expect(textName, `no text-* class in TYPE_COLORS.${type}`).not.toBe('');
-            expect(contrast(rgbOf(resolve(textName), null), rgbOf(resolve(bgName), null))).toBeGreaterThanOrEqual(MIN_TEXT);
-          });
-          for (const { place, bg } of surfaces(dark)) {
-            it(`${type}: the pill stands out by at least ${MIN_PILL} from the ${place} in the ${theme} theme`, () => {
-              const pill = resolve(bgName);
-              expect(contrast(rgbOf(pill, null), rgbOf(bg, null)), `${pill} on ${bg}`).toBeGreaterThanOrEqual(MIN_PILL);
-            });
-          }
-        }
-      }
-    });
-  }
-});

@@ -70,6 +70,9 @@
     "uses": [
       "Banner",
       "Card",
+      "DaemonCompactLines",
+      "DaemonSchedulerLines",
+      "DaemonSupervisorLines",
       "HorizontalStack",
       "Notice",
       "Text",
@@ -135,6 +138,7 @@
       "HorizontalStack",
       "Icon",
       "JobProgress",
+      "JobStatusPill",
       "LateMarker",
       "NextFireCountdown",
       "Progress",
@@ -183,19 +187,12 @@
       "list"
     ],
     "uses": [
-      "Badge",
-      "BulkActionsToolbar",
-      "ButtonAction",
-      "ButtonLink",
       "CannotBeRead",
-      "CardGrid",
-      "Checkbox",
-      "DataTable",
       "HorizontalStack",
-      "JobCard",
-      "JobEtaCell",
-      "JobProgressBarCell",
-      "JobStatusBadge",
+      "JobGridBulkBar",
+      "JobGridCards",
+      "JobGridList",
+      "JobGridToolbar",
       "Spinner",
       "Text",
       "VerticalStack"
@@ -249,23 +246,16 @@
     "uses": [
       "ButtonAction",
       "ButtonCancel",
-      "Card",
-      "Checkbox",
       "Collapsible",
       "ControlledForm",
-      "FieldDateTime",
-      "FieldNumber",
-      "FieldSelect",
-      "FieldText",
-      "FieldTextarea",
       "HorizontalStack",
-      "JobFormCronFields",
-      "KeyValueRowsField",
+      "JobFormAdvancedFields",
+      "JobFormIdentityFields",
+      "JobFormProgressFields",
+      "JobFormScheduleFields",
       "Notice",
       "ResourceLimitsFields",
       "RestartFields",
-      "TagsField",
-      "Text",
       "VerticalStack"
     ]
   },
@@ -374,15 +364,9 @@
       "sse"
     ],
     "uses": [
-      "ChipButton",
-      "CompactSelect",
-      "Divider",
-      "HorizontalStack",
-      "JobProgress",
       "LogPane",
       "LogShell",
-      "SearchBar",
-      "Text"
+      "LogViewerHeader"
     ]
   },
   "MutationFeedback": {
@@ -468,17 +452,35 @@
       "runs"
     ],
     "uses": [
-      "Badge",
       "ChipButton",
       "DataTable",
-      "HorizontalStack",
-      "JobStatusBadge",
-      "LateMarker",
       "RunLogLink",
+      "RunResultCell",
       "RunTelemetry",
       "Section",
       "ThresholdValue",
       "TriggerBadge",
+      "VerticalStack"
+    ]
+  },
+  "RunTelemetry": {
+    "knownKeys": [
+      "jobId",
+      "run",
+      "running"
+    ],
+    "category": "composite",
+    "tags": [
+      "telemetry",
+      "chart",
+      "cpu",
+      "ram",
+      "run"
+    ],
+    "uses": [
+      "Notice",
+      "RunTelemetryChart",
+      "Text",
       "VerticalStack"
     ]
   },
@@ -520,27 +522,6 @@
       "VerticalStack"
     ]
   },
-  "RunTelemetry": {
-    "knownKeys": [
-      "jobId",
-      "run",
-      "running"
-    ],
-    "category": "composite",
-    "tags": [
-      "telemetry",
-      "chart",
-      "cpu",
-      "ram",
-      "run"
-    ],
-    "uses": [
-      "Notice",
-      "RunTelemetryChart",
-      "Text",
-      "VerticalStack"
-    ]
-  },
   "ScheduleTimeline": {
     "knownKeys": [
       "firings",
@@ -562,6 +543,42 @@
       "Section",
       "Text",
       "VerticalStack"
+    ]
+  },
+  "SearchBar": {
+    "knownKeys": [
+      "ariaControls",
+      "ariaDescribedBy",
+      "ariaLabel",
+      "debounceMs",
+      "focusExpand",
+      "inputRef",
+      "onChange",
+      "onKeyDown",
+      "placeholder",
+      "resetUrlParams",
+      "size",
+      "urlParam",
+      "value",
+      "width"
+    ],
+    "category": "composite",
+    "tags": [
+      "filter",
+      "search"
+    ],
+    "uses": [
+      "Button",
+      "Search",
+      "X"
+    ],
+    "requiresOneOf": [
+      [
+        "urlParam"
+      ],
+      [
+        "value"
+      ]
     ]
   },
   "TriggerBadge": {

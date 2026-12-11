@@ -1,14 +1,13 @@
 import React from 'react';
 import { ButtonAction, FieldText, HorizontalStack, IconButton, Text, VerticalStack } from '@wadeck-app/dsl-ui';
-import { reportAuthoringMistake } from './reportAuthoringMistake.js';
+import { reportAuthoringMistake } from './forks/reportAuthoringMistake.js';
 
 /**
  * @dsl-view-candidate status: ready-to-propose
  *
- * @fork
- * @upstream FieldKeyValueList
- * @lacks a labelled, growing list of two-box rows (a key and a value) each with its own named remove button and an add button; FieldTags holds one string per entry, KeyValueList only displays pairs
- * @considered FieldTags, KeyValueList, DataTable, FieldText, FieldWrapper
+ * A labelled, growing list of two-box rows (a key and a value), each with its own named remove button and an add button.
+ * It draws nothing of its own (dsl-ui parts only), so it is business code, not a fork; dsl-owner takes it as dsl-ui
+ * `FieldKeyValueList`.
  */
 export interface KeyValueRow {
 	key: string;

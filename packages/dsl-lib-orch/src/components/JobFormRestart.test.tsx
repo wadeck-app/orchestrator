@@ -232,6 +232,9 @@ describe('JobForm restart policy: refusals are shown, never silent', () => {
   });
 });
 
+// The Tags field keeps an empty status region for its own announcements: only a status with text is a note.
+const spokenNotes = (): HTMLElement[] => screen.queryAllByRole('status').filter(el => (el.textContent ?? '') !== '');
+
 describe('JobForm restart policy: the timeout note', () => {
   it('says that the default 300 s timeout restarts the job every 5 minutes, and what to do', () => {
     renderForm(EXISTING, vi.fn().mockResolvedValue(undefined));
@@ -246,19 +249,19 @@ describe('JobForm restart policy: the timeout note', () => {
   it('warns with the job own timeout, and calms down once the timeout is 0', () => {
     renderForm({ ...EXISTING, timeoutSeconds: 60 }, vi.fn().mockResolvedValue(undefined));
     flip();
-    expect(screen.getByRole('status').textContent).toContain('60 s');
+    expect(spokenNotes().map(n => n.textContent).join(' ')).toContain('60 s');
 
     fireEvent.click(screen.getByRole('button', { name: /Advanced options/ }));
     fill(/^Timeout/, '0');
 
-    expect(screen.queryByRole('status')).toBeNull();
+    expect(spokenNotes()).toHaveLength(0);
   });
 
   it('does not warn for a job already declared without a timeout', () => {
     renderForm({ ...EXISTING, timeoutSeconds: 0 }, vi.fn().mockResolvedValue(undefined));
     flip();
 
-    expect(screen.queryByRole('status')).toBeNull();
+    expect(spokenNotes()).toHaveLength(0);
   });
 });
 

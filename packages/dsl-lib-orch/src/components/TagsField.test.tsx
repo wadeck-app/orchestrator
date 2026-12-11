@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { TagsField } from '../TagsField.js';
+import { TagsField } from './TagsField.js';
 
 // permanent is used by two jobs, so it carries a count of 2.
 const EXISTING = ['permanent', 'permanent', 'temp', 'daily-retry'];

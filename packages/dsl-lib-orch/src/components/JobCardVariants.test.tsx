@@ -3,7 +3,7 @@ import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
 import { describe, it, expect, vi } from 'vitest';
-import { JobCard, TYPE_COLORS } from './JobCard.js';
+import { JobCard } from './JobCard.js';
 import type { Job } from '../types.js';
 import { tooltipOf } from './tooltip-test-helpers.js';
 
@@ -22,15 +22,11 @@ describe('job card: centred type ribbon', () => {
   // The ribbon itself (position, shape, height) is dsl-ui's Card; what is the card's own is what it is given.
   const ribbonOf = (container: HTMLElement) => container.querySelector('[data-top-ribbon]')!;
 
-  it('draws the type as a ribbon with the type text, its tooltip and the type colour tokens', () => {
+  it('draws the type as a ribbon with the type text and its tooltip', () => {
     const { container } = renderCard({ tags: ['db'] });
     const ribbon = ribbonOf(container);
     expect(ribbon).toHaveTextContent('cron');
     expect(tooltipOf(ribbon.querySelector('[aria-describedby]')!)).toBe('Job type: cron');
-    const cls = ribbon.className.split(' ');
-    for (const c of TYPE_COLORS.cron.split(' ')) {
-      expect(cls).toContain(c);
-    }
   });
 
   it('is not inside the title row', () => {

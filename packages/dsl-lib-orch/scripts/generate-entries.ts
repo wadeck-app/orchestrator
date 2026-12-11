@@ -18,6 +18,7 @@ import path from 'node:path';
 import { createRequire } from 'node:module';
 import { pathToFileURL } from 'node:url';
 import { buildEntriesFile, generateKnownKeysManifest } from '@wadeck-app/dsl-renderer/build/entriesGenerator';
+import { LIB_EXTRA_TYPES } from '../src/libTypes.js';
 import { COMPONENTS_DIR, LIB_ENTRIES, LIB_KNOWN_KEYS, PACKAGE_DIR } from '../src/paths.js';
 
 const require = createRequire(import.meta.url);
@@ -73,9 +74,27 @@ export function generateEntries(): string {
   return withByteOrderListing(() => buildEntriesFile(PACKAGE_DIR, resolveWatchDirs(), undefined, { usePackageImports: true }));
 }
 
-/** The content of src/generated/known-keys.json (the components of this package only, as generateKnownKeysManifest reads them), nothing written. */
+/**
+ * The content of src/generated/known-keys.json, nothing written: the components of this package as generateKnownKeysManifest reads
+ * them, plus the dsl-ui built-ins the library re-exports under the module's id (LIB_EXTRA_TYPES). Those are not in src/components, so
+ * without their rows `app-core-cli check` reports the views that use them as an unknown component type.
+ */
 export function generateKnownKeys(): string {
-  return `${JSON.stringify(withByteOrderListing(() => generateKnownKeysManifest([COMPONENTS_DIR])), null, 2)}\n`;
+  const own = withByteOrderListing(() => generateKnownKeysManifest([COMPONENTS_DIR])) as Record<string, unknown>;
+  const dslUiFile = path.join(path.dirname(require.resolve('@wadeck-app/dsl-ui/package.json')), 'src', 'known-keys.json');
+  if (!fs.existsSync(dslUiFile)) {
+    throw new Error(`generate-entries: ${dslUiFile} does not exist, so the keys of ${LIB_EXTRA_TYPES.join(', ')} cannot be taken from dsl-ui. Run "npm install" at the repository root, or update this script to where dsl-ui keeps its known-keys.`);
+  }
+  const dslUi = JSON.parse(fs.readFileSync(dslUiFile, 'utf8')) as Record<string, unknown>;
+  const merged: Record<string, unknown> = { ...own };
+  for (const type of LIB_EXTRA_TYPES) {
+    if (dslUi[type] === undefined) {
+      throw new Error(`generate-entries: dsl-ui's known-keys.json has no "${type}" (LIB_EXTRA_TYPES in src/libTypes.ts): the built-in was renamed or removed.`);
+    }
+    merged[type] = dslUi[type];
+  }
+  const sorted = Object.fromEntries(Object.entries(merged).sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0)));
+  return `${JSON.stringify(sorted, null, 2)}\n`;
 }
 
 if (process.argv[1] && pathToFileURL(path.resolve(process.argv[1])).href === import.meta.url) {

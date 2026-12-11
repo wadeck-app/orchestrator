@@ -54,14 +54,3 @@ export function useWidePane(): [boolean, () => void] {
 
   return [wide, () => { setWidePane(!wide); }];
 }
-
-// The narrow column matches PageContent's own default (xl / max-w-6xl), so turning the toggle off
-// restores exactly the page that existed before it. The page itself is set to `full` and delegates
-// the decision here - two places claiming the width is how they would drift.
-export const NARROW_CLASS = 'mx-auto w-full max-w-6xl';
-export const WIDE_CLASS   = 'w-full';
-
-/** The container class for the current preference. */
-export function widthClass(wide: boolean): string {
-  return wide ? WIDE_CLASS : NARROW_CLASS;
-}

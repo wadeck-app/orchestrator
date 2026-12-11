@@ -1,7 +1,6 @@
 import React from 'react';
 import { ThemeScope } from '@wadeck-app/dsl-ui';
 import { LOG_FILL_HEIGHT_CLASS } from '../log-fill-height.js';
-import { widthClass } from '../log-pane-width.js';
 
 /**
  * @fork
@@ -61,6 +60,17 @@ const FRAME_CLS   = 'flex flex-1 min-h-0 flex-col bg-bg rounded-b';
 export const LOG_INK_CLS = 'text-green-400';
 // @formatter:on
 // violations-suppress-end: tailwind/no-raw-color-class
+
+// The narrow column matches PageContent's own default (xl / max-w-6xl), so turning the toggle off restores exactly the page that
+// existed before it. The page itself is set to `full` and delegates the decision here: two places claiming the width is how they
+// would drift. BackCrumbRow shares it, so the row and the pane stay aligned.
+const NARROW_CLS = 'mx-auto w-full max-w-6xl';
+const WIDE_CLS   = 'w-full';
+
+/** The container class of the log page for the width preference (`wide` comes from useWidePane). */
+export function widthClass(wide: boolean): string {
+  return wide ? WIDE_CLS : NARROW_CLS;
+}
 
 export function LogShell({ fill, wide, header, children }: LogShellProps): React.ReactElement {
   return (

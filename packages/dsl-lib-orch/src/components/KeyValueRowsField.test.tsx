@@ -3,7 +3,7 @@ import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { KeyValueRowsField, type KeyValueRow, type KeyValueRowsFieldProps } from './KeyValueRowsField.js';
-import { resetAuthoringMistakes } from './reportAuthoringMistake.js';
+import { resetAuthoringMistakes } from './forks/reportAuthoringMistake.js';
 
 beforeEach(() => resetAuthoringMistakes());
 afterEach(() => vi.restoreAllMocks());

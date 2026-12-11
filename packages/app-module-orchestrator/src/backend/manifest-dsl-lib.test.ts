@@ -27,8 +27,9 @@ const loose = { includePrerelease: true };
 // uses (showFollowToggle, search 'external', renderLineText, variant 'bare', textClassName, fillHeight 'parent', emptyText).
 // Build 453 shipped the ribbon props of Card (the job card's type ribbon); build 488 the icon names on buttons, the ButtonLink link variant, KeyValueList, the Progress track token and Text data.
 // Build 495: the icon names clock, power, calendar-clock, hand, flame, layout-grid and layout-list, Text tone warning, the Card ribbon taking the place of the top padding, and DataTable ignoring clicks on controls nested in a row.
+// Build 499: FieldTags takes suggestions (the tags field). Build 507: the shell and the module checks the static rules of the renderer (floor kept at what the shell served when this module was last packaged).
 // Build 497: the icon names arrow-down, circle-off, maximize, minimize, pause, rotate-cw and wand (icons for the log toolbar).
-const FIRST_BUILD_WITH_THE_EXPORTS_WE_IMPORT = '2026.12.11-497';
+const FIRST_BUILD_WITH_THE_EXPORTS_WE_IMPORT = '2026.12.11-507';
 
 describe('manifest dslLib.shared: the range covers the exports the module imports', () => {
   for (const name of ['@wadeck-app/dsl-ui', '@wadeck-app/dsl-renderer']) {

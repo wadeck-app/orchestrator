@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { renderHook, act } from '@testing-library/react';
-import { readWidePane, setWidePane, useWidePane, widthClass, NARROW_CLASS, WIDE_CLASS } from './log-pane-width.js';
+import { readWidePane, setWidePane, useWidePane } from './log-pane-width.js';
 
 describe('the log page width preference', () => {
   beforeEach(() => { localStorage.clear(); });
@@ -8,7 +8,6 @@ describe('the log page width preference', () => {
 
   it('starts on the narrow reading column, as the page was before the toggle', () => {
     expect(readWidePane()).toBe(false);
-    expect(widthClass(false)).toBe(NARROW_CLASS);
   });
 
   it('remembers the choice across mounts, which is the whole point', () => {
@@ -20,7 +19,6 @@ describe('the log page width preference', () => {
     // A fresh mount reads storage, not a leftover module variable.
     const second = renderHook(() => useWidePane());
     expect(second.result.current[0]).toBe(true);
-    expect(widthClass(second.result.current[0])).toBe(WIDE_CLASS);
   });
 
   // The breadcrumb row and the pane are siblings on the DSL page, so neither can own the state for

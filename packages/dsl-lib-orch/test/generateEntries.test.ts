@@ -1,6 +1,7 @@
 import fs from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { generateEntries, generateKnownKeys } from '../scripts/generate-entries.js';
+import { LIB_EXTRA_TYPES } from '../src/libTypes.js';
 import { LIB_ENTRIES, LIB_KNOWN_KEYS } from '../src/paths.js';
 
 describe('the generated known-keys manifest', () => {
@@ -9,6 +10,15 @@ describe('the generated known-keys manifest', () => {
     expect(fs.existsSync(LIB_KNOWN_KEYS), `${LIB_KNOWN_KEYS} is missing: run "npm run entries --workspace=packages/dsl-lib-orch"`).toBe(true);
     expect(fs.readFileSync(LIB_KNOWN_KEYS, 'utf8').replace(/\r\n/g, '\n')).toBe(generateKnownKeys());
   }, 240_000);
+
+  // The jobs page writes `orchestrator:SearchBar`: a dsl-ui built-in the library re-exports, so it is not among src/components and the
+  // check reported it as an unknown component type until its row was copied from dsl-ui's.
+  it('knows every built-in the library re-exports under its id (LIB_EXTRA_TYPES)', () => {
+    const manifest = JSON.parse(fs.readFileSync(LIB_KNOWN_KEYS, 'utf8')) as Record<string, { knownKeys: string[] }>;
+    for (const type of LIB_EXTRA_TYPES) {
+      expect(manifest[type]?.knownKeys, `${type} has no row in ${LIB_KNOWN_KEYS}`).toContain('value');
+    }
+  });
 });
 
 describe('the generated entries file', () => {

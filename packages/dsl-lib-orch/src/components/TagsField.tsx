@@ -1,8 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { Text, VerticalStack } from '@wadeck-app/dsl-ui';
+import { FieldTags, Text, VerticalStack } from '@wadeck-app/dsl-ui';
 import { getApiBase } from '../runtime-config.js';
 import { getErrorMessage, type Job } from '../types.js';
-import { TagsCombobox } from './forks/TagsCombobox.js';
 
 const LABEL = 'Tags';
 const PLACEHOLDER = 'scraper, daily, production';
@@ -62,7 +61,7 @@ export interface TagsFieldProps {
 }
 
 /**
- * The job form's Tags field: the existing tags of the daemon feed the combobox, which reads and writes the comma-separated
+ * The job form's Tags field: the existing tags of the daemon feed the dsl-ui tags field, which reads and writes the comma-separated
  * text the form keeps.
  */
 export function TagsField({ value, onChange, existingTags }: TagsFieldProps): React.ReactElement {
@@ -71,7 +70,7 @@ export function TagsField({ value, onChange, existingTags }: TagsFieldProps): Re
 
   return (
     <VerticalStack gap="gap-1">
-      <TagsCombobox suggestions={existing} value={chips} onChange={next => onChange(next.join(', '))} label={LABEL} placeholder={PLACEHOLDER} countLabel={jobCount} />
+      <FieldTags suggestions={existing} value={chips} onChange={next => onChange(next.join(', '))} label={LABEL} placeholder={PLACEHOLDER} countLabel={jobCount} />
       {error !== null && <Text tone="muted" size="xs" text={`Tag suggestions unavailable: ${error}. Tags can still be typed.`} />}
     </VerticalStack>
   );

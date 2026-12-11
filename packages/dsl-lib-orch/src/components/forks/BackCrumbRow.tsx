@@ -2,7 +2,7 @@ import React from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowLeft } from 'lucide-react';
 import { BACK_ROW_CLS, BACK_LINK_CLS } from '@wadeck-app/dsl-ui';
-import { NARROW_CLASS, WIDE_CLASS } from '../log-pane-width.js';
+import { widthClass } from './LogShell.js';
 
 /**
  * @fork
@@ -32,7 +32,7 @@ const OTHER_CLS = 'text-muted';
 
 export function BackCrumbRow({ to, crumbs, wide, 'data-testid': testId }: BackCrumbRowProps): React.ReactElement {
   return (
-    <div data-wide={String(wide)} className={wide ? WIDE_CLASS : NARROW_CLASS}>
+    <div data-wide={String(wide)} className={widthClass(wide)}>
       <div className={BACK_ROW_CLS}>
         <div className="flex items-center gap-3 text-sm" data-testid={testId}>
           {/* The label is visible text rather than an aria-label: it names the destination for everyone and

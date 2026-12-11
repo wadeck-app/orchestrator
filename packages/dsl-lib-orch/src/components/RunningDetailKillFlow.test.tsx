@@ -30,10 +30,14 @@ describe.each(VARIANTS)('%s Kill flow', (_name, Detail) => {
     <MemoryRouter><Detail job={JOB} jobId="j1" runHistory={RUNNING} {...props} /></MemoryRouter>
   );
 
-  // The Kill button of the view, then the one of the dialog when it is open (it comes last).
-  const killButtons = () => screen.queryAllByRole('button', { name: /^kill/i });
+  // The Kill button of the view. An open dialog is modal (Radix): it hides the page from the accessibility tree, so the page
+  // button is looked up with hidden: true, and only the dialog's own "Kill" is found without it.
+  const killButtons = () => screen.queryAllByRole('button', { name: 'Kill process', hidden: true });
   const clickKill = async () => { await userEvent.click(killButtons()[0]!); };
-  const confirmKill = async () => { const b = killButtons(); await userEvent.click(b[b.length - 1]!); };
+  // The confirm button of the open dialog: exactly one is reachable (the page behind is hidden), so a missing dialog fails here.
+  const confirmKill = async () => { await userEvent.click(screen.getByRole('button', { name: 'Kill' })); };
+  // The notice that says why a kill failed is modal too: the user dismisses it, then sees the job still running.
+  const dismissNotice = async () => { await userEvent.click(screen.getByRole('button', { name: 'OK' })); };
   const QUESTION = 'Kill this process?';
 
   it('asks first, naming the process, and posts nothing', async () => {
@@ -81,6 +85,8 @@ describe.each(VARIANTS)('%s Kill flow', (_name, Detail) => {
     await confirmKill();
 
     await waitFor(() => { expect(screen.getByText('access denied')).toBeInTheDocument(); });
+    expect(screen.getByText('Could not kill the process')).toBeInTheDocument();
+    await dismissNotice();
     expect(killButtons()).toHaveLength(1);
     expect(killButtons()[0]).toBeEnabled();
     expect(screen.queryByRole('button', { name: /run now/i })).toBeNull();
@@ -94,6 +100,7 @@ describe.each(VARIANTS)('%s Kill flow', (_name, Detail) => {
     await confirmKill();
 
     await waitFor(() => { expect(screen.getByText(/network down/)).toBeInTheDocument(); });
+    await dismissNotice();
     expect(killButtons()).toHaveLength(1);
     expect(killButtons()[0]).toBeEnabled();
   });
@@ -149,7 +156,7 @@ describe.each(VARIANTS)('%s Kill flow', (_name, Detail) => {
     render(view({}));
 
     await clickKill();
-    const confirm = killButtons().at(-1)!;
+    const confirm = screen.getByRole('button', { name: 'Kill' });
     await userEvent.dblClick(confirm);
 
     expect(fetchMock).toHaveBeenCalledTimes(1);

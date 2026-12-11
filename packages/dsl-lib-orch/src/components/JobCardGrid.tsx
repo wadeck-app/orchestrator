@@ -1,103 +1,21 @@
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Badge, BulkActionsToolbar, ButtonAction, ButtonLink, Checkbox, ColumnHelpers, DataTable, HorizontalStack, Spinner, Text, VerticalStack, type TableColumn, useConfirmNotifyDialog } from '@wadeck-app/dsl-ui';
-import { getErrorMessage, isJobRunning, isRunCancelled, isRunFailed, isRunSkipped, latestRun, runEndReason, type Job, type RuntimeEntry } from '../types.js';
-import { postTrigger, readErrorSentence } from '../trigger-job.js';
-import type { JobWithHistory } from '../job-with-history.js';
-import { JobCard, relativeTime } from './JobCard.js';
-import { JobStatusBadge } from './JobStatusBadge.js';
-import { JobEtaCell } from './JobEtaCell.js';
-import { JobProgressBarCell } from './JobProgressBarCell.js';
-import { CardGrid } from './forks/CardGrid.js';
-import { deleteJob, elevateForJobWrites } from '../job-delete.js';
+import { HorizontalStack, Spinner, Text, VerticalStack, useConfirmNotifyDialog } from '@wadeck-app/dsl-ui';
 import { CannotBeRead } from '../cannot-be-read.js';
 import type { SourceFailure } from '../source-failure.js';
-import { appPath, getApiBase } from '../runtime-config.js';
+import { appPath } from '../runtime-config.js';
+import { filterJobs, readViewMode, writeViewMode, type JobWithUptime, type ViewMode } from './job-grid-model.js';
+import { useRefreshPastEta } from './useRefreshPastEta.js';
+import { useJobSelection } from './useJobSelection.js';
+import { useJobActions } from './useJobActions.js';
+import { useBulkActions } from './useBulkActions.js';
+import { JobGridToolbar } from './JobGridToolbar.js';
+import { JobGridBulkBar } from './JobGridBulkBar.js';
+import { JobGridCards } from './JobGridCards.js';
+import { JobGridList } from './JobGridList.js';
 
-// Extends the shared shape rather than redeclaring it: a second exported interface with the
-// same name but an extra field meant the type you got depended on which file you imported
-// from, and only the module-level one is re-exported from the package index.
-export interface JobWithUptime extends JobWithHistory {
-  uptimePercent?: number | null;
-}
-
-type ViewMode = 'grid' | 'list';
-
-const VIEW_MODE_KEY = 'orch-view-mode';
-
-function readViewMode(): ViewMode {
-  try { return (localStorage.getItem(VIEW_MODE_KEY) as ViewMode) ?? 'grid'; }
-  catch { return 'grid'; }
-}
-
-// What the Type column of the list draws for each type: a Badge only has dsl-ui's hues and variants, while the ribbon of the card keeps
-// its own tokens (TYPE_COLORS). Once and manual are both neutral: the label is what tells them apart.
-const TYPE_BADGE: Record<Job['type'], { hue: 'purple' | 'cyan' } | { hue?: undefined }> = {
-  cron:    { hue: 'purple' },
-  startup: { hue: 'cyan' },
-  once:    {},
-  manual:  {},
-};
-
-// Column widths of the list view, in dsl-ui's spacing units (4 px each). Job is the narrow one: it truncates.
-const JOB_COL_WIDTH      = 48;
-const PROGRESS_COL_WIDTH = 28;
-const ACTIONS_COL_WIDTH  = 42;
-
-/**
- * One job, flattened for DataTable's list view.
- *
- * A type alias rather than an interface: DataTable is generic over `T extends Record<string,
- * unknown>`, and only an object type literal gets the implicit index signature that satisfies it.
- *
- * `item` rides along so the columns that render a badge can classify from the real run rather than
- * re-parse a string.
- */
-type JobRow = {
-  id: string;
-  label: string;
-  type: string;
-  schedule: string;
-  lastRun: string;
-  item: JobWithUptime;
-};
-
-function toJobRow(item: JobWithUptime): JobRow {
-  const last = latestRun(item.runHistory);
-  return {
-    id: item.job.id,
-    label: item.job.label,
-    type: item.job.type,
-    schedule: item.job.type === 'manual' ? 'Trigger only' : (item.job.schedule ?? `${item.job.delaySeconds ?? 0}s`),
-    lastRun: last ? relativeTime(last.startedAt) : 'Never',
-    item,
-  };
-}
-
-/**
- * Failures at the head of the history, which is what drives the "N fails" alert on a card.
- *
- * Skipped runs are transparent, exactly as in JobCard's success streak: they must not inflate
- * the count, and they must not silently clear a genuine failure run either.
- *
- * Exported for its own test: the value only ever reaches the DOM as part of an alert that is
- * itself threshold-gated, so asserting it through the rendered card proves very little.
- */
-export function getConsecutiveFailures(runHistory: RuntimeEntry[]): number {
-  let count = 0;
-  for (const e of runHistory) {
-    if (isRunSkipped(e)) {
-      continue;
-    }
-    if (isRunFailed(e)) {
-      count++;
-    }
-    else {
-      break;
-    }
-  }
-  return count;
-}
+// Kept importable from here: the tests and other code reach them through this file.
+export { getConsecutiveFailures, type JobWithUptime } from './job-grid-model.js';
 
 export interface JobCardGridProps {
   items?: JobWithUptime[];
@@ -156,57 +74,6 @@ export interface JobCardGridProps {
   onImport?: () => void;
 }
 
-const REFRESH_TICK_MS = 3_000;
-const SLOW_AFTER_MS = 60_000;
-// One call every 4 ticks (12 s) once the run is a minute past its end time.
-const SLOW_EVERY_TICKS = 4;
-
-/** The smallest overrun (ms) among running jobs whose estimate says they should be over, or null when none waits on a run to end. */
-function overrunOf(items: JobCardGridProps['items'], now: number): number | null {
-  let least: number | null = null;
-  for (const item of items ?? []) {
-    const p = item.progress;
-    if (!p || p.progress == null || !isJobRunning(item.runHistory)) {
-      continue;
-    }
-    const over = p.etaAt ? now - Date.parse(p.etaAt) : (typeof p.detail?.overrunMs === 'number' ? p.detail.overrunMs : 0);
-    if (p.etaAt && !(over >= 0)) {
-      continue;
-    }
-    if (least === null || over < least) {
-      least = over;
-    }
-  }
-  return least;
-}
-
-function useRefreshPastEta(items: JobCardGridProps['items'], onRefreshWanted: (() => void) | undefined): void {
-  const itemsRef = useRef(items);
-  itemsRef.current = items;
-  const callbackRef = useRef(onRefreshWanted);
-  callbackRef.current = onRefreshWanted;
-  const enabled = onRefreshWanted !== undefined;
-  useEffect(() => {
-    if (!enabled) {
-      return undefined;
-    }
-    let ticks = 0;
-    const id = setInterval(() => {
-      const over = overrunOf(itemsRef.current, Date.now());
-      if (over === null) {
-        ticks = 0;
-        return;
-      }
-      ticks += 1;
-      if (over > SLOW_AFTER_MS && ticks % SLOW_EVERY_TICKS !== 0) {
-        return;
-      }
-      callbackRef.current?.();
-    }, REFRESH_TICK_MS);
-    return () => clearInterval(id);
-  }, [enabled]);
-}
-
 /**
  * @registryCategory composite
  * @registryTags job grid cards list
@@ -214,134 +81,18 @@ function useRefreshPastEta(items: JobCardGridProps['items'], onRefreshWanted: ((
 export function JobCardGrid({ items, loadError, search = '', filter = 'all', filters, uptimeMap, onExport, onImport, onToggle, onJobClick, onAddJob, onBulkEnable, onBulkDisable, onBulkTrigger, onBulkDelete, onAfterBulk, onAfterTrigger, onRefreshWanted }: JobCardGridProps): React.ReactElement {
   const navigate = useNavigate();
   const [viewMode, setViewMode] = useState<ViewMode>(readViewMode);
-  const [selected, setSelected] = useState<Set<string>>(new Set());
+  const { selected, toggle: toggleSelect, toggleAll, clear } = useJobSelection();
   const { confirm, notify, dialog } = useConfirmNotifyDialog();
   useRefreshPastEta(items, onRefreshWanted);
+  const { handleTrigger, handleRowTrigger, handleToggle } = useJobActions({ onToggle, onAfterTrigger }, { confirm, notify });
+  const bulk = useBulkActions(selected, clear, { onBulkEnable, onBulkDisable, onBulkTrigger, onBulkDelete, onAfterBulk }, { confirm, notify });
 
   const toggleView = () => {
     const next = viewMode === 'grid' ? 'list' : 'grid';
     setViewMode(next);
-    try { localStorage.setItem(VIEW_MODE_KEY, next); } catch { /* ignore */ }
+    writeViewMode(next);
   };
-
-  const toggleSelect = (id: string) => {
-    setSelected(prev => {
-      const next = new Set(prev);
-      if (next.has(id)) {
-        next.delete(id);
-      } else {
-        next.add(id);
-      }
-      return next;
-    });
-  };
-
-  // The card's TriggerButton shows a refusal itself, so this only has to hand the result back. The
-  // page is told in `finally`: a refused or failed run can still have changed what the page shows.
-  const handleTrigger = useCallback(async (id: string, opts?: { force: true }) => {
-    try {
-      return await postTrigger(id, opts);
-    } finally {
-      onAfterTrigger?.();
-    }
-  }, [onAfterTrigger]);
-
-  // The list view's Run now is a plain button with no state of its own, so the outcome goes in the
-  // app's dialog: a refusal offers to run anyway, and a failure says what failed.
-  const handleRowTrigger = useCallback(async (id: string, label: string, opts?: { force: true }): Promise<void> => {
-    try {
-      const refused = await handleTrigger(id, opts);
-      if (refused) {
-        void confirm({
-          title: `"${label}" is already running`,
-          message: `${refused.running} of ${refused.maxConcurrency} allowed run${refused.maxConcurrency === 1 ? ' is' : 's are'} active, so nothing was started. Start another anyway?`,
-          confirmLabel: 'Run anyway',
-          confirmVariant: 'primary',
-        }).then((yes) => {
-          if (yes) { void handleRowTrigger(id, label, { force: true }); }
-        });
-      }
-    } catch (err) {
-      void notify({ title: `Could not start "${label}"`, message: getErrorMessage(err) });
-    }
-  }, [handleTrigger, confirm, notify]);
-
-  const handleToggle = useCallback(async (id: string, enabled: boolean) => {
-    if (onToggle) { onToggle(id, enabled); return; }
-    const res = await fetch(`${getApiBase()}/api/jobs/${id}/${enabled ? 'enable' : 'disable'}`, { method: 'POST' });
-    if (!res.ok) { throw new Error(await readErrorSentence(res)); }
-  }, [onToggle]);
-
-  const handleBulkEnable  = useCallback(async () => {
-    const ids = [...selected];
-    if (onBulkEnable) { onBulkEnable(ids); setSelected(new Set()); return; }
-    await Promise.allSettled(ids.map(id => fetch(`${getApiBase()}/api/jobs/${id}/enable`, { method: 'POST' }))); setSelected(new Set()); onAfterBulk?.();
-  }, [selected, onBulkEnable, onAfterBulk]);
-  const handleBulkDisable = useCallback(async () => {
-    const ids = [...selected];
-    if (onBulkDisable) { onBulkDisable(ids); setSelected(new Set()); return; }
-    await Promise.allSettled(ids.map(id => fetch(`${getApiBase()}/api/jobs/${id}/disable`, { method: 'POST' }))); setSelected(new Set()); onAfterBulk?.();
-  }, [selected, onBulkDisable, onAfterBulk]);
-  const handleBulkTrigger = useCallback(async () => {
-    const ids = [...selected];
-    if (onBulkTrigger) { onBulkTrigger(ids); setSelected(new Set()); return; }
-    const outcomes = await Promise.allSettled(ids.map(id => postTrigger(id)));
-    setSelected(new Set());
-    onAfterBulk?.();
-    // Silent when everything started. Otherwise the count is the report: dropping the responses made
-    // "three started" and "none started" look identical.
-    const refused = outcomes.filter(o => o.status === 'fulfilled' && o.value !== undefined).length;
-    const failures = outcomes.flatMap(o => (o.status === 'rejected' ? [getErrorMessage(o.reason)] : []));
-    if (refused === 0 && failures.length === 0) {
-      return;
-    }
-    const started = outcomes.length - refused - failures.length;
-    const parts = [`${started} started`];
-    if (refused > 0) {
-      parts.push(`${refused} already running`);
-    }
-    if (failures.length > 0) {
-      parts.push(`${failures.length} failed`);
-    }
-    void notify({
-      title: 'Not every job was started',
-      message: failures.length > 0 ? `${parts.join(', ')}. ${[...new Set(failures)].join('; ')}` : `${parts.join(', ')}.`,
-    });
-  }, [selected, onBulkTrigger, onAfterBulk, notify]);
-  // Asks in the app's own dialog rather than the browser's. A native confirm() blocks the page and
-  // cannot be styled, which for "delete N jobs" is the moment the reader most needs to be sure what
-  // they are looking at. See useConfirmNotifyDialog (dsl-ui).
-  //
-  // The prompt is outside the onBulkDelete branch on purpose: a page that owns the deletion still
-  // wants it confirmed, and the earlier ordering made this dialog dead code anywhere the DSL wired
-  // the output.
-  const handleBulkDelete = useCallback(() => {
-    const ids = [...selected];
-    void confirm({
-      title: `Delete ${ids.length} job${ids.length === 1 ? '' : 's'}?`,
-      message: 'Their definitions are removed. Run history and logs are not.',
-      confirmLabel: 'Delete',
-    }).then((yes) => {
-      if (!yes) { return; }
-      if (onBulkDelete) { onBulkDelete(ids); setSelected(new Set()); return; }
-      // The PIN once for the whole batch (inside app-core), then the deletions; the ones that failed are named, not dropped.
-      void (async () => {
-        try {
-          await elevateForJobWrites();
-        } catch (err) {
-          void notify({ title: 'Nothing was deleted', message: getErrorMessage(err) });
-          return;
-        }
-        const results = await Promise.allSettled(ids.map(id => deleteJob(id)));
-        const failed = results.flatMap((r, i) => (r.status === 'rejected' ? [`"${ids[i]}": ${getErrorMessage(r.reason)}`] : []));
-        if (failed.length > 0) {
-          void notify({ title: `${failed.length} of ${ids.length} not deleted`, message: failed.join(', ') });
-        }
-        setSelected(new Set());
-        onAfterBulk?.();
-      })();
-    });
-  }, [selected, onBulkDelete, onAfterBulk, confirm, notify]);
+  const openJob = (id: string) => (onJobClick ? onJobClick(id) : navigate(appPath(`/jobs/${id}`)));
 
   // dsl-ui's Spinner rather than a hand-rolled div, for the accessible name the raw one lacked.
   if (!items && loadError !== undefined) {
@@ -351,161 +102,31 @@ export function JobCardGrid({ items, loadError, search = '', filter = 'all', fil
     return <HorizontalStack justify="justify-center"><Spinner size="lg" /></HorizontalStack>;
   }
 
-  const visible = items.filter(({ job, runHistory }) => {
-    const last = latestRun(runHistory);
-    const q = search.toLowerCase();
-    // The whole description, not the first line a card shows: it is text written to find the job again.
-    const matchSearch = !q || job.label.toLowerCase().includes(q) || job.command.toLowerCase().includes(q)
-      || (job.description?.toLowerCase().includes(q) ?? false);
-    /*
-     * A spent `once` job has already had its single firing. It stays in the registry for the audit
-     * trail rather than being deleted, which means it arrives here and has to be kept out of every
-     * view that is about work still to come - otherwise the grid fills with up to fifty cards showing
-     * a "next run" that happened weeks ago, and "Failed" keeps a permanent red card for a one-off job
-     * that cannot be fixed by waiting for its next run.
-     *
-     * Checked once, before the filters, so a filter added later cannot forget it.
-     */
-    const isPast = job.type === 'once' && job.spent === true;
-    const matchFilter = filter === 'past-once'
-      ? isPast
-      : !isPast && (
-        filter === 'all'     ||
-        (filter === 'cron'    && job.type === 'cron')    ||
-        (filter === 'startup' && job.type === 'startup') ||
-        (filter === 'once'    && job.type === 'once')    ||
-        (filter === 'manual'  && job.type === 'manual')  ||
-        (filter === 'failed'  && isRunFailed(last))
-      );
-    return matchSearch && matchFilter;
-  });
-
+  const visible = filterJobs(items, search, filter);
   const allVisibleSelected = visible.length > 0 && visible.every(i => selected.has(i.job.id));
-  const toggleSelectAll = () => {
-    setSelected(prev => {
-      const next = new Set(prev);
-      for (const i of visible) {
-        if (allVisibleSelected) { next.delete(i.job.id); } else { next.add(i.job.id); }
-      }
-      return next;
-    });
-  };
-
-  /*
-   * Selection stays here rather than moving to DataTable's own `selectable`.
-   *
-   * DataTable keeps its selection internal, with no way to read or seed it, so handing it over would
-   * give the list view one selection model and its own toolbar while the grid view kept another --
-   * two different bulk UIs for the same jobs, and a selection lost on every view switch. Here one
-   * `selected` set drives both views and the single floating bulk bar, exactly as before.
-   *
-   * The consequence is that the row checkbox is a column: `TableColumn.label` is a string, so the
-   * select-all cannot be a header cell. It lives in the toolbar instead, which is a gain -- grid view
-   * never had one at all.
-   */
-  const listColumns: TableColumn<JobRow>[] = [
-    {
-      key: 'select',
-      label: '',
-      width: 6,
-      render: ({ item }) => (
-        <Checkbox
-          checked={selected.has(item.job.id)}
-          onChange={() => toggleSelect(item.job.id)}
-          aria-label={`Select ${item.job.label}`}
-        />
-      ),
-    },
-    // Truncated in the column, the full name in a tooltip when it is cut: a long name used to break mid-word over several
-    // lines (the default for a free-width column) and took the room the progress columns need. Text does it, not DataTable's
-    // own `truncate`, whose max-w-xs (20rem) cell is far wider than this column should be. 2xs (160 px) is the widest cap below the
-    // column's 168 px of room.
-    {
-      key: 'label',
-      label: 'Job',
-      nowrap: true,
-      width: JOB_COL_WIDTH,
-      render: ({ item }) => <Text text={item.job.label} truncate maxWidth="2xs" />,
-    },
-    {
-      key: 'type',
-      label: 'Type',
-      nowrap: true,
-      render: ({ item }) => <Badge label={item.job.type} size="sm" {...(TYPE_BADGE[item.job.type] ?? {})} />,
-    },
-    ColumnHelpers.text<JobRow>('schedule', 'Schedule', { mono: true, muted: true }),
-    {
-      key: 'status',
-      label: 'Status',
-      nowrap: true,
-      render: ({ item }) => {
-        const last = latestRun(item.runHistory);
-        return <JobStatusBadge exitCode={last?.exitCode ?? null} running={isJobRunning(item.runHistory)} cancelled={isRunCancelled(last)} skipped={isRunSkipped(last)} endReason={runEndReason(last)} />;
-      },
-    },
-    ColumnHelpers.text<JobRow>('lastRun', 'Last run', { muted: true }),
-    // Both cells are empty (a dash) unless the job is running: a finished run has no progress to show.
-    {
-      key: 'progress',
-      label: 'Progress',
-      nowrap: true,
-      width: PROGRESS_COL_WIDTH,
-      render: ({ item }) => <JobProgressBarCell progress={isJobRunning(item.runHistory) ? item.progress : null} />,
-    },
-    {
-      key: 'eta',
-      label: 'ETA',
-      nowrap: true,
-      render: ({ item }) => <JobEtaCell progress={isJobRunning(item.runHistory) ? item.progress : null} />,
-    },
-    {
-      key: 'actions',
-      label: 'Actions',
-      // A fixed width, as narrow as the two buttons: the spare room of the table then goes to the other columns
-      // instead of widening this one into dead space on the right of the buttons. The stack pushes them to the
-      // right edge in case the cell is still wider.
-      nowrap: true,
-      width: ACTIONS_COL_WIDTH,
-      // Same pair as the card footer, at the same size. DataTable does not run the row's click for a click on a link or a button.
-      render: ({ item }) => (
-        <HorizontalStack gap="gap-2" justify="justify-end">
-          <ButtonLink to={appPath(`/jobs/${item.job.id}/logs`)} label="Logs" icon="file-text" variant="secondary" size="sm" />
-          <ButtonAction label="Run now" icon="play" size="sm" onClick={() => { void handleRowTrigger(item.job.id, item.job.label); }} />
-        </HorizontalStack>
-      ),
-    },
-  ];
 
   return (
     <VerticalStack gap="gap-4">
-      {/* One toolbar: filters left, actions right. The filters arrive as a slot so they share
-          this row instead of stacking above it - the actions alone used 85px of a 1152px row. */}
-      <HorizontalStack gap="gap-3" justify="justify-between" wrap>
-        <HorizontalStack gap="gap-3" wrap>
-          {filters}
-          {/* Select-all lives here rather than in a header cell, because TableColumn.label is a
-              string. It therefore also covers grid view, which never had one.
+      <JobGridToolbar
+        filters={filters}
+        hasVisible={visible.length > 0}
+        allVisibleSelected={allVisibleSelected}
+        onToggleSelectAll={() => toggleAll(visible.map(i => i.job.id), allVisibleSelected)}
+        viewMode={viewMode}
+        onToggleView={toggleView}
+        onAddJob={() => (onAddJob ? onAddJob() : navigate(appPath('/jobs/new')))}
+        onExport={onExport}
+        onImport={onImport}
+      />
 
-              Visibly labelled, not just aria-labelled: a bare checkbox sitting beside the filter
-              chips reads as one more filter. The checked state carries the select/deselect sense,
-              which is what a checkbox is for. */}
-          {visible.length > 0 && <Checkbox label="Select all" checked={allVisibleSelected} onChange={toggleSelectAll} />}
-        </HorizontalStack>
-        <HorizontalStack gap="gap-2">
-          {onExport && <ButtonAction variant="secondary" label="Export" onClick={onExport} />}
-          {onImport && <ButtonAction variant="secondary" label="Import" onClick={onImport} />}
-          <ButtonAction label="Add job" onClick={() => onAddJob ? onAddJob() : navigate(appPath('/jobs/new'))} />
-          {/* The label (accessible name and tooltip) and the icon both name where the click goes. */}
-          <ButtonAction variant="ghost" iconOnly icon={viewMode === 'grid' ? 'layout-list' : 'layout-grid'} label={viewMode === 'grid' ? 'List view' : 'Grid view'} onClick={toggleView} />
-        </HorizontalStack>
-      </HorizontalStack>
-
-      <BulkActionsToolbar floating selectedCount={selected.size} onClearSelection={() => setSelected(new Set())}>
-        <ButtonAction label="Enable" icon="check" variant="secondary" onClick={handleBulkEnable} />
-        <ButtonAction label="Disable" icon="x" variant="secondary" onClick={handleBulkDisable} />
-        <ButtonAction label="Run now" icon="play" variant="primary" onClick={handleBulkTrigger} />
-        <ButtonAction label="Delete" icon="trash" variant="danger" onClick={handleBulkDelete} />
-      </BulkActionsToolbar>
+      <JobGridBulkBar
+        selectedCount={selected.size}
+        onClear={clear}
+        onEnable={bulk.handleBulkEnable}
+        onDisable={bulk.handleBulkDisable}
+        onTrigger={bulk.handleBulkTrigger}
+        onDelete={bulk.handleBulkDelete}
+      />
 
       {items.length === 0 && <HorizontalStack justify="justify-center"><Text text="No jobs registered yet." tone="muted" /></HorizontalStack>}
       {/* List view gets this from DataTable's emptyMessage; saying it twice there is worse than
@@ -513,24 +134,22 @@ export function JobCardGrid({ items, loadError, search = '', filter = 'all', fil
       {viewMode === 'grid' && items.length > 0 && visible.length === 0 && <HorizontalStack justify="justify-center"><Text text="No jobs match the current filter." tone="muted" /></HorizontalStack>}
 
       {viewMode === 'grid' ? (
-        <CardGrid>
-          {visible.map((item) => (
-            <JobCard key={item.job.id} job={item.job} runHistory={item.runHistory}
-              uptimePercent={uptimeMap?.[item.job.id] ?? item.uptimePercent}
-              progress={item.progress}
-              consecutiveFailures={getConsecutiveFailures(item.runHistory)}
-              onClick={() => onJobClick ? onJobClick(item.job.id) : navigate(appPath(`/jobs/${item.job.id}`))}
-              onTrigger={handleTrigger} onToggle={handleToggle}
-              selected={selected.has(item.job.id)}
-              onSelect={() => toggleSelect(item.job.id)} />
-          ))}
-        </CardGrid>
+        <JobGridCards
+          items={visible}
+          uptimeMap={uptimeMap}
+          selected={selected}
+          onToggleSelect={toggleSelect}
+          onOpen={openJob}
+          onTrigger={handleTrigger}
+          onToggle={handleToggle}
+        />
       ) : (
-        <DataTable
-          rows={visible.map(toJobRow)}
-          columns={listColumns}
-          emptyMessage="No jobs match the current filter."
-          onRowClick={({ id }) => onJobClick ? onJobClick(id) : navigate(appPath(`/jobs/${id}`))}
+        <JobGridList
+          items={visible}
+          selected={selected}
+          onToggleSelect={toggleSelect}
+          onRunNow={(id, label) => { void handleRowTrigger(id, label); }}
+          onOpen={openJob}
         />
       )}
       {dialog}
