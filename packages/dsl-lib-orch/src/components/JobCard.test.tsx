@@ -135,6 +135,19 @@ describe('JobCard status badge on the list page', () => {
 
 // Transparent means exactly that: neither an extra success nor a break.
 describe('JobCard success streak', () => {
+  it('shows a flame before the streak text, and only with a streak', () => {
+    const { container, unmount } = renderCard([entry(0), entry(0), entry(0)]);
+    const streak = container.querySelector('[data-job-streak]')!;
+    expect(streak).toHaveTextContent('3 streak');
+    expect(streak.querySelector('svg')!.getAttribute('class')).toContain('lucide-flame');
+    expect(streak.firstElementChild!.tagName.toLowerCase()).toBe('svg');
+    unmount();
+
+    const single = renderCard([entry(0)]);
+    expect(single.container.querySelector('[data-job-streak]')).toBeNull();
+  });
+
+
   it('is not broken by a skipped run in the middle', () => {
     renderCard([entry(0), skipped(2), entry(0)]);
     expect(screen.getByText('2 streak')).toBeInTheDocument();

@@ -356,6 +356,19 @@ describe('JobCardGrid list view', () => {
     expect(screen.queryByText(/selected/)).toBeNull();
   });
 
+  // The toggle is an icon-only button: its name and its tooltip are the label, its icon shows where the click goes.
+  it('the view toggle shows the icon of the view it switches to, under the same accessible name', async () => {
+    const user = userEvent.setup();
+    wrap(<JobCardGrid items={ITEMS} />);
+
+    const toList = screen.getByRole('button', { name: 'List view' });
+    expect(toList.querySelector('svg')!.getAttribute('class')).toContain('lucide-layout-list');
+    await user.click(toList);
+
+    const toGrid = screen.getByRole('button', { name: 'Grid view' });
+    expect(toGrid.querySelector('svg')!.getAttribute('class')).toContain('lucide-layout-grid');
+  });
+
   it('selection survives a switch back to grid view, since one set drives both', async () => {
     const user = await inListView();
 

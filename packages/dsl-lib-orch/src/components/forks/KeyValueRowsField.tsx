@@ -49,11 +49,11 @@ export function KeyValueRowsField({
         <HorizontalStack key={index} columns={COLUMNS} gap="gap-2" align="items-center">
           <FieldText label={keyLabel} hideLabel size="sm" type={keyType} placeholder={keyPlaceholder} value={row.key} onChange={v => patch(index, { key: v })} />
           <FieldText label={valueLabel} hideLabel size="sm" placeholder={valuePlaceholder} value={row.value} onChange={v => patch(index, { value: v })} />
-          <IconButton icon="X" aria-label={removeLabel(index + 1)} size="icon-sm" onClick={() => onChange(rows.filter((_, i) => i !== index))} />
+          <IconButton icon="x" aria-label={removeLabel(index + 1)} size="icon-sm" onClick={() => onChange(rows.filter((_, i) => i !== index))} />
         </HorizontalStack>
       ))}
       <HorizontalStack justify="justify-start">
-        <ButtonAction label={addLabel} variant="link" icon="Plus" onClick={() => onChange([...rows, { key: '', value: '' }])} />
+        <ButtonAction label={addLabel} variant="link" icon="plus" onClick={() => onChange([...rows, { key: '', value: '' }])} />
       </HorizontalStack>
     </VerticalStack>
   );

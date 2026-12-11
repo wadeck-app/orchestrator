@@ -1,5 +1,5 @@
 import React from 'react';
-import { Badge, ButtonLink, Card, Checkbox, HorizontalStack, Progress, Text, Tooltip, VerticalStack } from '@wadeck-app/dsl-ui';
+import { Badge, ButtonLink, Card, Checkbox, HorizontalStack, Icon, Progress, Text, Tooltip, VerticalStack } from '@wadeck-app/dsl-ui';
 import { isJobRunning, isRunActive, isRunCancelled, isRunFailed, isRunSkipped, latestRun, runEndReason, type Job, type ProgressEstimate, type RuntimeEntry, type TriggerRefused } from '../types.js';
 import { windowStateAt } from '../active-window.js';
 import { descriptionFirstLine } from '../job-description.js';
@@ -48,6 +48,16 @@ export const TYPE_COLORS: Record<Job['type'], string> = {
   startup: 'bg-tag-startup-bg text-tag-startup',
   once:    'bg-tag-once-bg text-tag-once',
   manual:  'bg-tag-manual-bg text-tag-manual',
+};
+// @formatter:on
+
+// The ribbon icon of each type, by dsl-ui icon name (decorative: the ribbon text carries the type).
+// @formatter:off
+const TYPE_ICONS: Record<Job['type'], NonNullable<React.ComponentProps<typeof Card>['ribbonIcon']>> = {
+  cron:    'clock',
+  startup: 'power',
+  once:    'calendar-clock',
+  manual:  'hand',
 };
 // @formatter:on
 
@@ -246,6 +256,7 @@ export function JobCard({ job, runHistory, uptimePercent, progress, consecutiveF
     // with the same content.
     <Card
       ribbonLabel={job.type}
+      ribbonIcon={TYPE_ICONS[job.type]}
       ribbonTitle={`Job type: ${job.type}`}
       ribbonClassName={TYPE_COLORS[job.type]}
       onClick={onClick}
@@ -319,7 +330,13 @@ export function JobCard({ job, runHistory, uptimePercent, progress, consecutiveF
             all suppressed it would be an empty row that still eats its gap. */}
         {!isOnce && (streak >= 2 || showUptime || showFailures) && (
           <HorizontalStack gap="gap-3">
-            {streak >= 2 && <Text text={`${streak} streak`} size="xs" tone="muted" />}
+            {streak >= 2 && (
+              // The flame is decorative: the number and the word carry the meaning.
+              <HorizontalStack gap="gap-1" align="items-center" data-job-streak="true">
+                <Icon name="flame" size="xs" />
+                <Text text={`${streak} streak`} size="xs" tone="muted" />
+              </HorizontalStack>
+            )}
             {/* A bar reads faster than a number in a grid; valueLabel keeps the decimal that the rounded percentage was hiding. */}
             {showUptime && (
               <Tooltip content="Share of recent runs that succeeded">

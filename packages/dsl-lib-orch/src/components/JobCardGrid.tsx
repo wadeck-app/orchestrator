@@ -9,7 +9,6 @@ import { JobStatusBadge } from './JobStatusBadge.js';
 import { JobEtaCell } from './JobEtaCell.js';
 import { JobProgressBarCell } from './JobProgressBarCell.js';
 import { CardGrid } from './forks/CardGrid.js';
-import { ClickStop } from './forks/ClickStop.js';
 import { deleteJob, elevateForJobWrites } from '../job-delete.js';
 import { CannotBeRead } from '../cannot-be-read.js';
 import type { SourceFailure } from '../source-failure.js';
@@ -409,12 +408,10 @@ export function JobCardGrid({ items, loadError, search = '', filter = 'all', fil
       key: 'select',
       label: '',
       width: 6,
-      // The click is stopped on the input itself: DataTable runs the row click for a click anywhere in the row.
       render: ({ item }) => (
         <Checkbox
           checked={selected.has(item.job.id)}
           onChange={() => toggleSelect(item.job.id)}
-          onClick={e => e.stopPropagation()}
           aria-label={`Select ${item.job.label}`}
         />
       ),
@@ -469,15 +466,11 @@ export function JobCardGrid({ items, loadError, search = '', filter = 'all', fil
       // right edge in case the cell is still wider.
       nowrap: true,
       width: ACTIONS_COL_WIDTH,
-      // Same pair as the card footer, at the same size. ClickStop keeps a click on either from running the row's click.
+      // Same pair as the card footer, at the same size. DataTable does not run the row's click for a click on a link or a button.
       render: ({ item }) => (
         <HorizontalStack gap="gap-2" justify="justify-end">
-          <ClickStop>
-            <ButtonLink to={appPath(`/jobs/${item.job.id}/logs`)} label="Logs" icon="file-text" variant="secondary" size="sm" />
-          </ClickStop>
-          <ClickStop>
-            <ButtonAction label="Run now" icon="play" size="sm" onClick={() => { void handleRowTrigger(item.job.id, item.job.label); }} />
-          </ClickStop>
+          <ButtonLink to={appPath(`/jobs/${item.job.id}/logs`)} label="Logs" icon="file-text" variant="secondary" size="sm" />
+          <ButtonAction label="Run now" icon="play" size="sm" onClick={() => { void handleRowTrigger(item.job.id, item.job.label); }} />
         </HorizontalStack>
       ),
     },
@@ -502,8 +495,8 @@ export function JobCardGrid({ items, loadError, search = '', filter = 'all', fil
           {onExport && <ButtonAction variant="secondary" label="Export" onClick={onExport} />}
           {onImport && <ButtonAction variant="secondary" label="Import" onClick={onImport} />}
           <ButtonAction label="Add job" onClick={() => onAddJob ? onAddJob() : navigate(appPath('/jobs/new'))} />
-          {/* The label names where the click goes. No icon: dsl-ui has no grid or list icon name to put before it. */}
-          <ButtonAction variant="ghost" label={viewMode === 'grid' ? 'List view' : 'Grid view'} onClick={toggleView} />
+          {/* The label (accessible name and tooltip) and the icon both name where the click goes. */}
+          <ButtonAction variant="ghost" iconOnly icon={viewMode === 'grid' ? 'layout-list' : 'layout-grid'} label={viewMode === 'grid' ? 'List view' : 'Grid view'} onClick={toggleView} />
         </HorizontalStack>
       </HorizontalStack>
 

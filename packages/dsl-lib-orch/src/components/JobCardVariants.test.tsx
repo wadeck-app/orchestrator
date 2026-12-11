@@ -38,6 +38,19 @@ describe('job card: centred type ribbon', () => {
     expect(getByText('Job A').closest('[data-title-row]')!.contains(ribbonOf(container))).toBe(false);
   });
 
+  // Lucide draws each icon with a `lucide-<name>` class: the name is what the card asked for.
+  it('puts an icon of its own before the type text of each type', () => {
+    const expected = { cron: 'clock', startup: 'power', once: 'calendar-clock', manual: 'hand' } as const;
+    for (const type of ['cron', 'startup', 'once', 'manual'] as const) {
+      const { container, unmount } = renderCard({ type, schedule: undefined });
+      const icon = ribbonOf(container).querySelector('svg');
+      expect(icon, `${type}: no icon in the ribbon`).not.toBeNull();
+      expect(icon!.getAttribute('class')).toContain(`lucide-${expected[type]}`);
+      expect(icon).toHaveAttribute('aria-hidden', 'true');
+      unmount();
+    }
+  });
+
   it('names each job type', () => {
     for (const type of ['cron', 'startup', 'once', 'manual'] as const) {
       const { container, unmount } = renderCard({ type, schedule: undefined });

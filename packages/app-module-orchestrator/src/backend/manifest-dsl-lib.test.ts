@@ -26,7 +26,8 @@ const loose = { includePrerelease: true };
 // only works if the range is at least as high as what the module imports. Build 442 shipped the LogPane props the log viewer
 // uses (showFollowToggle, search 'external', renderLineText, variant 'bare', textClassName, fillHeight 'parent', emptyText).
 // Build 453 shipped the ribbon props of Card (the job card's type ribbon); build 488 the icon names on buttons, the ButtonLink link variant, KeyValueList, the Progress track token and Text data.
-const FIRST_BUILD_WITH_THE_EXPORTS_WE_IMPORT = '2026.12.9-488';
+// Build 495: the icon names clock, power, calendar-clock, hand, flame, layout-grid and layout-list, Text tone warning, the Card ribbon taking the place of the top padding, and DataTable ignoring clicks on controls nested in a row.
+const FIRST_BUILD_WITH_THE_EXPORTS_WE_IMPORT = '2026.12.11-495';
 
 describe('manifest dslLib.shared: the range covers the exports the module imports', () => {
   for (const name of ['@wadeck-app/dsl-ui', '@wadeck-app/dsl-renderer']) {
