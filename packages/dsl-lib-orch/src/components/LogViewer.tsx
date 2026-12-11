@@ -6,7 +6,6 @@ import {
 // Aliased: `isJobRunning` is already this component's state value.
 import { getErrorMessage, isJobRunning as jobHasOpenRun, type ProgressEstimate, type RuntimeEntry } from '../types.js';
 import { JobProgress } from './JobProgress.js';
-import { LogGlyph } from './forks/LogGlyph.js';
 import { LogLink } from './forks/LogLink.js';
 import { LOG_INK_CLS, LogShell } from './forks/LogShell.js';
 import { useWidePane } from './log-pane-width.js';
@@ -382,11 +381,11 @@ export function LogViewer({ jobId, apiBase = getApiBase(), fill = false, progres
     [apiBase],
   );
 
-  // The glyph names what the chip says: following (arrow), paused, nothing arriving. `null` carries no icon: every glyph there
+  // The icon (a dsl-ui icon name) names what the chip says: following (arrow), paused, nothing arriving. `null` carries no icon: every icon there
   // would be a claim about a state not yet known.
   const followGlyph = logIsLive === true
-    ? <LogGlyph name={autoScroll ? 'arrow-down' : 'pause'} />
-    : logIsLive === false ? <LogGlyph name="circle-off" /> : undefined;
+    ? (autoScroll ? 'arrow-down' : 'pause')
+    : logIsLive === false ? 'circle-off' : undefined;
 
   return (
     <LogShell
@@ -435,7 +434,7 @@ export function LogViewer({ jobId, apiBase = getApiBase(), fill = false, progres
                 <ChipButton
                   active={false}
                   shape="square"
-                  icon="rotate-ccw"
+                  icon="rotate-cw"
                   onClick={handleRestartJob}
                   disabled={restarting}
                   disabledReason="Restarting..."
@@ -500,7 +499,7 @@ export function LogViewer({ jobId, apiBase = getApiBase(), fill = false, progres
                 color="blue"
                 aria-pressed={widePane}
                 shape="square"
-                icon={<LogGlyph name={widePane ? 'minimize' : 'maximize'} />}
+                icon={widePane ? 'minimize' : 'maximize'}
                 onClick={toggleWidePane}
                 title={widePane ? 'Full width - click for the fixed reading width' : 'Fixed width - click to use the full page'}
               >

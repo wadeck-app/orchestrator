@@ -303,12 +303,12 @@ describe('LogViewer', () => {
        */
       // The hue itself is ChipButton's (color green / yellow); what the page owns is which state it says.
       expect(tooltipOf(autoButton())).toBe('Following the log - click to pause');
-      expect(autoButton().querySelector('[data-glyph]')?.getAttribute('data-glyph')).toBe('arrow-down');
+      expect(autoButton().querySelector('svg.lucide-arrow-down')).not.toBeNull();
 
       scrollPaneTo(false);
 
       expect(tooltipOf(autoButton())).toBe('Paused - click to follow the log');
-      expect(autoButton().querySelector('[data-glyph]')?.getAttribute('data-glyph')).toBe('pause');
+      expect(autoButton().querySelector('svg.lucide-pause')).not.toBeNull();
     });
 
     it('scrolling up pauses, and the button agrees rather than still claiming to follow', async () => {
@@ -399,7 +399,7 @@ describe('LogViewer', () => {
 
         await waitFor(() => { expect(screen.getByText('Ended')).toBeInTheDocument(); });
         expect(tooltipOf(autoButton())).toMatch(/^Nothing is arriving/);
-        expect(autoButton().querySelector('[data-glyph]')?.getAttribute('data-glyph')).toBe('circle-off');
+        expect(autoButton().querySelector('svg.lucide-circle-off')).not.toBeNull();
       });
 
       /*
@@ -1044,7 +1044,7 @@ describe('LogViewer progress', () => {
       const narrow = screen.getByRole('button', { name: 'Narrow' });
       expect(narrow.getAttribute('aria-pressed')).toBe('true');
       expect(tooltipOf(narrow)).toBe('Full width - click for the fixed reading width');
-      expect(narrow.querySelector('[data-glyph]')?.getAttribute('data-glyph')).toBe('minimize');
+      expect(narrow.querySelector('svg.lucide-minimize')).not.toBeNull();
     });
   });
 });

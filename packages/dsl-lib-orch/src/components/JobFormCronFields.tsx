@@ -65,7 +65,7 @@ export function JobFormCronFields({
           error={scheduleError}
           helpText={scheduleHint ?? undefined}
         />
-        <IconButton type="button" onClick={() => setShowBuilder(v => !v)} aria-label="Open cron builder" icon="clock" size="icon-field" variant="secondary" />
+        <IconButton type="button" onClick={() => setShowBuilder(v => !v)} aria-label="Open cron builder" icon="wand" size="icon-field" variant="secondary" />
       </HorizontalStack>
       {showBuilder && (
         <CronBuilder value={schedule} onChange={v => { onScheduleChange(v); setShowBuilder(false); }} onClose={() => setShowBuilder(false)} />
