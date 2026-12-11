@@ -15,6 +15,8 @@ const nodeModules = path.resolve(__dirname, '../../node_modules');
  */
 export default defineConfig({
   test: {
+    // At most 4 workers whatever the machine: a full run used to spawn one per core on the user's desktop.
+    maxWorkers: 4,
     projects: [
       {
         root: __dirname,

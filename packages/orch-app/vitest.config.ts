@@ -57,6 +57,8 @@ export default defineConfig({
     ],
   },
   test: {
+    // At most 4 workers whatever the machine: a full run used to spawn one per core on the user's desktop.
+    maxWorkers: 4,
     environment: 'jsdom',
     globals: true,
     setupFiles: ['./src/test-setup.ts'],
