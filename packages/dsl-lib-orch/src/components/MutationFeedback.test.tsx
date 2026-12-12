@@ -34,16 +34,16 @@ describe('MutationFeedback failure path', () => {
     mount({ pending: false, error: 'Daemon RPC error 500: nope' });
 
     await waitFor(() => {
-      expect(screen.getByRole('alert')).toBeInTheDocument();
+      expect(screen.getByRole('listitem')).toBeInTheDocument();
     });
-    // An error toast is role=alert in dsl-ui 2026.10.24-247 (a success toast is role=status).
+    // Since dsl-ui 555 a toast is an li of the region "Notifications (F8)", no longer role=alert or role=status (Radix keeps a hidden announcer, role=status, that is not a listitem).
     // The cause, not "something went wrong": the reader must not have to open the console.
-    expect(screen.getByRole('alert').textContent).toContain('nope');
+    expect(screen.getByRole('listitem').textContent).toContain('nope');
   });
 
   it('does not announce the same failure twice on a re-render', async () => {
     const { rerender } = mount({ pending: false, error: 'boom' });
-    await waitFor(() => expect(screen.getAllByRole('alert')).toHaveLength(1));
+    await waitFor(() => expect(screen.getAllByRole('listitem')).toHaveLength(1));
 
     rerender(
       <ToastProvider>
@@ -51,7 +51,7 @@ describe('MutationFeedback failure path', () => {
       </ToastProvider>,
     );
 
-    expect(screen.getAllByRole('alert')).toHaveLength(1);
+    expect(screen.getAllByRole('listitem')).toHaveLength(1);
   });
 
   // No navigation happens on failure, so nothing should be queued for a page that never loads.
@@ -63,7 +63,7 @@ describe('MutationFeedback failure path', () => {
       </ToastProvider>,
     );
 
-    await waitFor(() => expect(screen.getByRole('alert')).toBeInTheDocument());
+    await waitFor(() => expect(screen.getByRole('listitem')).toBeInTheDocument());
     expect(sessionStorage.getItem(FLASH_KEY)).toBeNull();
   });
 });

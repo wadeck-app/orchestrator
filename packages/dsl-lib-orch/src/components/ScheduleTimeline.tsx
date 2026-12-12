@@ -1,6 +1,5 @@
 import React, { useState, useCallback } from 'react';
-import { ButtonAction, Notice, Section, Text, VerticalStack } from '@wadeck-app/dsl-ui';
-import { ScheduleRow } from './forks/ScheduleRow.js';
+import { ButtonAction, HorizontalStack, Notice, Section, Text, VerticalStack } from '@wadeck-app/dsl-ui';
 import { describeMoment } from '../relative-time.js';
 import { postTriggerEarly } from '../trigger-job.js';
 import { getErrorMessage, type TriggerRefused } from '../types.js';
@@ -163,23 +162,21 @@ export function ScheduleTimeline({ firings = [], onAfterRunEarly, loadError }: S
               const { label, variant } = runEarlyLook(state);
               return (
                 <VerticalStack key={key} gap="gap-1">
-                  <ScheduleRow
-                    lead={<Text tone="muted" size="xs" mono text={fmtTime(f.ts)} />}
-                    trailing={(
-                      <>
-                        <Text tone="muted" size="xs" text={describeMoment(f.ts, now, { precise: true })} />
-                        <ButtonAction
-                          label={label}
-                          variant={variant}
-                          size="xs"
-                          disabled={state?.kind === 'pending'}
-                          onClick={() => { void handleRunEarly(f.jobId, key); }}
-                        />
-                      </>
-                    )}
-                  >
-                    <Text text={f.label} />
-                  </ScheduleRow>
+                  {/* One line: the time keeps its size, the name takes the room and is cut with an ellipsis, the actions sit at the end. */}
+                  <HorizontalStack gap="gap-3" paddingX="sm" paddingY="sm" itemSizes={['auto', 'flex', 'end']}>
+                    <Text tone="muted" size="xs" mono text={fmtTime(f.ts)} />
+                    <Text text={f.label} truncate />
+                    <HorizontalStack gap="gap-3">
+                      <Text tone="muted" size="xs" text={describeMoment(f.ts, now, { precise: true })} />
+                      <ButtonAction
+                        label={label}
+                        variant={variant}
+                        size="xs"
+                        disabled={state?.kind === 'pending'}
+                        onClick={() => { void handleRunEarly(f.jobId, key); }}
+                      />
+                    </HorizontalStack>
+                  </HorizontalStack>
                   {/* The error text is the only place the reason for a failed run is shown. */}
                   {state?.kind === 'error' && <Notice variant="danger" label={state.message} />}
                 </VerticalStack>

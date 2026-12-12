@@ -1,14 +1,12 @@
 import React from 'react';
-import { Link } from 'react-router-dom';
-import { ArrowLeft } from 'lucide-react';
-import { BACK_ROW_CLS, BACK_LINK_CLS } from '@wadeck-app/dsl-ui';
+import { BACK_ROW_CLS, BackLink, HorizontalStack, Text } from '@wadeck-app/dsl-ui';
 import { widthClass } from './LogShell.js';
 
 /**
  * @fork
  * @upstream BackCrumbRow
- * @lacks one sticky row holding the back link and the crumbs after it; BackLink is a row of its own, with a bottom margin
- * @considered BackLink, Breadcrumb, PageHeader, Text
+ * @lacks one sticky row on the page background (`bg-bg`, bleeding into the page padding) holding the back link and the crumbs after it; BackLink `inline` is the link alone and the stacks' `sticky` has no background and no bleed, so the content scrolls visibly behind it
+ * @considered BackLink, HorizontalStack, VerticalStack, Breadcrumb, PageHeader, Text
  */
 export interface BackCrumbRowProps {
   /** App path the back link goes to. */
@@ -22,27 +20,19 @@ export interface BackCrumbRowProps {
 }
 
 // The width goes on a wrapper, not on the row: BACK_ROW_CLS carries `-mx-4` to bleed into the page padding,
-// and `mx-auto` on the same element would be two rules fighting over margin-x. The wrapper and the link reuse
-// BackLink's classes rather than restating them: hand-rolled padding put this arrow 9px above every other
+// and `mx-auto` on the same element would be two rules fighting over margin-x. The row reuses dsl-ui's BACK_ROW_CLS
+// and its BackLink rather than restating them: hand-rolled padding put this arrow 9px above every other
 // page's, measured in the browser.
-// @formatter:off
-const NAME_CLS  = 'font-medium text-content truncate';
-const OTHER_CLS = 'text-muted';
-// @formatter:on
-
 export function BackCrumbRow({ to, crumbs, wide, 'data-testid': testId }: BackCrumbRowProps): React.ReactElement {
   return (
     <div data-wide={String(wide)} className={widthClass(wide)}>
       <div className={BACK_ROW_CLS}>
-        <div className="flex items-center gap-3 text-sm" data-testid={testId}>
-          {/* The label is visible text rather than an aria-label: it names the destination for everyone and
-              widens the hit area beyond a 14px glyph. "Back" is BackLink's wording; the two must not drift. */}
-          <Link to={to} className={`${BACK_LINK_CLS} shrink-0`}>
-            <ArrowLeft size={14} aria-hidden="true" />
-            Back
-          </Link>
-          {crumbs.map((c, i) => <span key={i} className={i === 0 ? NAME_CLS : OTHER_CLS}>{c}</span>)}
-        </div>
+        <HorizontalStack data-testid={testId}>
+          <BackLink to={to} inline />
+          {crumbs.map((c, i) => (i === 0
+            ? <Text key={i} size="sm" weight="medium" truncate text={c} />
+            : <Text key={i} size="sm" tone="muted" text={c} />))}
+        </HorizontalStack>
       </div>
     </div>
   );

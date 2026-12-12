@@ -247,7 +247,7 @@
       "ButtonAction",
       "ButtonCancel",
       "Collapsible",
-      "ControlledForm",
+      "FormScope",
       "HorizontalStack",
       "JobFormAdvancedFields",
       "JobFormIdentityFields",
@@ -538,8 +538,8 @@
     "uses": [
       "ButtonAction",
       "CannotBeRead",
+      "HorizontalStack",
       "Notice",
-      "ScheduleRow",
       "Section",
       "Text",
       "VerticalStack"

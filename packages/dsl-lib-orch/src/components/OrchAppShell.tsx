@@ -12,7 +12,9 @@ export interface OrchAppShellProps {
 
 // The shell hands each link its look (className, style, aria-current): spreading keeps it whole and the link a router link.
 function renderLink(props: ShellLinkProps): React.ReactElement {
-  return <AppLink {...props} />;
+  // dsl-ui 561 types ShellLinkProps 'aria-current' as 'page' | 'true' but AppLinkProps only as 'true' (a typing gap of dsl-ui, to report to dsl-owner): the
+  // value is passed through to the anchor unchanged, hence the cast.
+  return <AppLink {...props} aria-current={props['aria-current'] as 'true' | undefined} />;
 }
 
 function currentOf(pathname: string, href: string): ShellItem['current'] {

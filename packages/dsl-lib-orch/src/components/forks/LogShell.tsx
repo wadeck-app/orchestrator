@@ -39,6 +39,8 @@ const TERMINAL_TOKENS: Record<string, string> = {
   '--color-primary': '#60a5fa',
   '--color-primary-solid': '#2563eb',
   '--color-primary-solid-hover': '#1d4ed8',
+  // The console green: the pane's lines use LogPane `ink: success`, which reads this token (it used to be a literal text-green-400).
+  '--color-success': '#4ade80',
 };
 // min-h-0 lets the pane shrink inside a flex parent; without it a flex child is min-height:auto,
 // never overflows, and follow-tail silently does nothing.
@@ -53,11 +55,6 @@ const HEADER_CLS  = 'px-3 py-1.5 bg-surface text-muted text-xs rounded-t';
 // The surface under the lines (the bare LogPane has none) and the rounded bottom. A flex column so the pane shrinks inside it
 // (min-h-0) and scrolls itself instead of pushing the page.
 const FRAME_CLS   = 'flex flex-1 min-h-0 flex-col bg-bg rounded-b';
-/**
- * The console green, handed to LogPane's `textClassName` (it lands on the text of every line). It stays literal: it is the
- * terminal's own ink, not a themed surface.
- */
-export const LOG_INK_CLS = 'text-green-400';
 // @formatter:on
 // violations-suppress-end: tailwind/no-raw-color-class
 

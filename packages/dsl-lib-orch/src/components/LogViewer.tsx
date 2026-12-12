@@ -2,7 +2,7 @@ import React, { useCallback, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { LogPane, useConfirmNotifyDialog } from '@wadeck-app/dsl-ui';
 import type { ProgressEstimate } from '../types.js';
-import { LOG_INK_CLS, LogShell } from './forks/LogShell.js';
+import { LogShell } from './forks/LogShell.js';
 import { useWidePane } from './log-pane-width.js';
 import { getApiBase } from '../runtime-config.js';
 import { renderLogLine } from './log-line.js';
@@ -90,7 +90,8 @@ export function LogViewer({ jobId, apiBase = getApiBase(), fill = false, progres
         lines={lines}
         ariaLabel={`Log of job ${jobId}`}
         variant="bare"
-        textClassName={LOG_INK_CLS}
+        // The console green: the `success` tone, which the terminal palette of LogShell sets to green-400.
+        ink="success"
         // Under the toolbar, in a frame that takes what is left. Without `fill` the pane keeps its own 75vh cap and shrinks with the frame.
         fillHeight={fill ? 'parent' : false}
         // Our chip is the follow control and the only one: it drives the pane, the pane reports the reader's scrolling back to it.

@@ -458,3 +458,9 @@ Started a copy of the real launcher with a temp config dir to test bundle lookup
 **Problem:** In a full `npx vitest run` of dsl-lib-orch (dsl-ui 442, load from 80+ files in parallel) this test failed once at 89 ms; run alone it passed twice (14/14).
 **Fix:** None yet. The test asserts "Triggered" right after `await userEvent.click` and waits `FAST_MS + 200` ms of REAL time for the revert, so it depends on timer scheduling under load. Convert it to fake timers (as the repo's other timing tests) when it shows up again.
 **Context:** Not touched by the LogViewer migration; recorded because the same test could turn the CI red.
+
+### CI publish skipped when the macOS job never gets a runner
+
+**Problem:** A run is red with Windows and Ubuntu green: the macOS job is "cancelled" after 15-16 minutes with no step and no runner id, and the publish job is skipped, so nothing is released.
+**Fix:** Rerun the pipeline (a new push or an empty commit; the MCP rerun is blocked by the guardrails and has no bypass category); read the job list (list_workflow_jobs) to tell it from a real failure: a real failure has steps.
+**Context:** Seen on 4 runs on 2026-12-09/11; the code was fine each time. `queue wait ci ... ; echo` hides the exit code (the pipeline answers the last command), run it alone.

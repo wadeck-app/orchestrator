@@ -1,9 +1,8 @@
-import React from 'react';
+import React, { useId } from 'react';
 import type { Job, JobFormPayload } from '../types.js';
 import { retryConflictMessage } from '../restart-policy.js';
 import { useJobForm } from '../hooks/useJobForm.js';
-import { ButtonAction, ButtonCancel, Collapsible, HorizontalStack, Notice, VerticalStack } from '@wadeck-app/dsl-ui';
-import { ControlledForm } from './forks/ControlledForm.js';
+import { ButtonAction, ButtonCancel, Collapsible, FormScope, HorizontalStack, Notice, VerticalStack } from '@wadeck-app/dsl-ui';
 import { ResourceLimitsFields } from './ResourceLimitsFields.js';
 import { RestartFields } from './RestartFields.js';
 import { JobFormIdentityFields } from './JobFormIdentityFields.js';
@@ -31,9 +30,10 @@ export interface JobFormProps {
  * @registryTags form job edit create
  */
 export function JobForm({ initial, onSubmit, onCancel, busy }: JobFormProps): React.ReactElement {
+  const formId = useId();
   const { isCreating, values, change, sections, setSection, errors, submitError, loading, handleSubmit } = useJobForm({ initial, onSubmit });
   return (
-    <ControlledForm onSubmit={handleSubmit}>
+    <FormScope id={formId} onSubmit={() => { void handleSubmit(); }}>
       <VerticalStack gap="gap-4">
         <JobFormIdentityFields isCreating={isCreating} values={values} change={change} errors={errors} />
 
@@ -82,6 +82,6 @@ export function JobForm({ initial, onSubmit, onCancel, busy }: JobFormProps): Re
           <ButtonAction label="Save" variant="primary" type="submit" loading={loading || busy === true} />
         </HorizontalStack>
       </VerticalStack>
-    </ControlledForm>
+    </FormScope>
   );
 }

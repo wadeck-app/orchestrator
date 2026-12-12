@@ -27,7 +27,7 @@ export interface UseJobForm {
   /** Kept apart from `errors`, which is per-field: a rejected save is about the request, so it survives until the next attempt. */
   submitError: string | null;
   loading: boolean;
-  handleSubmit: (e: React.FormEvent) => Promise<void>;
+  handleSubmit: () => Promise<void>;
 }
 
 /** The form's state, its validation and its submit. The view only reads and calls `change`. */
@@ -64,8 +64,7 @@ export function useJobForm({ initial, onSubmit }: UseJobFormArgs): UseJobForm {
     return Object.keys(result.errors).length === 0;
   };
 
-  const handleSubmit = async (e: React.FormEvent): Promise<void> => {
-    e.preventDefault();
+  const handleSubmit = async (): Promise<void> => {
     if (!validate()) {
       return;
     }

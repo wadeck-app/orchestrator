@@ -15,6 +15,12 @@ describe('LogShell', () => {
     expect(root.style.getPropertyValue('--color-bg')).toBe('#111827');
   });
 
+  // LogViewer draws the lines with LogPane `ink: success`: the console green is this token, not a class on the lines.
+  it('sets the success tone to the console green', () => {
+    const { container } = shell({});
+    expect((container.firstElementChild as HTMLElement).style.getPropertyValue('--color-success')).toBe('#4ade80');
+  });
+
   // The cap is a fallback for hosts that give the widget no height: without it h-full resolves to auto, the pane never
   // overflows and follow-tail silently does nothing.
   it('caps its height at 75vh unless it fills', () => {

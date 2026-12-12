@@ -3,8 +3,8 @@ import React from 'react';
 /**
  * @fork
  * @upstream TextLink
- * @lacks an inline anchor for running text that takes a plain href and a target (an address outside the app, a file opened through the server); ButtonLink takes a route of the app and has no target, Badge href is a chip
- * @considered ButtonLink, Badge, Text, Breadcrumb
+ * @lacks an anchor whose content is nodes: dsl-ui Link `variant: inherit` + `externalIcon: false` gives the look (colour of the line, underlined), but its `label` is a string, so the search highlight (HighlightMark pieces drawn inside a link) is impossible; it also forces text-sm where a log line keeps the size of its line
+ * @considered Link, ButtonLink, Badge, Text, Breadcrumb
  */
 export interface LogLinkProps {
   href: string;

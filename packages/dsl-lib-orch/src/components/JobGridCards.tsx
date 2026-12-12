@@ -1,7 +1,7 @@
 import React from 'react';
 import type { TriggerRefused } from '../types.js';
 import { JobCard } from './JobCard.js';
-import { CardGrid } from './forks/CardGrid.js';
+import { HorizontalStack } from '@wadeck-app/dsl-ui';
 import { getConsecutiveFailures, type JobWithUptime } from './job-grid-model.js';
 
 export interface JobGridCardsProps {
@@ -17,7 +17,7 @@ export interface JobGridCardsProps {
 /** The card view of the grid. Internal: not a DSL node type. */
 export function JobGridCards({ items, uptimeMap, selected, onToggleSelect, onOpen, onTrigger, onToggle }: JobGridCardsProps): React.ReactElement {
   return (
-    <CardGrid>
+    <HorizontalStack minColumn={20} gap="gap-4" align="items-stretch">
       {items.map((item) => (
         <JobCard key={item.job.id} job={item.job} runHistory={item.runHistory}
           uptimePercent={uptimeMap?.[item.job.id] ?? item.uptimePercent}
@@ -28,6 +28,6 @@ export function JobGridCards({ items, uptimeMap, selected, onToggleSelect, onOpe
           selected={selected.has(item.job.id)}
           onSelect={() => onToggleSelect(item.job.id)} />
       ))}
-    </CardGrid>
+    </HorizontalStack>
   );
 }

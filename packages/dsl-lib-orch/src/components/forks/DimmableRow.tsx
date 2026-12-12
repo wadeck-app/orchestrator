@@ -4,7 +4,7 @@ import { Tooltip } from '@wadeck-app/dsl-ui';
 /**
  * @fork
  * @upstream DimmableRow
- * @lacks an inline row of atoms that can be faded as a whole and carries a tooltip on its full width; HorizontalStack is a block, Tooltip shrinks to its content
+ * @lacks a row that a full-width Tooltip describes: HorizontalStack (`as: span`, `dimmed`) and Tooltip `fill` exist since 561, but Tooltip links its card with `aria-describedby` on its single child and HorizontalStack does not write that attribute, so the row would have no accessible description (checked: tooltipOf(row) is null)
  * @considered HorizontalStack, Tooltip, Text, Progress
  */
 export interface DimmableRowProps {
