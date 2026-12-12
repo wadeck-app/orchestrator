@@ -30,8 +30,8 @@ const loose = { includePrerelease: true };
 // Build 499: FieldTags takes suggestions (the tags field). Build 507: the shell and the module checks the static rules of the renderer (floor kept at what the shell served when this module was last packaged).
 // Build 497: the icon names arrow-down, circle-off, maximize, minimize, pause, rotate-cw and wand (icons for the log toolbar).
 // Build 561: LogPane ink, Link inherit, BackLink inline, HorizontalStack minColumn and dimmed, Tooltip fill.
-// Build 569: Link children and size inherit, the stacks' aria-describedby, BackLink children and maxWidth, AppLink aria-current page.
-const FIRST_BUILD_WITH_THE_EXPORTS_WE_IMPORT = '2026.12.12-569';
+// Build 574: Link external sameTab (a local file opens in the same tab). Build 569: Link children and size inherit, the stacks' aria-describedby, BackLink children and maxWidth, AppLink aria-current page.
+const FIRST_BUILD_WITH_THE_EXPORTS_WE_IMPORT = '2026.12.12-574';
 
 describe('manifest dslLib.shared: the range covers the exports the module imports', () => {
   for (const name of ['@wadeck-app/dsl-ui', '@wadeck-app/dsl-renderer']) {

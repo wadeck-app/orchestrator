@@ -539,7 +539,7 @@ describe('LogViewer', () => {
 
       const link = screen.getByRole('link', { name: 'C:\\out\\report.html' });
       expect(link.getAttribute('href')).toBe(`${API}/api/open?path=${encodeURIComponent('file:///C:/out/report.html')}`);
-      expect(link.getAttribute('target')).toBe('_self');
+      expect(link.getAttribute('target')).not.toBe('_blank');
     });
 
     it('routes a file:/// URL through /api/open unchanged', () => {
@@ -802,7 +802,7 @@ describe('LogViewer', () => {
 
       const link = screen.getByRole('link');
       expect(link.getAttribute('href')).toBe(`${API}/api/open?path=${encodeURIComponent('file:///C:/out/x.html')}`);
-      expect(link.getAttribute('target')).toBe('_self');
+      expect(link.getAttribute('target')).not.toBe('_blank');
     });
 
     it('says "No matching lines." when a query is typed and no line has arrived', () => {

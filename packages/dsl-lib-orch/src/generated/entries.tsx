@@ -1851,8 +1851,11 @@ export const CollapsibleEntry: ComponentRegistryEntry = {
 		const padding = coerceProp(resolveExpressionValue(node['padding'], ctx), 'Collapsible.padding', 'primitive', false) as import('@wadeck-app/dsl-ui/dist/components/layout/Collapsible.js').CollapsibleProps['padding']
 		const bare = coerceProp(resolveExpressionValue(node['bare'], ctx), 'Collapsible.bare', 'primitive', false) as import('@wadeck-app/dsl-ui/dist/components/layout/Collapsible.js').CollapsibleProps['bare']
 		const marker = node['marker'] as unknown[] | undefined
+		const wrap = coerceProp(resolveExpressionValue(node['wrap'], ctx), 'Collapsible.wrap', 'primitive', false) as import('@wadeck-app/dsl-ui/dist/components/layout/Collapsible.js').CollapsibleProps['wrap']
+		const trailing = node['trailing'] as unknown[] | undefined
+		const tooltip = node['tooltip'] as unknown[] | undefined
 		return (
-			<Collapsible title={title} header={header ? renderChildren(header, registry, ctx) : null} defaultOpen={defaultOpen} open={open} onOpenChange={onOpenChange} expandable={expandable} id={id} padding={padding} bare={bare} marker={marker ? renderChildren(marker, registry, ctx) : null}>
+			<Collapsible title={title} header={header ? renderChildren(header, registry, ctx) : null} defaultOpen={defaultOpen} open={open} onOpenChange={onOpenChange} expandable={expandable} id={id} padding={padding} bare={bare} marker={marker ? renderChildren(marker, registry, ctx) : null} wrap={wrap} trailing={trailing ? renderChildren(trailing, registry, ctx) : null} tooltip={tooltip ? renderChildren(tooltip, registry, ctx) : null}>
 				{items ? renderChildren(items, registry, ctx) : null}
 			</Collapsible>
 		)
@@ -2208,10 +2211,11 @@ export const LinkEntry: ComponentRegistryEntry = {
 		const label = coerceProp(resolveExpressionValue(node['label'], ctx), 'Link.label', 'string', true) as import('@wadeck-app/dsl-ui/dist/components/navigation/Link.js').LinkProps['label']
 		const external = coerceProp(resolveExpressionValue(node['external'], ctx), 'Link.external', 'primitive', false) as import('@wadeck-app/dsl-ui/dist/components/navigation/Link.js').LinkProps['external']
 		const externalIcon = coerceProp(resolveExpressionValue(node['externalIcon'], ctx), 'Link.externalIcon', 'primitive', false) as import('@wadeck-app/dsl-ui/dist/components/navigation/Link.js').LinkProps['externalIcon']
+		const sameTab = coerceProp(resolveExpressionValue(node['sameTab'], ctx), 'Link.sameTab', 'primitive', false) as import('@wadeck-app/dsl-ui/dist/components/navigation/Link.js').LinkProps['sameTab']
 		const variant = coerceProp(resolveExpressionValue(node['variant'], ctx), 'Link.variant', 'primitive', false) as import('@wadeck-app/dsl-ui/dist/components/navigation/Link.js').LinkProps['variant']
 		const size = coerceProp(resolveExpressionValue(node['size'], ctx), 'Link.size', 'primitive', false) as import('@wadeck-app/dsl-ui/dist/components/navigation/Link.js').LinkProps['size']
 		return (
-			<Link href={href} label={label} external={external} externalIcon={externalIcon} variant={variant} size={size}>
+			<Link href={href} label={label} external={external} externalIcon={externalIcon} sameTab={sameTab} variant={variant} size={size}>
 				{items ? renderChildren(items, registry, ctx) : null}
 			</Link>
 		)
@@ -3187,8 +3191,8 @@ CardEntry.allowedChildren = {"items":["atomic","composite","disposition"]};
 CardEntry.knownKeys = process.env.NODE_ENV !== 'production' ? ["ariaLabel","border","fill","footer","header","items","maxHeight","onClick","padding","ribbonClassName","ribbonIcon","ribbonLabel","ribbonTitle","ribbonVariant","shadow","sticky"] : [];
 CardActionsEntry.knownKeys = process.env.NODE_ENV !== 'production' ? ["items"] : [];
 CardActionsEntry.providesContext = ["ButtonContext"];
-CollapsibleEntry.allowedChildren = {"header":["atomic","composite"],"marker":["atomic"],"items":["atomic","composite","disposition"]};
-CollapsibleEntry.knownKeys = process.env.NODE_ENV !== 'production' ? ["bare","defaultOpen","expandable","header","id","items","marker","onOpenChange","open","padding","title"] : [];
+CollapsibleEntry.allowedChildren = {"header":["atomic","composite"],"marker":["atomic"],"wrap":["atomic"],"trailing":["atomic","composite"],"items":["atomic","composite","disposition"]};
+CollapsibleEntry.knownKeys = process.env.NODE_ENV !== 'production' ? ["bare","defaultOpen","expandable","header","id","items","marker","onOpenChange","open","padding","title","tooltip","trailing","wrap"] : [];
 DialogFooterEntry.knownKeys = process.env.NODE_ENV !== 'production' ? ["items"] : [];
 DialogFooterEntry.providesContext = ["ButtonContext"];
 DividerEntry.knownKeys = process.env.NODE_ENV !== 'production' ? ["label","orientation"] : [];
@@ -3217,7 +3221,7 @@ BackLinkEntry.knownKeys = process.env.NODE_ENV !== 'production' ? ["inline","ite
 BreadcrumbEntry.knownKeys = process.env.NODE_ENV !== 'production' ? ["currentPath","onNavigate"] : [];
 ButtonLinkEntry.knownKeys = process.env.NODE_ENV !== 'production' ? ["disabled","disabledReason","icon","label","size","to","underline","variant"] : [];
 LinkEntry.allowedChildren = {"items":["atomic"]};
-LinkEntry.knownKeys = process.env.NODE_ENV !== 'production' ? ["external","externalIcon","href","items","label","size","variant"] : [];
+LinkEntry.knownKeys = process.env.NODE_ENV !== 'production' ? ["external","externalIcon","href","items","label","sameTab","size","variant"] : [];
 PageTabsEntry.knownKeys = process.env.NODE_ENV !== 'production' ? ["activeTab","onChange","tabs","urlParam"] : [];
 RouterProviderEntry.knownKeys = process.env.NODE_ENV !== 'production' ? ["items"] : [];
 RouterProviderEntry.providesContext = ["RouterContext","UrlParamContext"];

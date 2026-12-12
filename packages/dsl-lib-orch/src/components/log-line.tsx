@@ -1,6 +1,5 @@
 import React from 'react';
-import { HighlightMark } from '@wadeck-app/dsl-ui';
-import { LogLink } from './forks/LogLink.js';
+import { HighlightMark, Link } from '@wadeck-app/dsl-ui';
 
 // Matches file:/// URLs, http(s) URLs, and Windows absolute paths with known extensions.
 // The drive letter must not be the end of a word (the tail of "ERROR" is not a drive): nothing alphanumeric before it.
@@ -83,9 +82,10 @@ export function renderLogLine(
   for (const m of text.matchAll(URL_RE)) {
     nodes.push(...piece(at, m.index));
     nodes.push(
-      <LogLink key={key++} href={openHref(m[0], apiBase)} target={isLocalFile(m[0]) ? '_self' : '_blank'}>
+      // A local file opens in the same tab (sameTab), an address in a new one; the link keeps the colour of the log line.
+      <Link key={key++} href={openHref(m[0], apiBase)} label={m[0]} external sameTab={isLocalFile(m[0])} externalIcon={false} size="inherit" variant="inherit">
         {piece(m.index, m.index + m[0].length)}
-      </LogLink>,
+      </Link>,
     );
     at = m.index + m[0].length;
   }
