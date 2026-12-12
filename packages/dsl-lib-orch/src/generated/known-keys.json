@@ -295,9 +295,10 @@
       "running"
     ],
     "uses": [
-      "DimmableRow",
+      "HorizontalStack",
       "Progress",
-      "Text"
+      "Text",
+      "Tooltip"
     ]
   },
   "JobStatusBadge": {
@@ -346,7 +347,8 @@
       "log"
     ],
     "uses": [
-      "BackCrumbRow"
+      "BackLink",
+      "Text"
     ]
   },
   "LogViewer": {

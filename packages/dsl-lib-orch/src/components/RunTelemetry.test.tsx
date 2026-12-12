@@ -92,6 +92,19 @@ describe('RunTelemetry - the chart', () => {
     expect(screen.getByText('hard 600 MB')).toBeInTheDocument();
   });
 
+  it('keeps the longest limit label inside the chart: at 10px a character is about 5.6 units wide', async () => {
+    fetchMock.mockResolvedValue(reply(data({ soft: { cpuPct: 30, ramMb: 300 }, hard: { cpuPct: 60, ramMb: 435.5 } })));
+
+    const { container } = render(<RunTelemetry jobId="j1" run={RUN} />);
+    await screen.findByRole('img');
+
+    const label = screen.getByText('hard 435.5 MB');
+    const svg = container.querySelector('svg')!;
+    const width = Number(svg.getAttribute('viewBox')!.split(' ')[2]);
+    const needed = Number(label.getAttribute('x')) + label.textContent!.length * 5.6;
+    expect(needed).toBeLessThanOrEqual(width);
+  });
+
   it('says there are no budget lines, rather than drawing none silently', async () => {
     fetchMock.mockResolvedValue(reply(data()));
 

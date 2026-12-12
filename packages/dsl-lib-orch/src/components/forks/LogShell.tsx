@@ -60,12 +60,12 @@ const FRAME_CLS   = 'flex flex-1 min-h-0 flex-col bg-bg rounded-b';
 
 // The narrow column matches PageContent's own default (xl / max-w-6xl), so turning the toggle off restores exactly the page that
 // existed before it. The page itself is set to `full` and delegates the decision here: two places claiming the width is how they
-// would drift. BackCrumbRow shares it, so the row and the pane stay aligned.
+// would drift. The breadcrumb row asks BackLink for `xl` or `full`, so the row and the pane stay aligned.
 const NARROW_CLS = 'mx-auto w-full max-w-6xl';
 const WIDE_CLS   = 'w-full';
 
 /** The container class of the log page for the width preference (`wide` comes from useWidePane). */
-export function widthClass(wide: boolean): string {
+function widthClass(wide: boolean): string {
   return wide ? WIDE_CLS : NARROW_CLS;
 }
 

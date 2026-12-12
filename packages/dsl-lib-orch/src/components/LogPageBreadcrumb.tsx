@@ -1,6 +1,6 @@
 import React from 'react';
+import { BackLink, Text } from '@wadeck-app/dsl-ui';
 import { useWidePane } from './log-pane-width.js';
-import { BackCrumbRow } from './forks/BackCrumbRow.js';
 import { appPath } from '../runtime-config.js';
 
 // One row: back link, job name, page kind. Replaces a stacked back link, a text-2xl page title and a "Logs"
@@ -22,14 +22,13 @@ export interface LogPageBreadcrumbProps {
  */
 export function LogPageBreadcrumb({ jobId, jobLabel }: LogPageBreadcrumbProps): React.ReactElement {
   // Follows the pane's width so the two stay aligned. The page asks PageContent for `full`, so without this
-  // the arrow would sit at the viewport edge while the pane below it was centred.
+  // the arrow would sit at the viewport edge while the pane below it was centred. The narrow column is PageContent's own
+  // default (`xl`), which is what the pane (LogShell) uses when the preference is off.
   const [widePane] = useWidePane();
   return (
-    <BackCrumbRow
-      to={appPath(`/jobs/${jobId}`)}
-      crumbs={[jobLabel ?? jobId, 'Logs']}
-      wide={widePane}
-      data-testid="log-breadcrumb"
-    />
+    <BackLink to={appPath(`/jobs/${jobId}`)} maxWidth={widePane ? 'full' : 'xl'}>
+      <Text size="sm" weight="medium" truncate text={jobLabel ?? jobId} />
+      <Text size="sm" tone="muted" text="Logs" />
+    </BackLink>
   );
 }

@@ -1,7 +1,6 @@
 import React, { useRef } from 'react';
-import { Progress, Text, formatDurationText, formatRemainingText, useTickingClock } from '@wadeck-app/dsl-ui';
+import { HorizontalStack, Progress, Text, Tooltip, formatDurationText, formatRemainingText, useTickingClock } from '@wadeck-app/dsl-ui';
 import type { ProgressEstimate } from '../types.js';
-import { DimmableRow } from './forks/DimmableRow.js';
 
 export interface JobProgressProps {
   /** The `progress` of GET /api/jobs/{id}. Nothing is rendered for null/absent: the job has no open run, or the first poll has not answered yet. */
@@ -172,27 +171,25 @@ export function JobProgress({ progress, nowMs, fill = false }: JobProgressProps)
     // The reason can be several sentences (one per strategy): the daemon's short summary when it has one, one truncated
     // line in every layout, the whole reason in the tooltip.
     return (
-      <DimmableRow data-progress-state="none" fill={fill} tooltip={progress.reason}>
-        <Text text={noEstimateText(progress)} tone="muted" size="xs" truncate maxWidth={fill ? undefined : 'xl'} />
-      </DimmableRow>
+      <Tooltip content={progress.reason} fill={fill}>
+        <HorizontalStack as="span" gap="gap-2" data-progress-state="none" data-fill={fill ? 'true' : undefined}>
+          <Text text={noEstimateText(progress)} tone="muted" size="xs" truncate maxWidth={fill ? undefined : 'xl'} />
+        </HorizontalStack>
+      </Tooltip>
     );
   }
 
   const fullDetail = `${detail}${low ? ' - low confidence' : ''}`;
 
   return (
-    <DimmableRow
-      data-progress-state={state}
-      data-confidence={progress.confidence}
-      dimmed={low}
-      fill={fill}
-      // On a card the row is one truncated line: the tooltip carries the low confidence the visible text leaves out.
-      tooltip={fill ? fullTooltip(tooltip, low) : tooltip}
-    >
-      <Progress value={pct} layout="inline" size="sm" showValue valueLabel={`${pct}%`} />
-      {/* On a card the row is one truncated line: the faded bar, the ~ and the tooltip already say 'low confidence'. */}
-      <Text text={fill ? detail : fullDetail} tone="muted" size="xs" truncate={fill} data={{ 'progress-detail': true }} />
-    </DimmableRow>
+    // On a card the row is one truncated line: the tooltip carries the low confidence the visible text leaves out.
+    <Tooltip content={fill ? fullTooltip(tooltip, low) : tooltip} fill={fill}>
+      <HorizontalStack as="span" gap="gap-2" data-progress-state={state} data-confidence={progress.confidence} data-fill={fill ? 'true' : undefined} dimmed={low}>
+        <Progress value={pct} layout="inline" size="sm" showValue valueLabel={`${pct}%`} />
+        {/* On a card the row is one truncated line: the faded bar, the ~ and the tooltip already say 'low confidence'. */}
+        <Text text={fill ? detail : fullDetail} tone="muted" size="xs" truncate={fill} data={{ 'progress-detail': true }} />
+      </HorizontalStack>
+    </Tooltip>
   );
 }
 

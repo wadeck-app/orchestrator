@@ -51,7 +51,8 @@ export function summarize(data: RunTelemetryData): string {
     + (data.end ? `, ${describeEndReason(data.end.reason, 'finished')}` : ', still running') + '.';
 }
 
-const RIGHT = 70;
+// Room for "hard 1234.5 MB" at 10px (about 5.6 units a character) after the plot.
+const RIGHT = 84;
 const PLOT_W = plotWidth(RIGHT);
 const TICKS = [0, 0.25, 0.5, 0.75, 1];
 

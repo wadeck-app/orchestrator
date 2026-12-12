@@ -1,8 +1,7 @@
 import React from 'react';
-import { Text } from '@wadeck-app/dsl-ui';
+import { HorizontalStack, Text, Tooltip } from '@wadeck-app/dsl-ui';
 import { useProgressNow, viewProgress } from './JobProgress.js';
 import type { JobProgressCellProps } from './JobProgressBarCell.js';
-import { DimmableRow } from './forks/DimmableRow.js';
 
 /*
  * The end-time cell of the job list view, for a running job. It reads the estimate exactly as JobProgress does (same clock, same
@@ -20,22 +19,21 @@ export function JobEtaCell({ progress, nowMs }: JobProgressCellProps): React.Rea
   const { state, detail, low, tooltip } = viewProgress(progress, now);
   if (state === 'none') {
     return (
-      <DimmableRow data-progress-state="none" tooltip={progress.reason}>
-        <Text text={detail} tone="muted" size="xs" truncate maxWidth="2xs" />
-      </DimmableRow>
+      <Tooltip content={progress.reason}>
+        <HorizontalStack as="span" gap="gap-2" data-progress-state="none">
+          <Text text={detail} tone="muted" size="xs" truncate maxWidth="2xs" />
+        </HorizontalStack>
+      </Tooltip>
     );
   }
   return (
-    <DimmableRow
-      data-progress-state={state}
-      data-confidence={progress.confidence}
-      dimmed={low}
-      tooltip={low ? `${tooltip} - low confidence` : tooltip}
-    >
-      {/* The fade alone reads as two colours for no reason; the card's non-filled row says it in words too. */}
-      {state === 'estimate'
-        ? <Text text={low ? `${detail} - low confidence` : detail} tone="muted" size="xs" />
-        : <Text text={detail} tone="muted" size="xs" truncate maxWidth="2xs" />}
-    </DimmableRow>
+    <Tooltip content={low ? `${tooltip} - low confidence` : tooltip}>
+      <HorizontalStack as="span" gap="gap-2" data-progress-state={state} data-confidence={progress.confidence} dimmed={low}>
+        {/* The fade alone reads as two colours for no reason; the card's non-filled row says it in words too. */}
+        {state === 'estimate'
+          ? <Text text={low ? `${detail} - low confidence` : detail} tone="muted" size="xs" />
+          : <Text text={detail} tone="muted" size="xs" truncate maxWidth="2xs" />}
+      </HorizontalStack>
+    </Tooltip>
   );
 }

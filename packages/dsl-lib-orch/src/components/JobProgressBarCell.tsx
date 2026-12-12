@@ -1,8 +1,7 @@
 import React from 'react';
-import { Progress, Text } from '@wadeck-app/dsl-ui';
+import { HorizontalStack, Progress, Text, Tooltip } from '@wadeck-app/dsl-ui';
 import type { ProgressEstimate } from '../types.js';
 import { useProgressNow, viewProgress } from './JobProgress.js';
-import { DimmableRow } from './forks/DimmableRow.js';
 
 /*
  * The bar cell of the job list view, for a running job. It reads the estimate exactly as JobProgress does (same clock, same
@@ -30,13 +29,10 @@ export function JobProgressBarCell({ progress, nowMs }: JobProgressCellProps): R
     return DASH;
   }
   return (
-    <DimmableRow
-      data-progress-state={state}
-      data-confidence={progress.confidence}
-      dimmed={low}
-      tooltip={low ? `${tooltip} - low confidence` : tooltip}
-    >
-      <Progress value={pct} layout="inline" size="sm" showValue valueLabel={`${pct}%`} />
-    </DimmableRow>
+    <Tooltip content={low ? `${tooltip} - low confidence` : tooltip}>
+      <HorizontalStack as="span" gap="gap-2" data-progress-state={state} data-confidence={progress.confidence} dimmed={low}>
+        <Progress value={pct} layout="inline" size="sm" showValue valueLabel={`${pct}%`} />
+      </HorizontalStack>
+    </Tooltip>
   );
 }

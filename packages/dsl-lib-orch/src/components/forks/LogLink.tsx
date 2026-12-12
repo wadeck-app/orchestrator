@@ -3,7 +3,7 @@ import React from 'react';
 /**
  * @fork
  * @upstream TextLink
- * @lacks an anchor whose content is nodes: dsl-ui Link `variant: inherit` + `externalIcon: false` gives the look (colour of the line, underlined), but its `label` is a string, so the search highlight (HighlightMark pieces drawn inside a link) is impossible; it also forces text-sm where a log line keeps the size of its line
+ * @lacks a same-page anchor with an absolute href: dsl-ui Link (569: `children`, `size: inherit`, `variant: inherit`, `externalIcon: false`) covers the look and the search highlight, but a local file goes through `<apiBase>/api/open?...` in the same tab (`target _self`), and Link rejects an absolute URL unless `external` is set, which forces `target _blank` (checked: 4 LogViewer tests fail, "[Link] href ignored: an internal link must be an absolute app path ...")
  * @considered Link, ButtonLink, Badge, Text, Breadcrumb
  */
 export interface LogLinkProps {
