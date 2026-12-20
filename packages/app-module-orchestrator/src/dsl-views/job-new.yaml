@@ -5,6 +5,8 @@ $actions:
     $type: http
     url: POST /api/modules/orchestrator/api/jobs
     successMessage: Job created
+    # The form shows the refusal itself, next to the fields: no second notice for the same failure.
+    notifyFailure: false
     then: goList
   goList:
     $type: navigate

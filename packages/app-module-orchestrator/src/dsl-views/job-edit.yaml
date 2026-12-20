@@ -13,6 +13,8 @@ $actions:
     $type: http
     url: PUT /api/modules/orchestrator/api/jobs/{id}
     successMessage: Job saved
+    # The form shows the refusal itself, next to the fields: no second notice for the same failure.
+    notifyFailure: false
     then: goList
   # To the list, not back to the job: the same destination as a create, so saving a job always
   # lands in the same place.

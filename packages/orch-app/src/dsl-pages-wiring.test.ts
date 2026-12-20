@@ -54,6 +54,8 @@ function readKeysByType(): Map<string, Set<string>> {
 
 const readKeys = readKeysByType();
 
+const DECLARATION_KEYS = new Set(['$actions', '$sources', '$queries']);
+
 /** Every node in a page tree, depth-first. */
 function walk(node: unknown, out: Node[] = []): Node[] {
   if (Array.isArray(node)) {
@@ -67,7 +69,8 @@ function walk(node: unknown, out: Node[] = []): Node[] {
   if (typeof obj['$type'] === 'string') {
     out.push(obj);
   }
-  Object.values(obj).forEach(v => walk(v, out));
+  // `$actions` / `$sources` / `$queries` entries carry a `$type` too (http, navigate): a host type, not a component.
+  Object.entries(obj).filter(([key]) => !DECLARATION_KEYS.has(key)).forEach(([, v]) => walk(v, out));
   return out;
 }
 
@@ -117,7 +120,7 @@ describe('every $type used by a page is registered', () => {
 describe('every prop a page sets is a prop the component receives', () => {
   // Conventions handled by the engine, not passed through to the component.
   // `bind` is read by the generated wrapper of a bindable component (page variable in `$vars`), outside its render.
-  const ENGINE_KEYS = new Set(['$type', '$id', '$outputs', '$route', '$sources', '$brains', '$vars', '$reload', '$brain', 'bind']);
+  const ENGINE_KEYS = new Set(['$type', '$id', '$outputs', '$route', '$sources', '$brains', '$vars', '$actions', '$queries', '$reload', '$brain', 'bind']);
 
   it.each(pageFiles)('%s sets no prop the registry entry ignores', file => {
     const ignored: string[] = [];
@@ -247,7 +250,7 @@ function entriesOf(page: Node, key: string): [string, Node][] {
 // Keys the engine consumes itself. Every other key on a brain is a URL parameter, so it is dead
 // weight unless the template names it.
 const BRAIN_ENGINE_KEYS = new Set(['$brain', '$reload', '$outputs', '_event', 'url', 'body', 'to', 'route', 'varName', 'value']);
-// A source written with `$type` is read by a registered source type (httpSource.ts); an entry without it is the legacy shape.
+// A source written with `$type` is read by a registered source type (the SDK host-types); an entry without it is the legacy shape.
 const SOURCE_TYPES = new Set(['http']);
 const SOURCE_KEYS = new Set(['$type', 'url', 'poll', 'params', 'strictParams', 'cache']);
 
@@ -470,14 +473,18 @@ describe('the new checks are looking at something', () => {
   it('finds brains, sources and declared outputs across the pages', () => {
     const all = [...pages.values()];
     const brains = all.flatMap(p => entriesOf(p, '$brains'));
+    const actions = all.flatMap(p => entriesOf(p, '$actions'));
     const sources = all.flatMap(p => entriesOf(p, '$sources'));
     const outputs = all.flatMap(p => walk(p).filter(n => n['$outputs'] !== undefined));
 
-    expect(brains.length).toBeGreaterThan(15);
+    // Only the search variable is still written by a brain (no replacement yet for a search box).
+    expect(brains.length).toBeGreaterThanOrEqual(1);
+    expect(actions.length).toBeGreaterThan(10);
     expect(sources.length).toBeGreaterThan(5);
-    expect(outputs.length).toBeGreaterThan(5);
+    // The search box is the one node left that publishes an output.
+    expect(outputs.length).toBeGreaterThanOrEqual(1);
     // A page with a templated url has to be in the set, or the placeholder checks never run.
-    expect(brains.some(([, d]) => placeholders(d['url'] ?? d['to'] ?? d['route']).length > 0)).toBe(true);
+    expect(actions.some(([, d]) => placeholders(d['url'] ?? d['to']).length > 0)).toBe(true);
   });
 
   it('extracts route parameters and placeholders', () => {
@@ -487,26 +494,78 @@ describe('the new checks are looking at something', () => {
   });
 });
 
+/** The names of the handlers a page's nodes use: `onCancel: $cancel` gives `cancel`. */
+function handlerRefs(page: Node): { prop: string; name: string }[] {
+  const out: { prop: string; name: string }[] = [];
+  for (const node of walk(page)) {
+    for (const [prop, value] of Object.entries(node)) {
+      const m = typeof value === 'string' ? /^\$([A-Za-z]\w*)$/.exec(value) : null;
+      if (m && !['type', 'id', 'route', 'sources', 'vars', 'outputs', 'brains', 'ctx'].includes(m[1]!)) {
+        out.push({ prop, name: m[1]! });
+      }
+    }
+  }
+  return out;
+}
+
+// `$type: http` and `$type: navigate` come from the SDK host-types; an entry with no `$type` and no url only reloads sources.
+const ACTION_TYPES = new Set(['http', 'navigate']);
+
+describe('every action of a page is one the host runs', () => {
+  it.each(pageFiles)('%s declares only known action types, with the keys each needs', file => {
+    const problems: string[] = [];
+    for (const [name, decl] of entriesOf(pages.get(file)!, '$actions')) {
+      const type = decl['$type'];
+      if (type === undefined) {
+        if (decl['reloadSources'] === undefined || decl['url'] !== undefined) {
+          problems.push(`${name}: no $type: only a reloadSources entry may omit it`);
+        }
+      } else if (!ACTION_TYPES.has(String(type))) {
+        problems.push(`${name}: unknown action type ${String(type)}`);
+      } else if (type === 'http' && !/^[A-Z]+ \//.test(String(decl['url']))) {
+        problems.push(`${name}: url must be "METHOD /path", got ${String(decl['url'])}`);
+      } else if (type === 'navigate' && !/^\/(?![/\\])/.test(String(decl['to']))) {
+        problems.push(`${name}: to must be a path of the app, got ${String(decl['to'])}`);
+      }
+    }
+    expect(problems).toEqual([]);
+  });
+
+  it.each(pageFiles)('%s: every "then" and every handler a node uses names an action of the page', file => {
+    const page = pages.get(file)!;
+    const declared = new Set(entriesOf(page, '$actions').map(([name]) => name));
+    const problems: string[] = [];
+    for (const [name, decl] of entriesOf(page, '$actions')) {
+      const then = decl['then'];
+      if (then !== undefined && (typeof then !== 'string' || !declared.has(then) || then === name)) {
+        problems.push(`${name}: then ${String(then)} is not another action of the page`);
+      }
+    }
+    for (const { prop, name } of handlerRefs(page)) {
+      if (!declared.has(name)) {
+        problems.push(`${prop}: $${name} is not an action of the page (declared: ${[...declared].join(', ') || 'none'})`);
+      }
+    }
+    expect(problems).toEqual([]);
+  });
+});
+
 describe('a Cancel navigation can fill its own address', () => {
-  // The cancel event carries no payload: `to: /jobs/{id}` is filled by the route param of the page (a navigate brain merges
-  // them) or by a value the brain names. A route value named in the brain (`id: $route...`) is not resolved there and
-  // reaches the address as literal text, so it is refused.
-  it('gives every placeholder of a cancel brain\'s address a value of its own', () => {
+  // A cancel event carries no payload: `to: /jobs/{id}` is filled by the route param of the page, so a placeholder with no route
+  // param behind it would send the user to "/jobs/".
+  it('gives every placeholder of a cancel action\'s address a route param', () => {
     const checked: string[] = [];
     for (const [file, page] of pages) {
-      const brains = (page['$brains'] ?? {}) as Record<string, Node>;
-      for (const [name, brain] of Object.entries(brains)) {
-        const event = String(brain['_event'] ?? '');
-        const to = String(brain['to'] ?? '');
-        if (!event.endsWith('.onCancel')) { continue; }
-        for (const match of to.matchAll(/\{(\w+)\}/g)) {
-          checked.push(`${file}:${name}:${match[1]}`);
-          expect(String(brain[match[1]!] ?? ''), `${file}: brain ${name} names a route value for {${match[1]}}: it is not resolved in a brain`).not.toMatch(/^\$route\./);
-          expect(routeParams(page).has(match[1]!) || brain[match[1]!] !== undefined, `${file}: brain ${name} navigates to ${to} but nothing fills {${match[1]}}`).toBe(true);
+      const actions = new Map(entriesOf(page, '$actions'));
+      for (const { prop, name } of handlerRefs(page)) {
+        if (prop !== 'onCancel') { continue; }
+        for (const p of placeholders(actions.get(name)?.['to'])) {
+          checked.push(`${file}:${name}:${p}`);
+          expect(routeParams(page).has(p), `${file}: action ${name} navigates to ${String(actions.get(name)?.['to'])} but the page has no route param {${p}}`).toBe(true);
         }
       }
     }
-    expect(checked.length, 'no cancel brain with a placeholder was found: the check looks at nothing').toBeGreaterThan(0);
+    expect(checked.length, 'no cancel action with a placeholder was found: the check looks at nothing').toBeGreaterThan(0);
   });
 });
 

@@ -8,38 +8,31 @@ $sources:
     params:
       id: $route.id
 
-$brains:
+$actions:
+  # {id} is the route param. The outcome is reported by the host: a failure with the server's message, and the success message.
   updateJob:
-    $brain: $brains.$http.put
+    $type: http
     url: PUT /api/jobs/{id}
-    body: $outputs.jobForm.onSubmit
-    $outputs: [id]
+    successMessage: Job saved
+    # The form shows the refusal itself, next to the fields: no second notice for the same failure.
+    notifyFailure: false
+    then: goList
   # To the list, not back to the job: the same destination as a create, so saving a job always
-  # lands in the same place. Waiting on $brains.updateJob.id is what could never fire before.
-  navigateAfterUpdate:
-    $brain: $brains.$ctx.navigate
+  # lands in the same place.
+  goList:
+    $type: navigate
     to: /
-    id: $brains.updateJob.id
-  navigateCancel:
-    $brain: $brains.$ctx.navigate
+  cancel:
+    $type: navigate
     to: /jobs/{id}
-    # {id} is the route param: a navigate brain merges the route params itself. Naming it here as a route value
-    # would send that text literally (only outputs, sources, vars and brains values resolve in a brain).
-    _event: $outputs.jobForm.onCancel
 
 $type: PageContent
 sections:
   - $type: BackLink
     label: Back to job
-  - $type: MutationFeedback
-    pending: $brains.updateJob.$pending
-    error: $brains.updateJob.$error
-    successMessage: Job saved
   - $type: JobFormSection
-    $id: jobForm
     jobId: $route.id
     initial: $sources.jobData
-    saving: $brains.updateJob.$pending
-    $outputs:
-      onSubmit: [formData]
-      onCancel: []
+    saving: $ctx.$actionPending.updateJob
+    onSubmit: $updateJob
+    onCancel: $cancel

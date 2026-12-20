@@ -18,57 +18,33 @@ $brains:
     _event: $outputs.jobSearchBar.onChange
 
 
+$actions:
+  # The grid runs the bulk actions itself: they fan out over several jobs, which one action url cannot
+  # express. It tells the page when the fan-out is done, so the list refreshes at once rather than after
+  # the next 30s poll. Run now is posted by the grid too: a job at its concurrency limit answers 200 with a
+  # body saying nothing started, which an action could not tell from a started run.
+  reloadJobs:
+    reloadSources: [jobs]
+  # The grid hands over one object, { id, action: enable | disable }: it is the body of the action, and its
+  # two fields fill {id} and {action} of the url.
   toggleJob:
-    $brain: $brains.$http.post
+    $type: http
     url: POST /api/jobs/{id}/{action}
-    id: $outputs.jobGrid.onToggle.id
-    action: $outputs.jobGrid.onToggle.action
-    _event: $outputs.jobGrid.onToggle
-    $reload: [jobs]
-
-  navigateToJob:
-    $brain: $brains.$ctx.navigate
-    route: /jobs/{id}
-    id: $outputs.jobGrid.onJobClick
-    _event: $outputs.jobGrid.onJobClick
-
-  # The grid runs the bulk actions itself: an $http brain takes one URL, so "delete these four" has
-  # no single-brain form. It signals here when the fan-out is done, so the list refreshes at once
-  # rather than after the next 30s poll.
-  reloadAfterBulk:
-    $brain: $brains.$ctx.reload
-    _event: $outputs.jobGrid.onAfterBulk
-    $reload: [jobs]
-
-  # Run now is posted by the grid itself, not by a brain: a job at its concurrency limit answers 200
-  # with a body saying nothing started, which a brain cannot read and would show as a started run.
-  # The grid shows the outcome and signals here once it has settled.
-  reloadAfterTrigger:
-    $brain: $brains.$ctx.reload
-    _event: $outputs.jobGrid.onAfterTrigger
-    $reload: [jobs]
-
-  # A running job past its estimated end: the list would only notice the run ended at its next 30 s poll.
-  reloadWhenRunOverdue:
-    $brain: $brains.$ctx.reload
-    _event: $outputs.jobGrid.onRefreshWanted
-    $reload: [jobs]
-
-  navigateToNewJob:
-    $brain: $brains.$ctx.navigate
-    route: /jobs/new
-    _event: $outputs.jobGrid.onAddJob
+    strictParams: true
+    reloadSources: [jobs]
+  openJob:
+    $type: navigate
+    to: /jobs/{id}
+    strictParams: true
+  newJob:
+    $type: navigate
+    to: /jobs/new
 
 $type: PageContent
 sections:
-  # Consumes the flash a save left behind. The form pages redirect here, and the navigate brain
-  # assigns window.location.href - a full page load - so the confirmation has to be picked up on
-  # arrival rather than shown before leaving.
-  - $type: MutationFeedback
   - $type: PageHeader
     title: Orchestrator Dashboard
   - $type: JobCardGrid
-    $id: jobGrid
     items: $sources.jobs
     # Set when the jobs could not be loaded: said instead of a spinner that never ends.
     loadError: $ctx.$sourceErrors.jobs
@@ -90,12 +66,12 @@ sections:
           onChange: [value]
       - $type: JobFilterChips
         bind: filter
-    $outputs:
-      onAfterTrigger: [_]
-      onRefreshWanted: [_]
-      onToggle: [id, action]
-      onJobClick: [id]
-      onAddJob: [_]
-      onAfterBulk: [_]
+    onAfterTrigger: $reloadJobs
+    # A running job past its estimated end: the list would only notice the run ended at its next 30 s poll.
+    onRefreshWanted: $reloadJobs
+    onAfterBulk: $reloadJobs
+    onAddJob: $newJob
+    onToggleJob: $toggleJob
+    onOpenJob: $openJob
   # The page footer: the daemon behind the grid (version, uptime, supervisor, timers). Reads /api/daemon itself.
   - $type: DaemonStatus

@@ -9,64 +9,48 @@ $sources:
       id: $route.id
     poll: 30s
 
-$brains:
+$actions:
   # Run now is posted by the component itself: a job at its concurrency limit answers 200 with a body
-  # saying nothing started, which a brain cannot read and would show as a started run.
-  reloadAfterTrigger:
-    $brain: $brains.$ctx.reload
-    _event: $outputs.jobActions.onAfterTrigger
-    $reload: [jobData]
-
+  # saying nothing started, which an action could not tell from a started run. The component only tells
+  # the page it is done.
+  reloadJob:
+    reloadSources: [jobData]
   killJob:
-    $brain: $brains.$http.post
+    $type: http
     url: POST /api/jobs/{id}/kill
-    _event: $outputs.jobActions.onKill
-    $reload: [jobData]
-
+    reloadSources: [jobData]
   deleteJob:
-    $brain: $brains.$http.delete
+    $type: http
     url: DELETE /api/jobs/{id}
-    _event: $outputs.jobActions.onDelete
-
-  navigateAfterDelete:
-    $brain: $brains.$ctx.navigate
+    then: goList
+  goList:
+    $type: navigate
     to: /
-    _event: $outputs.jobActions.onDelete
-
-  navigateViewLogs:
-    $brain: $brains.$ctx.navigate
+  viewLogs:
+    $type: navigate
     to: /jobs/{id}/logs
-    _event: $outputs.jobActions.onViewLogs
-
-  navigateEdit:
-    $brain: $brains.$ctx.navigate
+  edit:
+    $type: navigate
     to: /jobs/{id}/edit
-    _event: $outputs.jobActions.onEdit
 
 $type: PageContent
 sections:
   - $type: BackLink
     to: /
     label: Back to jobs
-  # Reports a kill or a delete the brain could not carry out. Without it the brain's rejection
-  # reached only the console: the request failed, the page reloaded, and the reader was told nothing.
-  - $type: MutationFeedback
-    error: $brains.killJob.$error
   - $type: PageHeader
     title: $sources.jobData.job.label
   - $type: RunningBannerDetail
-    $id: jobActions
     jobId: $route.id
     job: $sources.jobData.job
     runHistory: $sources.jobData.runHistory
     # Progress and ETA of the running job, polled with the job (30 s); the component counts down between polls.
     progress: $sources.jobData.progress
-    $outputs:
-      onAfterTrigger: [_]
-      onKill: [_]
-      onDelete: [_]
-      onViewLogs: [_]
-      onEdit: [_]
+    onAfterTrigger: $reloadJob
+    onKill: $killJob
+    onDelete: $deleteJob
+    onViewLogs: $viewLogs
+    onEdit: $edit
   - $type: JobConfigDisplay
     job: $sources.jobData.job
   - $type: Section
