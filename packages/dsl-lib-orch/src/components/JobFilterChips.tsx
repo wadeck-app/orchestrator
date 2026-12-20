@@ -9,8 +9,10 @@ import { FilterChips } from '@wadeck-app/dsl-ui';
 export type JobFilterType = 'all' | 'cron' | 'startup' | 'once' | 'manual' | 'failed' | 'past-once';
 
 export interface JobFilterChipsProps {
-  selected?: JobFilterType;
-  onChange?: (f: JobFilterType) => void;
+  /** The selected filter. Written by `bind: <var>` in a view: the page reads and writes that `$vars` entry. */
+  // A string, as every bound field: the page variable holds whatever the view wrote; an unknown value shows no chip selected.
+  value?: string;
+  onChange?: (value: string) => void;
 }
 
 // The only orchestrator-specific part: which filters a job list offers. The chip row
@@ -36,14 +38,16 @@ const OPTIONS: { value: JobFilterType; label: string }[] = [
  *
  * @registryCategory atomic
  * @registryTags filter chips jobs type
+ * @registryBind formData onChange
  */
-export function JobFilterChips({ selected = 'all', onChange }: JobFilterChipsProps): React.ReactElement {
+export function JobFilterChips({ value = 'all', onChange }: JobFilterChipsProps): React.ReactElement {
   return (
     <FilterChips
       bind="type"
       mode="single"
       options={OPTIONS}
-      value={[selected]}
+      // A bound page variable that is not set yet reads as '': that is "All", not "no chip selected".
+      value={[(value || 'all') as JobFilterType]}
       onChange={values => {
         const next = values[0];
         if (next) {

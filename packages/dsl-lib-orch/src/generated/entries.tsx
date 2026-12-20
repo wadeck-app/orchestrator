@@ -753,6 +753,20 @@ function TimePickerWithContext({ node, ctx }: RegistryRenderProps) {
 		)
 }
 
+function JobFilterChipsWithContext({ node, ctx }: RegistryRenderProps) {
+		const bind = node['bind'] as string
+		const formCtx = useFormContext()
+		const scopedData = formCtx?.formData ?? (ctx['formData'] ?? ctx['row']) as Record<string, unknown> | undefined
+		const scopedChange = formCtx?.onChange ?? ctx['onChange'] as ((key: string, v: unknown) => void) | undefined
+		// No Form and no table row around the field: it is bound to the page variables ($vars), written through $setVar.
+		const pageVars = scopedData === undefined && scopedChange === undefined
+		const formData = pageVars ? ctx['$vars'] as Record<string, unknown> | undefined : scopedData
+		const onChange = pageVars ? ctx['$setVar'] as ((key: string, v: unknown) => void) | undefined : scopedChange
+		return (
+			<JobFilterChips value={String(formData?.[bind] ?? '')} onChange={(v) => onChange?.(bind, v)} />
+		)
+}
+
 export const ActionButtonEntry: ComponentRegistryEntry = {
 	name: 'ActionButton', category: 'atomic', tags: ["button","action","action-bar-item"],
 	nodeSchema: null as never,
@@ -2810,11 +2824,7 @@ export const JobConfigDisplayEntry: ComponentRegistryEntry = {
 export const JobFilterChipsEntry: ComponentRegistryEntry = {
 	name: 'JobFilterChips', category: 'atomic', tags: ["filter","chips","jobs","type"],
 	nodeSchema: null as never,
-	render: ({ node, ctx }: RegistryRenderProps) => {
-		const selected = coerceProp(resolveExpressionValue(node['selected'], ctx), 'JobFilterChips.selected', 'primitive', false) as import('../components/JobFilterChips.js').JobFilterChipsProps['selected']
-		const onChange = coerceProp(resolveExpressionValue(node['onChange'], ctx), 'JobFilterChips.onChange', 'function', false) as import('../components/JobFilterChips.js').JobFilterChipsProps['onChange']
-		return <JobFilterChips selected={selected} onChange={onChange} />
-	},
+	render: (props: RegistryRenderProps) => <JobFilterChipsWithContext {...props} />,
 }
 
 export const JobFormEntry: ComponentRegistryEntry = {
@@ -3354,7 +3364,7 @@ JobCardEntry.knownKeys = process.env.NODE_ENV !== 'production' ? ["consecutiveFa
 JobCardGridEntry.allowedChildren = {"filters":["filter","atomic","composite","layout"]};
 JobCardGridEntry.knownKeys = process.env.NODE_ENV !== 'production' ? ["filter","filters","items","loadError","onAddJob","onAfterBulk","onAfterTrigger","onBulkDelete","onBulkDisable","onBulkEnable","onBulkTrigger","onExport","onImport","onJobClick","onOpenJob","onRefreshWanted","onToggle","onToggleJob","search","uptimeMap"] : [];
 JobConfigDisplayEntry.knownKeys = process.env.NODE_ENV !== 'production' ? ["job"] : [];
-JobFilterChipsEntry.knownKeys = process.env.NODE_ENV !== 'production' ? ["onChange","selected"] : [];
+JobFilterChipsEntry.knownKeys = process.env.NODE_ENV !== 'production' ? ["bind"] : [];
 JobFormEntry.knownKeys = process.env.NODE_ENV !== 'production' ? ["busy","initial","onCancel","onSubmit"] : [];
 JobFormSectionEntry.knownKeys = process.env.NODE_ENV !== 'production' ? ["initial","jobId","onCancel","onSubmit","saving"] : [];
 JobProgressEntry.knownKeys = process.env.NODE_ENV !== 'production' ? ["fill","nowMs","progress"] : [];

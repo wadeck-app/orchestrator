@@ -107,10 +107,6 @@ $brains:
     $brain: $brains.$ctx.setVar
     varName: search
     value: $outputs.jobSearchBar.onChange
-  updateFilter:
-    $brain: $brains.$ctx.setVar
-    varName: filter
-    value: $outputs.jobFilterChips.onChange
 
 $type: PageContent
 sections:
@@ -121,10 +117,7 @@ sections:
     $outputs:
       onChange: [value]
   - $type: JobFilterChips
-    $id: jobFilterChips
-    selected: $vars.filter
-    $outputs:
-      onChange: [selected]
+    bind: filter
   - $type: JobCardGrid
     $id: jobGrid
     items: $sources.jobs

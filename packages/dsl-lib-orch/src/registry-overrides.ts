@@ -141,12 +141,6 @@ export function applyRegistryOverrides(registry: ComponentRegistry): void {
     jsb.render = (props) => (props.node['value'] === undefined ? wired({ ...props, node: { ...props.node, value: '' } }) : wired(props));
   }
 
-  // JobFilterChips: expose onChange as DSL $output (wires $vars.filter updates)
-  const jfc = registry['JobFilterChips'];
-  if (jfc) {
-    jfc.render = withOutputCallbacks(jfc.render, ['onChange']);
-  }
-
   // ScheduleTimeline: expose onAfterRunEarly as DSL $output. Run early posts itself, for the same
   // reason as Run now: a refusal is a 200 body the brain cannot read.
   const st = registry['ScheduleTimeline'];

@@ -15,11 +15,6 @@ $brains:
     value: $outputs.jobSearchBar.onChange
     _event: $outputs.jobSearchBar.onChange
 
-  updateFilter:
-    $brain: $brains.$ctx.setVar
-    varName: filter
-    value: $outputs.jobFilterChips.onChange
-    _event: $outputs.jobFilterChips.onChange
 
 $actions:
   # The grid runs the bulk actions itself: they fan out over several jobs, which one action url cannot
@@ -66,10 +61,7 @@ sections:
         $outputs:
           onChange: [value]
       - $type: orchestrator:JobFilterChips
-        $id: jobFilterChips
-        selected: $vars.filter
-        $outputs:
-          onChange: [selected]
+        bind: filter
     onAfterTrigger: $reloadJobs
     # A running job past its estimated end: the list would only notice the run ended at its next 30 s poll.
     onRefreshWanted: $reloadJobs

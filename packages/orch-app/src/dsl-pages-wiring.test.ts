@@ -116,7 +116,8 @@ describe('every $type used by a page is registered', () => {
 // The regression this file was written for.
 describe('every prop a page sets is a prop the component receives', () => {
   // Conventions handled by the engine, not passed through to the component.
-  const ENGINE_KEYS = new Set(['$type', '$id', '$outputs', '$route', '$sources', '$brains', '$vars', '$reload', '$brain']);
+  // `bind` is read by the generated wrapper of a bindable component (page variable in `$vars`), outside its render.
+  const ENGINE_KEYS = new Set(['$type', '$id', '$outputs', '$route', '$sources', '$brains', '$vars', '$reload', '$brain', 'bind']);
 
   it.each(pageFiles)('%s sets no prop the registry entry ignores', file => {
     const ignored: string[] = [];

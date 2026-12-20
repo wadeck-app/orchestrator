@@ -753,6 +753,20 @@ function TimePickerWithContext({ node, ctx }: RegistryRenderProps) {
 		)
 }
 
+function JobFilterChipsWithContext({ node, ctx }: RegistryRenderProps) {
+		const bind = node['bind'] as string
+		const formCtx = useFormContext()
+		const scopedData = formCtx?.formData ?? (ctx['formData'] ?? ctx['row']) as Record<string, unknown> | undefined
+		const scopedChange = formCtx?.onChange ?? ctx['onChange'] as ((key: string, v: unknown) => void) | undefined
+		// No Form and no table row around the field: it is bound to the page variables ($vars), written through $setVar.
+		const pageVars = scopedData === undefined && scopedChange === undefined
+		const formData = pageVars ? ctx['$vars'] as Record<string, unknown> | undefined : scopedData
+		const onChange = pageVars ? ctx['$setVar'] as ((key: string, v: unknown) => void) | undefined : scopedChange
+		return (
+			<JobFilterChips value={String(formData?.[bind] ?? '')} onChange={(v) => onChange?.(bind, v)} />
+		)
+}
+
 export const ActionButtonEntry: ComponentRegistryEntry = {
 	name: 'ActionButton', category: 'atomic', tags: ["button","action","action-bar-item"],
 	nodeSchema: null as never,
@@ -2781,7 +2795,9 @@ export const JobCardGridEntry: ComponentRegistryEntry = {
 		const filters = node['filters'] as unknown[] | undefined
 		const uptimeMap = coerceProp(resolveExpressionValue(node['uptimeMap'], ctx), 'JobCardGrid.uptimeMap', 'object', false) as import('../../../dsl-lib-orch/src/components/JobCardGrid.js').JobCardGridProps['uptimeMap']
 		const onToggle = coerceProp(resolveExpressionValue(node['onToggle'], ctx), 'JobCardGrid.onToggle', 'function', false) as import('../../../dsl-lib-orch/src/components/JobCardGrid.js').JobCardGridProps['onToggle']
+		const onToggleJob = coerceProp(resolveExpressionValue(node['onToggleJob'], ctx), 'JobCardGrid.onToggleJob', 'function', false) as import('../../../dsl-lib-orch/src/components/JobCardGrid.js').JobCardGridProps['onToggleJob']
 		const onJobClick = coerceProp(resolveExpressionValue(node['onJobClick'], ctx), 'JobCardGrid.onJobClick', 'function', false) as import('../../../dsl-lib-orch/src/components/JobCardGrid.js').JobCardGridProps['onJobClick']
+		const onOpenJob = coerceProp(resolveExpressionValue(node['onOpenJob'], ctx), 'JobCardGrid.onOpenJob', 'function', false) as import('../../../dsl-lib-orch/src/components/JobCardGrid.js').JobCardGridProps['onOpenJob']
 		const onAddJob = coerceProp(resolveExpressionValue(node['onAddJob'], ctx), 'JobCardGrid.onAddJob', 'function', false) as import('../../../dsl-lib-orch/src/components/JobCardGrid.js').JobCardGridProps['onAddJob']
 		const onBulkEnable = coerceProp(resolveExpressionValue(node['onBulkEnable'], ctx), 'JobCardGrid.onBulkEnable', 'function', false) as import('../../../dsl-lib-orch/src/components/JobCardGrid.js').JobCardGridProps['onBulkEnable']
 		const onBulkDisable = coerceProp(resolveExpressionValue(node['onBulkDisable'], ctx), 'JobCardGrid.onBulkDisable', 'function', false) as import('../../../dsl-lib-orch/src/components/JobCardGrid.js').JobCardGridProps['onBulkDisable']
@@ -2792,7 +2808,7 @@ export const JobCardGridEntry: ComponentRegistryEntry = {
 		const onRefreshWanted = coerceProp(resolveExpressionValue(node['onRefreshWanted'], ctx), 'JobCardGrid.onRefreshWanted', 'function', false) as import('../../../dsl-lib-orch/src/components/JobCardGrid.js').JobCardGridProps['onRefreshWanted']
 		const onExport = coerceProp(resolveExpressionValue(node['onExport'], ctx), 'JobCardGrid.onExport', 'function', false) as import('../../../dsl-lib-orch/src/components/JobCardGrid.js').JobCardGridProps['onExport']
 		const onImport = coerceProp(resolveExpressionValue(node['onImport'], ctx), 'JobCardGrid.onImport', 'function', false) as import('../../../dsl-lib-orch/src/components/JobCardGrid.js').JobCardGridProps['onImport']
-		return <JobCardGrid items={items} loadError={loadError} search={search} filter={filter} filters={filters ? renderChildren(filters, registry, ctx) : null} uptimeMap={uptimeMap} onToggle={onToggle} onJobClick={onJobClick} onAddJob={onAddJob} onBulkEnable={onBulkEnable} onBulkDisable={onBulkDisable} onBulkTrigger={onBulkTrigger} onBulkDelete={onBulkDelete} onAfterBulk={onAfterBulk} onAfterTrigger={onAfterTrigger} onRefreshWanted={onRefreshWanted} onExport={onExport} onImport={onImport} />
+		return <JobCardGrid items={items} loadError={loadError} search={search} filter={filter} filters={filters ? renderChildren(filters, registry, ctx) : null} uptimeMap={uptimeMap} onToggle={onToggle} onToggleJob={onToggleJob} onJobClick={onJobClick} onOpenJob={onOpenJob} onAddJob={onAddJob} onBulkEnable={onBulkEnable} onBulkDisable={onBulkDisable} onBulkTrigger={onBulkTrigger} onBulkDelete={onBulkDelete} onAfterBulk={onAfterBulk} onAfterTrigger={onAfterTrigger} onRefreshWanted={onRefreshWanted} onExport={onExport} onImport={onImport} />
 	},
 }
 
@@ -2808,11 +2824,7 @@ export const JobConfigDisplayEntry: ComponentRegistryEntry = {
 export const JobFilterChipsEntry: ComponentRegistryEntry = {
 	name: 'JobFilterChips', category: 'atomic', tags: ["filter","chips","jobs","type"],
 	nodeSchema: null as never,
-	render: ({ node, ctx }: RegistryRenderProps) => {
-		const selected = coerceProp(resolveExpressionValue(node['selected'], ctx), 'JobFilterChips.selected', 'primitive', false) as import('../../../dsl-lib-orch/src/components/JobFilterChips.js').JobFilterChipsProps['selected']
-		const onChange = coerceProp(resolveExpressionValue(node['onChange'], ctx), 'JobFilterChips.onChange', 'function', false) as import('../../../dsl-lib-orch/src/components/JobFilterChips.js').JobFilterChipsProps['onChange']
-		return <JobFilterChips selected={selected} onChange={onChange} />
-	},
+	render: (props: RegistryRenderProps) => <JobFilterChipsWithContext {...props} />,
 }
 
 export const JobFormEntry: ComponentRegistryEntry = {
@@ -3350,9 +3362,9 @@ EnableToggleEntry.knownKeys = process.env.NODE_ENV !== 'production' ? ["job","on
 FailureOverlayEntry.knownKeys = process.env.NODE_ENV !== 'production' ? ["refreshMs"] : [];
 JobCardEntry.knownKeys = process.env.NODE_ENV !== 'production' ? ["consecutiveFailures","job","nowMs","onClick","onSelect","onToggle","onTrigger","progress","runHistory","selected","uptimePercent"] : [];
 JobCardGridEntry.allowedChildren = {"filters":["filter","atomic","composite","layout"]};
-JobCardGridEntry.knownKeys = process.env.NODE_ENV !== 'production' ? ["filter","filters","items","loadError","onAddJob","onAfterBulk","onAfterTrigger","onBulkDelete","onBulkDisable","onBulkEnable","onBulkTrigger","onExport","onImport","onJobClick","onRefreshWanted","onToggle","search","uptimeMap"] : [];
+JobCardGridEntry.knownKeys = process.env.NODE_ENV !== 'production' ? ["filter","filters","items","loadError","onAddJob","onAfterBulk","onAfterTrigger","onBulkDelete","onBulkDisable","onBulkEnable","onBulkTrigger","onExport","onImport","onJobClick","onOpenJob","onRefreshWanted","onToggle","onToggleJob","search","uptimeMap"] : [];
 JobConfigDisplayEntry.knownKeys = process.env.NODE_ENV !== 'production' ? ["job"] : [];
-JobFilterChipsEntry.knownKeys = process.env.NODE_ENV !== 'production' ? ["onChange","selected"] : [];
+JobFilterChipsEntry.knownKeys = process.env.NODE_ENV !== 'production' ? ["bind"] : [];
 JobFormEntry.knownKeys = process.env.NODE_ENV !== 'production' ? ["busy","initial","onCancel","onSubmit"] : [];
 JobFormSectionEntry.knownKeys = process.env.NODE_ENV !== 'production' ? ["initial","jobId","onCancel","onSubmit","saving"] : [];
 JobProgressEntry.knownKeys = process.env.NODE_ENV !== 'production' ? ["fill","nowMs","progress"] : [];

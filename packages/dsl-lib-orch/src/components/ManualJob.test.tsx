@@ -127,7 +127,7 @@ describe('the cards and the list', () => {
   });
 
   it('the filter chips offer Manual', () => {
-    render(<JobFilterChips selected="all" />);
+    render(<JobFilterChips value="all" />);
     expect(screen.getByText('Manual')).toBeInTheDocument();
   });
 });

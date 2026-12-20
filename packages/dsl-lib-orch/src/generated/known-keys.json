@@ -214,8 +214,7 @@
   },
   "JobFilterChips": {
     "knownKeys": [
-      "onChange",
-      "selected"
+      "bind"
     ],
     "category": "atomic",
     "tags": [

@@ -17,11 +17,6 @@ $brains:
     value: $outputs.jobSearchBar.onChange
     _event: $outputs.jobSearchBar.onChange
 
-  updateFilter:
-    $brain: $brains.$ctx.setVar
-    varName: filter
-    value: $outputs.jobFilterChips.onChange
-    _event: $outputs.jobFilterChips.onChange
 
   toggleJob:
     $brain: $brains.$http.post
@@ -94,10 +89,7 @@ sections:
         $outputs:
           onChange: [value]
       - $type: JobFilterChips
-        $id: jobFilterChips
-        selected: $vars.filter
-        $outputs:
-          onChange: [selected]
+        bind: filter
     $outputs:
       onAfterTrigger: [_]
       onRefreshWanted: [_]
