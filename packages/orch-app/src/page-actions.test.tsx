@@ -11,7 +11,7 @@ import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { ToastProvider } from '@wadeck-app/dsl-ui';
 import { GenericPageRunner } from '@wadeck-app/dsl-renderer';
-import type { Fetcher } from '@wadeck-app/dsl-renderer';
+import type { Fetcher } from '@wadeck-app/app-core-sdk/host-types';
 import { createActionTypes, createHttpSourceType } from '@wadeck-app/app-core-sdk/host-types';
 import { describe, expect, it, vi } from 'vitest';
 import { appRegistry } from './registry.js';
@@ -34,7 +34,7 @@ function Runner({ yamlText, fetcher }: { yamlText: string; fetcher: Fetcher }): 
     [fetcher, navigate],
   );
   const sourceTypes = React.useMemo(() => ({ http: createHttpSourceType(fetcher) }), [fetcher]);
-  return <GenericPageRunner yamlText={yamlText} registry={appRegistry} fetcher={fetcher} sourceTypes={sourceTypes} actionTypes={types} />;
+  return <GenericPageRunner yamlText={yamlText} registry={appRegistry} sourceTypes={sourceTypes} actionTypes={types} />;
 }
 
 function renderPage(file: string, entry: string, routePath: string, fetcher: Fetcher) {

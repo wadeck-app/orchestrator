@@ -27,7 +27,7 @@ function Pages(): React.ReactElement {
   return (
     <Routes>
       {dslRoutes.map(r => (
-        <Route key={r.route} path={r.route} element={<GenericPageRunner yamlText={r.yamlText} registry={appRegistry} fetcher={fetcher} sourceTypes={sourceTypes} actionTypes={actionTypes} shouldNotifyLoadFailure={shouldNotifyLoadFailureFor(r.yamlText)} />} />
+        <Route key={r.route} path={r.route} element={<GenericPageRunner yamlText={r.yamlText} registry={appRegistry} sourceTypes={sourceTypes} actionTypes={actionTypes} shouldNotifyLoadFailure={shouldNotifyLoadFailureFor(r.yamlText)} />} />
       ))}
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>

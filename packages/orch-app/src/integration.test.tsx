@@ -20,7 +20,8 @@ import { setupServer } from 'msw/node';
 import { beforeAll, afterAll, afterEach, describe, expect, it } from 'vitest';
 
 import { GenericPageRunner } from '@wadeck-app/dsl-renderer';
-import type { Fetcher } from '@wadeck-app/dsl-renderer';
+import { createHttpSourceType } from '@wadeck-app/app-core-sdk/host-types';
+import type { Fetcher } from '@wadeck-app/app-core-sdk/host-types';
 import { appRegistry } from './registry.js';
 
 // Test fetcher: resolves relative-path URLs to http://localhost so MSW can intercept.
@@ -45,6 +46,9 @@ const testFetcher: Fetcher = async (url, _params, body, extraHeaders) => {
   }
   return data;
 };
+
+// The sources of the pages are typed (`$type: http`), read by the SDK's source type through this fetcher.
+const SOURCE_TYPES = { http: createHttpSourceType(testFetcher) };
 
 // -- Test data -----------------------------------------------------------------
 
@@ -100,7 +104,8 @@ $vars:
 
 $sources:
   jobs:
-    url: GET /api/jobs
+    $type: http
+    url: /api/jobs
 
 $type: PageContent
 sections:
@@ -119,7 +124,8 @@ sections:
 const JOB_DETAIL_YAML = `
 $sources:
   jobData:
-    url: GET /api/jobs/{id}
+    $type: http
+    url: /api/jobs/{id}
     params:
       id: $route.id
 
@@ -164,7 +170,7 @@ afterAll(() => server.close());
 function renderJobList() {
   return render(
     <MemoryRouter initialEntries={['/']}>
-      <GenericPageRunner yamlText={JOB_LIST_YAML} registry={appRegistry} fetcher={testFetcher} />
+      <GenericPageRunner yamlText={JOB_LIST_YAML} registry={appRegistry} sourceTypes={SOURCE_TYPES} />
     </MemoryRouter>
   );
 }
@@ -176,7 +182,7 @@ function renderJobDetail(jobId = 'backup-db') {
         <Route
           path="/jobs/:id"
           element={
-            <GenericPageRunner yamlText={JOB_DETAIL_YAML} registry={appRegistry} fetcher={testFetcher} />
+            <GenericPageRunner yamlText={JOB_DETAIL_YAML} registry={appRegistry} sourceTypes={SOURCE_TYPES} />
           }
         />
       </Routes>
@@ -187,7 +193,7 @@ function renderJobDetail(jobId = 'backup-db') {
 function renderJobFormNew() {
   return render(
     <MemoryRouter initialEntries={['/jobs/new']}>
-      <GenericPageRunner yamlText={JOB_FORM_NEW_YAML} registry={appRegistry} fetcher={testFetcher} />
+      <GenericPageRunner yamlText={JOB_FORM_NEW_YAML} registry={appRegistry} sourceTypes={SOURCE_TYPES} />
     </MemoryRouter>
   );
 }
@@ -444,7 +450,8 @@ describe('Audit-2 page - AuditList with icons (TDD)', () => {
   const AUDIT_LIST_YAML = `
 $sources:
   auditData:
-    url: GET /api/audit?limit=100
+    $type: http
+    url: /api/audit?limit=100
 $type: PageContent
 sections:
   - $type: AuditList
@@ -454,7 +461,7 @@ sections:
   function renderAuditList() {
     return render(
       <MemoryRouter initialEntries={['/audit-2']}>
-        <GenericPageRunner yamlText={AUDIT_LIST_YAML} registry={appRegistry} fetcher={testFetcher} />
+        <GenericPageRunner yamlText={AUDIT_LIST_YAML} registry={appRegistry} sourceTypes={SOURCE_TYPES} />
       </MemoryRouter>
     );
   }

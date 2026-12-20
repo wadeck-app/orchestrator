@@ -11,7 +11,7 @@ import { http, HttpResponse } from 'msw';
 import { setupServer } from 'msw/node';
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { GenericPageRunner } from '@wadeck-app/dsl-renderer';
-import type { Fetcher } from '@wadeck-app/dsl-renderer';
+import type { Fetcher } from '@wadeck-app/app-core-sdk/host-types';
 import { createHttpSourceType } from '@wadeck-app/app-core-sdk/host-types';
 import { appRegistry } from './registry.js';
 
@@ -70,7 +70,7 @@ describe('status widget with the daemon down', () => {
     );
     const { container } = render(
       <MemoryRouter initialEntries={['/']}>
-        <GenericPageRunner yamlText={WIDGET_YAML} registry={appRegistry} fetcher={testFetcher} sourceTypes={sourceTypes} />
+        <GenericPageRunner yamlText={WIDGET_YAML} registry={appRegistry} sourceTypes={sourceTypes} />
       </MemoryRouter>,
     );
     await screen.findByText(/orchestrator daemon is not running/);

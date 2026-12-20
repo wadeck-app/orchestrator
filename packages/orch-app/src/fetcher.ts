@@ -1,6 +1,6 @@
-import type { Fetcher } from '@wadeck-app/dsl-renderer';
+import type { Fetcher } from '@wadeck-app/app-core-sdk/host-types';
 
-// dsl-renderer Fetcher: url format is "METHOD /path" (e.g. "GET /api/jobs")
+// The host fetcher the SDK's source and action types take: url as "METHOD /path" (e.g. "GET /api/jobs").
 export const fetcher: Fetcher = async (
   url: string,
   _params?: Record<string, string>,
