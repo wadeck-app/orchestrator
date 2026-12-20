@@ -1,6 +1,7 @@
 $sources:
   auditData:
-    url: GET /api/modules/orchestrator/api/audit?limit=100
+    $type: http
+    url: /api/modules/orchestrator/api/audit?limit=100
 
 $type: PageContent
 sections:

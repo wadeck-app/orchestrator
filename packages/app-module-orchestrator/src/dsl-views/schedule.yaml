@@ -1,6 +1,7 @@
 $sources:
   schedule:
-    url: GET /api/modules/orchestrator/api/schedule
+    $type: http
+    url: /api/modules/orchestrator/api/schedule
 
 $brains:
   # Run early is posted by the timeline itself: a job at its concurrency limit answers 200 with a body

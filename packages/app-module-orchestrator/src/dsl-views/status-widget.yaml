@@ -1,7 +1,8 @@
 # The three numbers the navbar stats show, from the same /api/health, for the dashboard widget.
 $sources:
   health:
-    url: GET /api/modules/orchestrator/api/health
+    $type: http
+    url: /api/modules/orchestrator/api/health
     poll: 30s
 
 # The dashboard tile is 4 cells wide (manifest.json, 416px of content): the three figures share one row, a third of

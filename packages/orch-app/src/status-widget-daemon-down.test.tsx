@@ -11,7 +11,7 @@ import { http, HttpResponse } from 'msw';
 import { setupServer } from 'msw/node';
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { GenericPageRunner } from '@wadeck-app/dsl-renderer';
-import type { Fetcher } from '@wadeck-app/dsl-renderer';
+import type { Fetcher, SourceTypes } from '@wadeck-app/dsl-renderer';
 import { appRegistry } from './registry.js';
 
 const testFetcher: Fetcher = async (url, _params, body, extraHeaders) => {
@@ -31,6 +31,25 @@ const testFetcher: Fetcher = async (url, _params, body, extraHeaders) => {
     throw Object.assign(new Error((data as { error?: string }).error ?? res.statusText), { status: res.status });
   }
   return data;
+};
+
+// The module widget reads its source with the shell's `$type: http` source type; this bare runner has no shell, so the test
+// registers a one-shot read of the same entry (url, answered once) through the fetcher above.
+const sourceTypes: SourceTypes = {
+  http: {
+    specKeys: ['url', 'poll', 'cache', 'strictParams'],
+    validate: () => [],
+    typeOf: () => ({ typeExpr: 'unknown' }),
+    subscribe(spec, _params, emit) {
+      let live = true;
+      emit.loading();
+      testFetcher(String(spec['url'])).then(
+        data => { if (live) emit.data(data); },
+        (error: unknown) => { if (live) emit.error(error); },
+      );
+      return () => { live = false; };
+    },
+  },
 };
 
 // The real widget file; only the module namespace of the component is dropped (orch-app registers it bare).
@@ -66,7 +85,7 @@ describe('status widget with the daemon down', () => {
     );
     const { container } = render(
       <MemoryRouter initialEntries={['/']}>
-        <GenericPageRunner yamlText={WIDGET_YAML} registry={appRegistry} fetcher={testFetcher} />
+        <GenericPageRunner yamlText={WIDGET_YAML} registry={appRegistry} fetcher={testFetcher} sourceTypes={sourceTypes} />
       </MemoryRouter>,
     );
     await screen.findByText(/orchestrator daemon is not running/);

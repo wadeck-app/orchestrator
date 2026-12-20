@@ -4,7 +4,8 @@ $vars:
 
 $sources:
   jobs:
-    url: GET /api/modules/orchestrator/api/jobs
+    $type: http
+    url: /api/modules/orchestrator/api/jobs
     poll: 30s
 
 $brains:

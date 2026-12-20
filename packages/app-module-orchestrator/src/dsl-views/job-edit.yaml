@@ -1,6 +1,8 @@
 $sources:
   jobData:
-    url: GET /api/modules/orchestrator/api/jobs/{id}
+    $type: http
+    url: /api/modules/orchestrator/api/jobs/{id}
+    strictParams: true
     params:
       id: $route.id
 
