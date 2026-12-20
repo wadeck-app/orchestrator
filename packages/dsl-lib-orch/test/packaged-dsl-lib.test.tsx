@@ -56,18 +56,13 @@ describe('the packaged dsl-lib', () => {
   });
 
   /*
-   * The shell loads this sheet after its own. A utility both sheets define, repeated here without its
-   * longhand siblings, overrides the shell's: dsl-lib-orch uses `px-2`, dsl-ui's SearchBar has `px-2 pl-7`,
-   * and the sheet that only knew `px-2` shrank the search field's left padding and put the magnifier on
-   * the placeholder. So the sheet is a superset: it also scans dsl-ui, and keeps Tailwind's own order.
+   * The shell ships dsl-ui's own stylesheet (layered by tier) and owns the theme; this sheet holds only the
+   * classes of the library's own components and views. Scanning dsl-ui again would duplicate its utilities
+   * outside the shell's layers, where they win over the shell's.
    */
-  it('carries dsl-ui\'s utilities in Tailwind\'s order, so it cannot override the shell\'s with a shorthand alone', () => {
+  it('holds the classes of the library only: no utility that dsl-ui alone uses', () => {
     const css = fs.readFileSync(path.join(outDir, 'dsl-lib', 'style.css'), 'utf8');
-    const shorthand = css.indexOf('.px-2 {');
-    const longhand = css.indexOf('.pl-7 {');
-    expect(shorthand, '.px-2 is missing').toBeGreaterThan(-1);
-    expect(longhand, '.pl-7 (used by dsl-ui\'s SearchBar) is missing: the sheet does not scan dsl-ui').toBeGreaterThan(-1);
-    expect(longhand, '.pl-7 must come after .px-2 or it loses to it').toBeGreaterThan(shorthand);
+    expect(css, '.pl-7 is only used by dsl-ui\'s SearchBar: the sheet scans dsl-ui again').not.toContain('.pl-7 {');
   });
 
   it('exports exactly the library types: dsl-lib-orch\'s components and the wired built-ins, no other dsl-ui entry', () => {
