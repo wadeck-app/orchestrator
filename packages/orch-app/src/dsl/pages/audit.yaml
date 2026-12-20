@@ -2,7 +2,8 @@ $route: /audit
 
 $sources:
   auditData:
-    url: GET /api/audit?limit=100
+    $type: http
+    url: /api/audit?limit=100
 
 $type: PageContent
 sections:

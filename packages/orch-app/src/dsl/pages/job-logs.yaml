@@ -2,7 +2,9 @@ $route: /jobs/:id/logs
 
 $sources:
   jobData:
-    url: GET /api/jobs/{id}
+    $type: http
+    url: /api/jobs/{id}
+    strictParams: true
     params:
       id: $route.id
     # The log is live, so the progress and end time shown in its toolbar are re-read every few seconds; the

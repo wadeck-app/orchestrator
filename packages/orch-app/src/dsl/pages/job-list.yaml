@@ -6,7 +6,8 @@ $vars:
 
 $sources:
   jobs:
-    url: GET /api/jobs
+    $type: http
+    url: /api/jobs
     poll: 30s
 
 $brains:

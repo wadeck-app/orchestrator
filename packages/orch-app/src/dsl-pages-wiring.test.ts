@@ -107,7 +107,7 @@ describe('every $type used by a page is registered', () => {
   it.each(pageFiles)('%s uses only registered components', file => {
     const unknown = walk(pages.get(file))
       .map(n => n['$type'] as string)
-      .filter(t => !readKeys.has(t));
+      .filter(t => !readKeys.has(t) && !SOURCE_TYPES.has(t));
 
     expect(unknown).toEqual([]);
   });
@@ -246,7 +246,9 @@ function entriesOf(page: Node, key: string): [string, Node][] {
 // Keys the engine consumes itself. Every other key on a brain is a URL parameter, so it is dead
 // weight unless the template names it.
 const BRAIN_ENGINE_KEYS = new Set(['$brain', '$reload', '$outputs', '_event', 'url', 'body', 'to', 'route', 'varName', 'value']);
-const SOURCE_KEYS = new Set(['url', 'poll', 'params']);
+// A source written with `$type` is read by a registered source type (httpSource.ts); an entry without it is the legacy shape.
+const SOURCE_TYPES = new Set(['http']);
+const SOURCE_KEYS = new Set(['$type', 'url', 'poll', 'params', 'strictParams', 'cache']);
 
 describe('every object in a slot is a renderable node', () => {
   // `walk` recognises a node by its `$type`, so a node missing one is skipped by every other
@@ -428,6 +430,9 @@ describe('every source declares a request it can actually make', () => {
     for (const [name, decl] of entriesOf(pages.get(file)!, '$sources')) {
       if (typeof decl['url'] !== 'string') {
         problems.push(`${name}: no url`);
+      }
+      if ('$type' in decl && !SOURCE_TYPES.has(String(decl['$type']))) {
+        problems.push(`${name}: source type "${String(decl['$type'])}" is not registered by this app`);
       }
       Object.keys(decl).filter(k => !SOURCE_KEYS.has(k)).forEach(k => problems.push(`${name}: unknown key "${k}"`));
     }

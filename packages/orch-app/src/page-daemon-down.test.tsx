@@ -12,6 +12,7 @@ import { setupServer } from 'msw/node';
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { GenericPageRunner } from '@wadeck-app/dsl-renderer';
 import type { Fetcher } from '@wadeck-app/dsl-renderer';
+import { createHttpSourceType } from './httpSource.js';
 import { appRegistry } from './registry.js';
 import { shouldNotifyLoadFailureFor } from './daemon-down-notice.js';
 
@@ -73,7 +74,7 @@ function renderPage(file: string, route: string, entry: string, routePath?: stri
     return HttpResponse.json({ error: 'daemon-not-running' }, { status: 503 });
   }));
   const yamlText = page(file);
-  const runner = <GenericPageRunner yamlText={yamlText} registry={appRegistry} fetcher={testFetcher} shouldNotifyLoadFailure={shouldNotifyLoadFailureFor(yamlText)} />;
+  const runner = <GenericPageRunner yamlText={yamlText} registry={appRegistry} fetcher={testFetcher} sourceTypes={{ http: createHttpSourceType(testFetcher) }} shouldNotifyLoadFailure={shouldNotifyLoadFailureFor(yamlText)} />;
   const { container } = render(
     <ToastProvider><MemoryRouter initialEntries={[entry]}>
       {routePath === undefined ? runner : <Routes><Route path={routePath} element={runner} /></Routes>}

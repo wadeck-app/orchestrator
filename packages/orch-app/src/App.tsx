@@ -4,9 +4,13 @@ import { GenericPageRunner } from '@wadeck-app/dsl-renderer';
 import { AbExperiments, ToastProvider } from '@wadeck-app/dsl-ui';
 import { appRegistry } from './registry.js';
 import { fetcher } from './fetcher.js';
+import { createHttpSourceType } from './httpSource.js';
 import { dslRoutes } from './generated/routes.js';
 import { shouldNotifyLoadFailureFor } from './daemon-down-notice.js';
 import { FailureBanner, OrchAppShell, useFailures } from '@wadeck-app/dsl-lib-orch/ui';
+
+// The `$type: http` source of the pages (same entry as the app-core module views).
+const sourceTypes = { http: createHttpSourceType(fetcher) };
 
 export default function App(): React.ReactElement {
   const { failures, acknowledgeOne, acknowledgeAll } = useFailures();
@@ -23,7 +27,7 @@ export default function App(): React.ReactElement {
         <FailureBanner failures={failures} onAcknowledge={acknowledgeOne} onAcknowledgeAll={acknowledgeAll} />
         <Routes>
           {dslRoutes.map(r => (
-            <Route key={r.route} path={r.route} element={<GenericPageRunner yamlText={r.yamlText} registry={appRegistry} fetcher={fetcher} shouldNotifyLoadFailure={shouldNotifyLoadFailureFor(r.yamlText)} />} />
+            <Route key={r.route} path={r.route} element={<GenericPageRunner yamlText={r.yamlText} registry={appRegistry} fetcher={fetcher} sourceTypes={sourceTypes} shouldNotifyLoadFailure={shouldNotifyLoadFailureFor(r.yamlText)} />} />
           ))}
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>

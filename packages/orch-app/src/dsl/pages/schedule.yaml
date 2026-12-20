@@ -2,7 +2,8 @@ $route: /schedule
 
 $sources:
   schedule:
-    url: GET /api/schedule
+    $type: http
+    url: /api/schedule
 
 $brains:
   # Run early is posted by the timeline itself: a job at its concurrency limit answers 200 with a body

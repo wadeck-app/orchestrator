@@ -2,7 +2,9 @@ $route: /jobs/:id/edit
 
 $sources:
   jobData:
-    url: GET /api/jobs/{id}
+    $type: http
+    url: /api/jobs/{id}
+    strictParams: true
     params:
       id: $route.id
 
