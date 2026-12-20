@@ -105,9 +105,6 @@
       "notifications",
       "overlay",
       "alert"
-    ],
-    "uses": [
-      "FailureBanner"
     ]
   },
   "JobCard": {
