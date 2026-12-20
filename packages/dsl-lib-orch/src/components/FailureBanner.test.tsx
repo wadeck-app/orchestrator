@@ -94,16 +94,31 @@ function renderOne() {
   return render(<MemoryRouter><FailureBanner failures={FAILURES} onAcknowledge={vi.fn()} onAcknowledgeAll={vi.fn()} /></MemoryRouter>);
 }
 
-// The notices float over every module page: a composer's send button sat under "Acknowledge" and could not be clicked.
-describe('FailureBanner collapse', () => {
-  it('Hide folds the stack to one button that says how many failed, and a click brings the notices back', async () => {
+// The notices float over every module page: a composer's send button sat under the card and could not be clicked.
+describe('FailureBanner hide', () => {
+  afterEach(() => window.localStorage.clear());
+
+  it('Hide removes the notices without acknowledging, and the choice survives a remount', async () => {
     const user = userEvent.setup();
-    renderOne();
+    const onAcknowledge = vi.fn();
+    const props = { failures: FAILURES, onAcknowledge, onAcknowledgeAll: vi.fn() };
+    const first = render(<MemoryRouter><FailureBanner {...props} /></MemoryRouter>);
     await user.click(screen.getByRole('button', { name: 'Hide' }));
     expect(screen.queryByRole('button', { name: 'Acknowledge' })).toBeNull();
-    const pill = screen.getByRole('button', { name: '1 failed' });
-    expect(pill.getAttribute('aria-expanded')).toBe('false');
-    await user.click(pill);
-    expect(screen.getByRole('button', { name: 'Acknowledge' })).toBeTruthy();
+    expect(onAcknowledge).not.toHaveBeenCalled();
+    first.unmount();
+    render(<MemoryRouter><FailureBanner {...props} /></MemoryRouter>);
+    expect(screen.queryByRole('button', { name: 'Acknowledge' })).toBeNull();
+  });
+
+  it('a failure that was not hidden brings the notices back', async () => {
+    const user = userEvent.setup();
+    const props = { onAcknowledge: vi.fn(), onAcknowledgeAll: vi.fn() };
+    const first = render(<MemoryRouter><FailureBanner failures={FAILURES} {...props} /></MemoryRouter>);
+    await user.click(screen.getByRole('button', { name: 'Hide' }));
+    first.unmount();
+    const later = [...FAILURES, { jobId: 'b', jobLabel: 'Job B', entry: { startedAt: '2026-10-18T10:00:00.000Z', exitCode: 2, pid: 2 } }];
+    render(<MemoryRouter><FailureBanner failures={later} {...props} /></MemoryRouter>);
+    expect(screen.getAllByRole('button', { name: 'Acknowledge' })).toHaveLength(2);
   });
 });
