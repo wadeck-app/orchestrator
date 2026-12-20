@@ -24,6 +24,14 @@ const plan = (process.env.FAKE_DAEMON_PLAN ?? '').split(',').filter((s) => s !==
 const countFile = path.join(configDir, 'fake-count');
 const n = fs.existsSync(countFile) ? Number(fs.readFileSync(countFile, 'utf8')) : 0;
 fs.writeFileSync(countFile, String(n + 1));
+// The start line is what a test waits on before it signals this process: the handler of `wait` has to exist by then, or a
+// SIGTERM sent right after the line kills the process with -1 and no got-sigterm (seen on macOS CI).
+if ((plan[n] ?? 'exit:0').split(':')[0] === 'wait') {
+  process.on('SIGTERM', () => {
+    fs.writeFileSync(path.join(configDir, 'got-sigterm'), '1');
+    process.exit(143);
+  });
+}
 fs.appendFileSync(path.join(configDir, 'starts.log'), `${JSON.stringify({
   n, pid: process.pid, argv: process.argv.slice(2), configDirEnv: process.env.ORCH_CONFIG_DIR, watchdogPid: process.env.ORCH_WATCHDOG_PID ?? null,
 })}\n`);
@@ -43,10 +51,6 @@ switch (verb) {
     process.exit(Number(arg));
     break;
   case 'wait':
-    process.on('SIGTERM', () => {
-      fs.writeFileSync(path.join(configDir, 'got-sigterm'), '1');
-      process.exit(143);
-    });
     setInterval(() => {
       if (fs.existsSync(path.join(configDir, 'release'))) {
         process.exit(0);

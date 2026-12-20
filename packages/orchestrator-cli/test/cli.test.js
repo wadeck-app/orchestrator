@@ -640,6 +640,11 @@ describe('orch cli self-check', () => {
     process.exit = (code) => { exitCode = code; throw new Error(`exit:${code}`); };
     const origEnv = process.env['CLI_SELF_CHECK_QUIET'];
     process.env['CLI_SELF_CHECK_QUIET'] = '1';
+    // A failed check is only worth something if the failure says which one: what the run prints goes into the assertion.
+    const printed = [];
+    const origWrite = [process.stdout.write, process.stderr.write];
+    process.stdout.write = (chunk) => { printed.push(String(chunk)); return true; };
+    process.stderr.write = (chunk) => { printed.push(String(chunk)); return true; };
     try {
       await runCli(['cli', 'self-check'], {
         send: async () => ({}),
@@ -652,9 +657,10 @@ describe('orch cli self-check', () => {
       }
     } finally {
       process.exit = origExit;
+      [process.stdout.write, process.stderr.write] = origWrite;
       process.env['CLI_SELF_CHECK_QUIET'] = origEnv;
     }
-    assert.equal(exitCode, 0, 'self-check should exit 0 when all checks pass');
+    assert.equal(exitCode, 0, `self-check should exit 0 when all checks pass\n${printed.join('')}`);
   });
 
   test('unknown cli subcommand exits 1', async () => {
