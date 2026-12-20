@@ -1,6 +1,6 @@
 /**
  * Stand-in for dsl-ui's `reportAuthoringMistake` (utils/devDiagnostics), which the package does not export. Shared by the
- * three dsl-view candidates of this folder (FloatingStack, KeyValueRowsField, TagsCombobox). On adoption, delete this file and
+ * dsl-view candidates of this folder (FloatingStack). On adoption, delete this file and
  * import the dsl-ui function instead: same signature, same behaviour (development and test builds only, once per message).
  */
 

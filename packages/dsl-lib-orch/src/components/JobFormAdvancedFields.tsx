@@ -1,9 +1,8 @@
 import React from 'react';
-import { Card, Checkbox, Collapsible, FieldNumber, FieldSelect, FieldText, VerticalStack } from '@wadeck-app/dsl-ui';
+import { Card, Checkbox, Collapsible, FieldKeyValueList, FieldNumber, FieldSelect, FieldText, VerticalStack } from '@wadeck-app/dsl-ui';
 import type { MissedFiring } from '../types.js';
 import { MISSED_FIRING_OPTIONS, numericSetter, optionalNumericSetter, type JobFormFieldsProps } from '../job-form-model.js';
 import { JobFormLivenessFields } from './JobFormLivenessFields.js';
-import { KeyValueRowsField } from './KeyValueRowsField.js';
 
 export interface JobFormAdvancedFieldsProps extends JobFormFieldsProps {
   open: boolean;
@@ -41,7 +40,7 @@ export function JobFormAdvancedFields({ values, change, errors, open, onOpenChan
 
           <JobFormLivenessFields values={values} change={change} errors={errors} />
 
-          <KeyValueRowsField
+          <FieldKeyValueList
             label="Exit code messages"
             description="Show a custom message in the tray when the job exits with a specific code."
             rows={values.exitCodePairs}
@@ -55,7 +54,7 @@ export function JobFormAdvancedFields({ values, change, errors, open, onOpenChan
             addLabel="Add exit code"
           />
 
-          <KeyValueRowsField
+          <FieldKeyValueList
             label="Environment variables"
             description="Extra env vars injected into the job process."
             rows={values.envPairs}

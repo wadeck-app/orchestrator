@@ -31,7 +31,8 @@ const loose = { includePrerelease: true };
 // Build 497: the icon names arrow-down, circle-off, maximize, minimize, pause, rotate-cw and wand (icons for the log toolbar).
 // Build 561: LogPane ink, Link inherit, BackLink inline, HorizontalStack minColumn and dimmed, Tooltip fill.
 // Build 574: Link external sameTab (a local file opens in the same tab). Build 569: Link children and size inherit, the stacks' aria-describedby, BackLink children and maxWidth, AppLink aria-current page.
-const FIRST_BUILD_WITH_THE_EXPORTS_WE_IMPORT = '2026.12.12-574';
+// Build 655: FieldKeyValueList (the exit code messages and the environment variables of the job form).
+const FIRST_BUILD_WITH_THE_EXPORTS_WE_IMPORT = '2026.12.20-655';
 
 describe('manifest dslLib.shared: the range covers the exports the module imports', () => {
   for (const name of ['@wadeck-app/dsl-ui', '@wadeck-app/dsl-renderer']) {

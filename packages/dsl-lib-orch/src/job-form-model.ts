@@ -3,7 +3,7 @@ import { getErrorMessage, type Job, type LivenessStrategy, type MissedFiring } f
 import { inputsFromLimits, type ResourceLimitErrors, type ResourceLimitInputs } from './resource-limits.js';
 import { PROGRESS_MODES, progressModeOf } from './progress-modes.js';
 import { inputsFromRestart, type RestartFieldErrors, type RestartFormState } from './restart-policy.js';
-import type { KeyValueRow } from './components/KeyValueRowsField.js';
+import type { KeyValueRow } from '@wadeck-app/dsl-ui';
 
 // @formatter:off
 // Option lists for the selects. Hoisted out of the render so each is declared once and the selects read as data.

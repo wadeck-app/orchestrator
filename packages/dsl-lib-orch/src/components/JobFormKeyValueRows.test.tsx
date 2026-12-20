@@ -60,7 +60,7 @@ describe('JobForm key/value rows', () => {
   it('names the two groups', () => {
     renderEdit(EXISTING, vi.fn().mockResolvedValue(undefined));
 
-    expect(screen.getByRole('group', { name: 'Environment variables' })).toBeInTheDocument();
-    expect(screen.getByRole('group', { name: 'Exit code messages' })).toBeInTheDocument();
+    expect(screen.getByRole('region', { name: 'Environment variables' })).toBeInTheDocument();
+    expect(screen.getByRole('region', { name: 'Exit code messages' })).toBeInTheDocument();
   });
 });
