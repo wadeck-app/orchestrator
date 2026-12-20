@@ -17,10 +17,12 @@ $actions:
   killJob:
     $type: http
     url: POST /api/modules/orchestrator/api/jobs/{id}/kill
+    successMessage: Job stopped
     reloadSources: [jobData]
   deleteJob:
     $type: http
     url: DELETE /api/modules/orchestrator/api/jobs/{id}
+    successMessage: Job deleted
     then: goList
   goList:
     $type: navigate

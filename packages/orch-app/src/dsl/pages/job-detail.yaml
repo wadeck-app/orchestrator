@@ -18,10 +18,12 @@ $actions:
   killJob:
     $type: http
     url: POST /api/jobs/{id}/kill
+    successMessage: Job stopped
     reloadSources: [jobData]
   deleteJob:
     $type: http
     url: DELETE /api/jobs/{id}
+    successMessage: Job deleted
     then: goList
   goList:
     $type: navigate
