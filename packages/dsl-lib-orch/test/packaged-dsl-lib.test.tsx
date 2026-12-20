@@ -78,30 +78,26 @@ describe('the packaged dsl-lib', () => {
     expect(bundleSource).toContain('__APP_CORE_SHARED__');
   });
 
-  it('wires events for SearchBar: the shell\'s own SearchBar publishes nothing', async () => {
+  // `bind: search` is how a view writes the search variable: the bound entry reads `$vars.search` and writes it through `$setVar`.
+  it('writes what is typed in the search field to the bound page variable', async () => {
     const searchBar = entries.find(e => e.name === 'SearchBar')!;
-    const published: unknown[][] = [];
-    const ctx = { $publishOutput: (...args: unknown[]) => { published.push(args); } };
-    const node = { $type: 'SearchBar', $id: 'bar', $outputs: { onChange: ['value'] }, value: '', placeholder: 'Search', debounceMs: 0 };
+    const setVar = vi.fn();
+    const ctx = { $vars: { search: '' }, $setVar: setVar };
+    const node = { $type: 'SearchBar', bind: 'search', placeholder: 'Search', debounceMs: 0 };
 
     render(<>{searchBar.render({ node, registry: {}, ctx } as never)}</>);
     await userEvent.setup().type(screen.getByRole('searchbox'), 'abc');
 
-    await waitFor(() => { expect(published.length).toBeGreaterThan(0); });
-    expect(published[0]!.slice(0, 2)).toEqual(['bar', 'onChange']);
+    await waitFor(() => { expect(setVar).toHaveBeenCalled(); });
+    expect(setVar.mock.calls[0]![0]).toBe('search');
   });
 
-  /*
-   * dsl-renderer does not remount a page when only its document changes (two pages without route params share the
-   * same React instance), so the vars the new page declares are never applied and `value: $vars.search` reaches the
-   * component as undefined. dsl-ui's SearchBar throws on that and the whole jobs page went blank after "Back to
-   * jobs" or Schedule -> Jobs (reproduced in app-core; the upstream bug is reported to the renderer's owner). An
-   * empty search is what the page declares, so a missing value is that.
-   */
+  // dsl-renderer does not remount a page when only its document changes, so the variable a page declares may not be applied yet:
+  // the search field then has to be empty, not throw (the jobs page went blank after "Back to jobs").
   it('renders the search field, empty, when the page\'s search variable has not been applied yet', () => {
     const searchBar = entries.find(e => e.name === 'SearchBar')!;
-    const ctx = { $publishOutput: () => {} };
-    const node = { $type: 'SearchBar', $id: 'bar', $outputs: { onChange: ['value'] }, placeholder: 'Search', debounceMs: 0 };
+    const ctx = { $vars: {}, $setVar: vi.fn() };
+    const node = { $type: 'SearchBar', bind: 'search', placeholder: 'Search', debounceMs: 0 };
 
     render(<>{searchBar.render({ node, registry: {}, ctx } as never)}</>);
 

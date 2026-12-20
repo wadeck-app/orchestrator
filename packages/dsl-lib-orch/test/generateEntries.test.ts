@@ -16,7 +16,7 @@ describe('the generated known-keys manifest', () => {
   it('knows every built-in the library re-exports under its id (LIB_EXTRA_TYPES)', () => {
     const manifest = JSON.parse(fs.readFileSync(LIB_KNOWN_KEYS, 'utf8')) as Record<string, { knownKeys: string[] }>;
     for (const type of LIB_EXTRA_TYPES) {
-      expect(manifest[type]?.knownKeys, `${type} has no row in ${LIB_KNOWN_KEYS}`).toContain('value');
+      expect(manifest[type]?.knownKeys, `${type} has no row in ${LIB_KNOWN_KEYS}`).toContain('bind');
     }
   });
 });

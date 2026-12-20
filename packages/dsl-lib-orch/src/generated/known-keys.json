@@ -550,6 +550,7 @@
       "ariaControls",
       "ariaDescribedBy",
       "ariaLabel",
+      "bind",
       "counter",
       "data",
       "debounceMs",
@@ -557,13 +558,11 @@
       "inputRef",
       "invalid",
       "onBlur",
-      "onChange",
       "onKeyDown",
       "placeholder",
       "resetUrlParams",
       "size",
       "urlParam",
-      "value",
       "width"
     ],
     "category": "composite",
@@ -581,7 +580,7 @@
         "urlParam"
       ],
       [
-        "value"
+        "bind"
       ]
     ]
   },

@@ -130,17 +130,6 @@ export function applyRegistryOverrides(registry: ComponentRegistry): void {
     jfs.render = withOutputCallbacks(jfs.render, ['onSubmit', 'onSuccess', 'onCancel']);
   }
 
-  // SearchBar: expose onChange as DSL $output (wires $vars.search updates).
-  // dsl-ui's component, replacing a hand-rolled JobSearchBar that wrapped a raw input.
-  const jsb = registry['SearchBar'];
-  if (jsb) {
-    const wired = withOutputCallbacks(jsb.render, ['onChange']);
-    // dsl-renderer keeps the previous page's vars when two pages without route params follow each other, so the
-    // jobs page's `value: $vars.search` can arrive undefined, and the component throws on that (a blank page after
-    // "Back to jobs"). The page declares an empty search, so a missing value is that. Upstream bug reported.
-    jsb.render = (props) => (props.node['value'] === undefined ? wired({ ...props, node: { ...props.node, value: '' } }) : wired(props));
-  }
-
   // ScheduleTimeline: expose onAfterRunEarly as DSL $output. Run early posts itself, for the same
   // reason as Run now: a refusal is a 200 body the brain cannot read.
   const st = registry['ScheduleTimeline'];

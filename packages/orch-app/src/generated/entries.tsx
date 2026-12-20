@@ -29,6 +29,7 @@ import { Switch } from '@wadeck-app/dsl-ui/dist/components/controls/Switch.js'
 import { ThemePicker } from '@wadeck-app/dsl-ui/dist/components/controls/ThemePicker.js'
 import { ToggleButton } from '@wadeck-app/dsl-ui/dist/components/controls/ToggleButton.js'
 import { AbTest } from '@wadeck-app/dsl-ui/dist/components/dev/AbTest.js'
+import { AlertCard } from '@wadeck-app/dsl-ui/dist/components/display/AlertCard.js'
 import { Avatar } from '@wadeck-app/dsl-ui/dist/components/display/Avatar.js'
 import { Badge } from '@wadeck-app/dsl-ui/dist/components/display/Badge.js'
 import { Banner } from '@wadeck-app/dsl-ui/dist/components/display/Banner.js'
@@ -178,7 +179,7 @@ function CheckboxGroupWithContext({ node, ctx }: RegistryRenderProps) {
 		const formData = pageVars ? ctx['$vars'] as Record<string, unknown> | undefined : scopedData
 		const onChange = pageVars ? ctx['$setVar'] as ((key: string, v: unknown) => void) | undefined : scopedChange
 		return (
-			<CheckboxGroup options={options} label={label} orientation={orientation} value={coerceStringList(formData?.[bind], 'CheckboxGroup.value')} onChange={(v) => onChange?.(bind, v)} />
+			<CheckboxGroup options={options} label={label} orientation={orientation} value={coerceStringList(formData?.[bind], 'CheckboxGroup.value')} onChange={(v) => { if (typeof bind !== 'string' || bind === '') { console.error('[CheckboxGroup] changed but the node has no "bind": the edit is lost. Add a bind key (bind: <name>) to the node.'); return; } onChange?.(bind, v); }} />
 		)
 }
 
@@ -196,7 +197,7 @@ function ColorPickerWithContext({ node, ctx }: RegistryRenderProps) {
 		const formData = pageVars ? ctx['$vars'] as Record<string, unknown> | undefined : scopedData
 		const onChange = pageVars ? ctx['$setVar'] as ((key: string, v: unknown) => void) | undefined : scopedChange
 		return (
-			<ColorPicker label={label} options={options} radio={radio} labels={labels} value={String(formData?.[bind] ?? '')} onChange={(v) => onChange?.(bind, v)} />
+			<ColorPicker label={label} options={options} radio={radio} labels={labels} value={String(formData?.[bind] ?? '')} onChange={(v) => { if (typeof bind !== 'string' || bind === '') { console.error('[ColorPicker] changed but the node has no "bind": the edit is lost. Add a bind key (bind: <name>) to the node.'); return; } onChange?.(bind, v); }} />
 		)
 }
 
@@ -225,7 +226,7 @@ function CompactMultiSelectWithContext({ node, ctx }: RegistryRenderProps) {
 		const formData = pageVars ? ctx['$vars'] as Record<string, unknown> | undefined : scopedData
 		const onChange = pageVars ? ctx['$setVar'] as ((key: string, v: unknown) => void) | undefined : scopedChange
 		return (
-			<CompactMultiSelect urlParam={urlParam} resetUrlParams={resetUrlParams} options={options} ariaLabel={ariaLabel} placeholder={placeholder} disabled={disabled} size={size} searchable={searchable} searchLabel={searchLabel} selectAll={selectAll} selectAllLabel={selectAllLabel} open={open} onOpenChange={onOpenChange} label={label} showSelectedCount={showSelectedCount} value={coerceStringList(formData?.[bind], 'CompactMultiSelect.value')} onChange={(v) => onChange?.(bind, v)} />
+			<CompactMultiSelect urlParam={urlParam} resetUrlParams={resetUrlParams} options={options} ariaLabel={ariaLabel} placeholder={placeholder} disabled={disabled} size={size} searchable={searchable} searchLabel={searchLabel} selectAll={selectAll} selectAllLabel={selectAllLabel} open={open} onOpenChange={onOpenChange} label={label} showSelectedCount={showSelectedCount} value={coerceStringList(formData?.[bind], 'CompactMultiSelect.value')} onChange={(v) => { if (typeof bind !== 'string' || bind === '') { console.error('[CompactMultiSelect] changed but the node has no "bind": the edit is lost. Add a bind key (bind: <name>) to the node.'); return; } onChange?.(bind, v); }} />
 		)
 }
 
@@ -249,7 +250,7 @@ function CompactSelectWithContext({ node, ctx }: RegistryRenderProps) {
 		const formData = pageVars ? ctx['$vars'] as Record<string, unknown> | undefined : scopedData
 		const onChange = pageVars ? ctx['$setVar'] as ((key: string, v: unknown) => void) | undefined : scopedChange
 		return (
-			<CompactSelect urlParam={urlParam} resetUrlParams={resetUrlParams} options={options} ariaLabel={ariaLabel} placeholder={placeholder} disabled={disabled} size={size} tooltip={tooltip} defaultValue={defaultValue} storageKey={storageKey} value={String(formData?.[bind] ?? '')} onChange={(v) => onChange?.(bind, v)} />
+			<CompactSelect urlParam={urlParam} resetUrlParams={resetUrlParams} options={options} ariaLabel={ariaLabel} placeholder={placeholder} disabled={disabled} size={size} tooltip={tooltip} defaultValue={defaultValue} storageKey={storageKey} value={String(formData?.[bind] ?? '')} onChange={(v) => { if (typeof bind !== 'string' || bind === '') { console.error('[CompactSelect] changed but the node has no "bind": the edit is lost. Add a bind key (bind: <name>) to the node.'); return; } onChange?.(bind, v); }} />
 		)
 }
 
@@ -267,7 +268,7 @@ function RadioGroupWithContext({ node, ctx }: RegistryRenderProps) {
 		const formData = pageVars ? ctx['$vars'] as Record<string, unknown> | undefined : scopedData
 		const onChange = pageVars ? ctx['$setVar'] as ((key: string, v: unknown) => void) | undefined : scopedChange
 		return (
-			<RadioGroup options={options} label={label} hideLabel={hideLabel} orientation={orientation} value={String(formData?.[bind] ?? '')} onChange={(v) => onChange?.(bind, v)} />
+			<RadioGroup options={options} label={label} hideLabel={hideLabel} orientation={orientation} value={String(formData?.[bind] ?? '')} onChange={(v) => { if (typeof bind !== 'string' || bind === '') { console.error('[RadioGroup] changed but the node has no "bind": the edit is lost. Add a bind key (bind: <name>) to the node.'); return; } onChange?.(bind, v); }} />
 		)
 }
 
@@ -285,7 +286,7 @@ function SegmentedControlWithContext({ node, ctx }: RegistryRenderProps) {
 		const formData = pageVars ? ctx['$vars'] as Record<string, unknown> | undefined : scopedData
 		const onChange = pageVars ? ctx['$setVar'] as ((key: string, v: unknown) => void) | undefined : scopedChange
 		return (
-			<SegmentedControl options={options} ariaLabel={ariaLabel} size={size} disabled={disabled} value={String(formData?.[bind] ?? '')} onChange={(v) => onChange?.(bind, v)} />
+			<SegmentedControl options={options} ariaLabel={ariaLabel} size={size} disabled={disabled} value={String(formData?.[bind] ?? '')} onChange={(v) => { if (typeof bind !== 'string' || bind === '') { console.error('[SegmentedControl] changed but the node has no "bind": the edit is lost. Add a bind key (bind: <name>) to the node.'); return; } onChange?.(bind, v); }} />
 		)
 }
 
@@ -305,7 +306,7 @@ function SliderWithContext({ node, ctx }: RegistryRenderProps) {
 		const formData = pageVars ? ctx['$vars'] as Record<string, unknown> | undefined : scopedData
 		const onChange = pageVars ? ctx['$setVar'] as ((key: string, v: unknown) => void) | undefined : scopedChange
 		return (
-			<Slider min={min} max={max} step={step} disabled={disabled} label={label} showValue={showValue} value={Number(formData?.[bind] ?? 0)} onChange={(v) => onChange?.(bind, v)} />
+			<Slider min={min} max={max} step={step} disabled={disabled} label={label} showValue={showValue} value={Number(formData?.[bind] ?? 0)} onChange={(v) => { if (typeof bind !== 'string' || bind === '') { console.error('[Slider] changed but the node has no "bind": the edit is lost. Add a bind key (bind: <name>) to the node.'); return; } onChange?.(bind, v); }} />
 		)
 }
 
@@ -323,7 +324,7 @@ function SwitchWithContext({ node, ctx }: RegistryRenderProps) {
 		const formData = pageVars ? ctx['$vars'] as Record<string, unknown> | undefined : scopedData
 		const onChange = pageVars ? ctx['$setVar'] as ((key: string, v: unknown) => void) | undefined : scopedChange
 		return (
-			<Switch label={label} disabled={disabled} size={size} aria-describedby={ariaDescribedby} checked={Boolean(formData?.[bind])} onChange={(v) => onChange?.(bind, v)} />
+			<Switch label={label} disabled={disabled} size={size} aria-describedby={ariaDescribedby} checked={Boolean(formData?.[bind])} onChange={(v) => { if (typeof bind !== 'string' || bind === '') { console.error('[Switch] changed but the node has no "bind": the edit is lost. Add a bind key (bind: <name>) to the node.'); return; } onChange?.(bind, v); }} />
 		)
 }
 
@@ -339,7 +340,7 @@ function ThemePickerWithContext({ node, ctx }: RegistryRenderProps) {
 		const formData = pageVars ? ctx['$vars'] as Record<string, unknown> | undefined : scopedData
 		const onChange = pageVars ? ctx['$setVar'] as ((key: string, v: unknown) => void) | undefined : scopedChange
 		return (
-			<ThemePicker label={label} options={options} value={String(formData?.[bind] ?? '')} onChange={(v) => onChange?.(bind, v)} />
+			<ThemePicker label={label} options={options} value={String(formData?.[bind] ?? '')} onChange={(v) => { if (typeof bind !== 'string' || bind === '') { console.error('[ThemePicker] changed but the node has no "bind": the edit is lost. Add a bind key (bind: <name>) to the node.'); return; } onChange?.(bind, v); }} />
 		)
 }
 
@@ -358,7 +359,7 @@ function ToggleButtonWithContext({ node, ctx }: RegistryRenderProps) {
 		const formData = pageVars ? ctx['$vars'] as Record<string, unknown> | undefined : scopedData
 		const onChange = pageVars ? ctx['$setVar'] as ((key: string, v: unknown) => void) | undefined : scopedChange
 		return (
-			<ToggleButton label={label} size={size} disabled={disabled} disabledReason={disabledReason} aria-describedby={ariaDescribedby} checked={Boolean(formData?.[bind])} onChange={(v) => onChange?.(bind, v)} />
+			<ToggleButton label={label} size={size} disabled={disabled} disabledReason={disabledReason} aria-describedby={ariaDescribedby} checked={Boolean(formData?.[bind])} onChange={(v) => { if (typeof bind !== 'string' || bind === '') { console.error('[ToggleButton] changed but the node has no "bind": the edit is lost. Add a bind key (bind: <name>) to the node.'); return; } onChange?.(bind, v); }} />
 		)
 }
 
@@ -379,7 +380,7 @@ function DatePickerWithContext({ node, ctx }: RegistryRenderProps) {
 		const formData = pageVars ? ctx['$vars'] as Record<string, unknown> | undefined : scopedData
 		const onChange = pageVars ? ctx['$setVar'] as ((key: string, v: unknown) => void) | undefined : scopedChange
 		return (
-			<DatePicker onSelect={onSelect} isDateDisabled={isDateDisabled} minDate={minDate} maxDate={maxDate} placeholder={placeholder} disabled={disabled} dateFormat={dateFormat} value={coerceDate(formData?.[bind], 'DatePicker.value')} onChange={(v) => onChange?.(bind, v)} />
+			<DatePicker onSelect={onSelect} isDateDisabled={isDateDisabled} minDate={minDate} maxDate={maxDate} placeholder={placeholder} disabled={disabled} dateFormat={dateFormat} value={coerceDate(formData?.[bind], 'DatePicker.value')} onChange={(v) => { if (typeof bind !== 'string' || bind === '') { console.error('[DatePicker] changed but the node has no "bind": the edit is lost. Add a bind key (bind: <name>) to the node.'); return; } onChange?.(bind, v); }} />
 		)
 }
 
@@ -401,7 +402,7 @@ function DateRangePickerWithContext({ node, ctx }: RegistryRenderProps) {
 		const formData = pageVars ? ctx['$vars'] as Record<string, unknown> | undefined : scopedData
 		const onChange = pageVars ? ctx['$setVar'] as ((key: string, v: unknown) => void) | undefined : scopedChange
 		return (
-			<DateRangePicker disabled={disabled} isDisabled={isDisabled} minDate={minDate} maxDate={maxDate} placeholder={placeholder} dateFormat={dateFormat} open={open} onOpenChange={onOpenChange} value={(formData?.[bind] as { from: Date | null; to: Date | null } | undefined) ?? { from: new Date(), to: null }} onChange={(v) => onChange?.(bind, v)} />
+			<DateRangePicker disabled={disabled} isDisabled={isDisabled} minDate={minDate} maxDate={maxDate} placeholder={placeholder} dateFormat={dateFormat} open={open} onOpenChange={onOpenChange} value={(formData?.[bind] as { from: Date | null; to: Date | null } | undefined) ?? { from: new Date(), to: null }} onChange={(v) => { if (typeof bind !== 'string' || bind === '') { console.error('[DateRangePicker] changed but the node has no "bind": the edit is lost. Add a bind key (bind: <name>) to the node.'); return; } onChange?.(bind, v); }} />
 		)
 }
 
@@ -427,7 +428,7 @@ function FieldAsyncSelectWithContext({ node, ctx }: RegistryRenderProps) {
 		const formData = pageVars ? ctx['$vars'] as Record<string, unknown> | undefined : scopedData
 		const onChange = pageVars ? ctx['$setVar'] as ((key: string, v: unknown) => void) | undefined : scopedChange
 		return (
-			<FieldAsyncSelect name={name} label={label} description={description} helpText={helpText} required={required} error={error} disabled={disabled} loadOptions={loadOptions} loadSelected={loadSelected} placeholder={placeholder} debounceMs={debounceMs} noOptionsMessage={noOptionsMessage} value={String(formData?.[bind] ?? '')} onChange={(v) => onChange?.(bind, v)} />
+			<FieldAsyncSelect name={name} label={label} description={description} helpText={helpText} required={required} error={error} disabled={disabled} loadOptions={loadOptions} loadSelected={loadSelected} placeholder={placeholder} debounceMs={debounceMs} noOptionsMessage={noOptionsMessage} value={String(formData?.[bind] ?? '')} onChange={(v) => { if (typeof bind !== 'string' || bind === '') { console.error('[FieldAsyncSelect] changed but the node has no "bind": the edit is lost. Add a bind key (bind: <name>) to the node.'); return; } onChange?.(bind, v); }} />
 		)
 }
 
@@ -450,7 +451,7 @@ function FieldAutocompleteWithContext({ node, ctx }: RegistryRenderProps) {
 		const formData = pageVars ? ctx['$vars'] as Record<string, unknown> | undefined : scopedData
 		const onChange = pageVars ? ctx['$setVar'] as ((key: string, v: unknown) => void) | undefined : scopedChange
 		return (
-			<FieldAutocomplete label={label} description={description} helpText={helpText} options={options} placeholder={placeholder} disabled={disabled} showAllOnFocus={showAllOnFocus} strict={strict} onInputChange={onInputChange} value={String(formData?.[bind] ?? '')} onChange={(v) => onChange?.(bind, v)} />
+			<FieldAutocomplete label={label} description={description} helpText={helpText} options={options} placeholder={placeholder} disabled={disabled} showAllOnFocus={showAllOnFocus} strict={strict} onInputChange={onInputChange} value={String(formData?.[bind] ?? '')} onChange={(v) => { if (typeof bind !== 'string' || bind === '') { console.error('[FieldAutocomplete] changed but the node has no "bind": the edit is lost. Add a bind key (bind: <name>) to the node.'); return; } onChange?.(bind, v); }} />
 		)
 }
 
@@ -475,7 +476,7 @@ function FieldDateWithContext({ node, ctx }: RegistryRenderProps) {
 		const formData = pageVars ? ctx['$vars'] as Record<string, unknown> | undefined : scopedData
 		const onChange = pageVars ? ctx['$setVar'] as ((key: string, v: unknown) => void) | undefined : scopedChange
 		return (
-			<FieldDate label={label} description={description} helpText={helpText} isDateDisabled={isDateDisabled} minDate={minDate} maxDate={maxDate} placeholder={placeholder} disabled={disabled} dateFormat={dateFormat} required={required} error={error} value={coerceDate(formData?.[bind], 'FieldDate.value')} onChange={(v) => onChange?.(bind, v)} />
+			<FieldDate label={label} description={description} helpText={helpText} isDateDisabled={isDateDisabled} minDate={minDate} maxDate={maxDate} placeholder={placeholder} disabled={disabled} dateFormat={dateFormat} required={required} error={error} value={coerceDate(formData?.[bind], 'FieldDate.value')} onChange={(v) => { if (typeof bind !== 'string' || bind === '') { console.error('[FieldDate] changed but the node has no "bind": the edit is lost. Add a bind key (bind: <name>) to the node.'); return; } onChange?.(bind, v); }} />
 		)
 }
 
@@ -500,7 +501,7 @@ function FieldDateRangeWithContext({ node, ctx }: RegistryRenderProps) {
 		const formData = pageVars ? ctx['$vars'] as Record<string, unknown> | undefined : scopedData
 		const onChange = pageVars ? ctx['$setVar'] as ((key: string, v: unknown) => void) | undefined : scopedChange
 		return (
-			<FieldDateRange label={label} description={description} helpText={helpText} isDisabled={isDisabled} minDate={minDate} maxDate={maxDate} placeholder={placeholder} disabled={disabled} dateFormat={dateFormat} required={required} error={error} value={(formData?.[bind] as { from: Date | null; to: Date | null } | undefined) ?? { from: new Date(), to: null }} onChange={(v) => onChange?.(bind, v)} />
+			<FieldDateRange label={label} description={description} helpText={helpText} isDisabled={isDisabled} minDate={minDate} maxDate={maxDate} placeholder={placeholder} disabled={disabled} dateFormat={dateFormat} required={required} error={error} value={(formData?.[bind] as { from: Date | null; to: Date | null } | undefined) ?? { from: new Date(), to: null }} onChange={(v) => { if (typeof bind !== 'string' || bind === '') { console.error('[FieldDateRange] changed but the node has no "bind": the edit is lost. Add a bind key (bind: <name>) to the node.'); return; } onChange?.(bind, v); }} />
 		)
 }
 
@@ -530,7 +531,7 @@ function FieldDateTimeWithContext({ node, ctx }: RegistryRenderProps) {
 		const formData = pageVars ? ctx['$vars'] as Record<string, unknown> | undefined : scopedData
 		const onChange = pageVars ? ctx['$setVar'] as ((key: string, v: unknown) => void) | undefined : scopedChange
 		return (
-			<FieldDateTime label={label} description={description} helpText={helpText} isDateDisabled={isDateDisabled} minDate={minDate} maxDate={maxDate} datePlaceholder={datePlaceholder} timePlaceholder={timePlaceholder} disabled={disabled} dateFormat={dateFormat} is12Hour={is12Hour} minuteStep={minuteStep} required={required} error={error} open={open} onOpenChange={onOpenChange} value={coerceDate(formData?.[bind], 'FieldDateTime.value')} onChange={(v) => onChange?.(bind, v)} />
+			<FieldDateTime label={label} description={description} helpText={helpText} isDateDisabled={isDateDisabled} minDate={minDate} maxDate={maxDate} datePlaceholder={datePlaceholder} timePlaceholder={timePlaceholder} disabled={disabled} dateFormat={dateFormat} is12Hour={is12Hour} minuteStep={minuteStep} required={required} error={error} open={open} onOpenChange={onOpenChange} value={coerceDate(formData?.[bind], 'FieldDateTime.value')} onChange={(v) => { if (typeof bind !== 'string' || bind === '') { console.error('[FieldDateTime] changed but the node has no "bind": the edit is lost. Add a bind key (bind: <name>) to the node.'); return; } onChange?.(bind, v); }} />
 		)
 }
 
@@ -554,7 +555,7 @@ function FieldMultiSelectWithContext({ node, ctx }: RegistryRenderProps) {
 		const formData = pageVars ? ctx['$vars'] as Record<string, unknown> | undefined : scopedData
 		const onChange = pageVars ? ctx['$setVar'] as ((key: string, v: unknown) => void) | undefined : scopedChange
 		return (
-			<FieldMultiSelect name={name} label={label} description={description} helpText={helpText} required={required} error={error} disabled={disabled} options={options} placeholder={placeholder} maxSelected={maxSelected} value={coerceStringList(formData?.[bind], 'FieldMultiSelect.value')} onChange={(v) => onChange?.(bind, v)} />
+			<FieldMultiSelect name={name} label={label} description={description} helpText={helpText} required={required} error={error} disabled={disabled} options={options} placeholder={placeholder} maxSelected={maxSelected} value={coerceStringList(formData?.[bind], 'FieldMultiSelect.value')} onChange={(v) => { if (typeof bind !== 'string' || bind === '') { console.error('[FieldMultiSelect] changed but the node has no "bind": the edit is lost. Add a bind key (bind: <name>) to the node.'); return; } onChange?.(bind, v); }} />
 		)
 }
 
@@ -580,7 +581,7 @@ function FieldNumberWithContext({ node, ctx }: RegistryRenderProps) {
 		const formData = pageVars ? ctx['$vars'] as Record<string, unknown> | undefined : scopedData
 		const onChange = pageVars ? ctx['$setVar'] as ((key: string, v: unknown) => void) | undefined : scopedChange
 		return (
-			<FieldNumber label={label} description={description} helpText={helpText} min={min} max={max} suffix={suffix} disabled={disabled} required={required} error={error} unlimited={unlimited} unlimitedValue={unlimitedValue} onUnlimitedChange={onUnlimitedChange} value={String(formData?.[bind] ?? '')} onChange={(v) => onChange?.(bind, v)} />
+			<FieldNumber label={label} description={description} helpText={helpText} min={min} max={max} suffix={suffix} disabled={disabled} required={required} error={error} unlimited={unlimited} unlimitedValue={unlimitedValue} onUnlimitedChange={onUnlimitedChange} value={String(formData?.[bind] ?? '')} onChange={(v) => { if (typeof bind !== 'string' || bind === '') { console.error('[FieldNumber] changed but the node has no "bind": the edit is lost. Add a bind key (bind: <name>) to the node.'); return; } onChange?.(bind, v); }} />
 		)
 }
 
@@ -604,7 +605,7 @@ function FieldSelectWithContext({ node, ctx }: RegistryRenderProps) {
 		const formData = pageVars ? ctx['$vars'] as Record<string, unknown> | undefined : scopedData
 		const onChange = pageVars ? ctx['$setVar'] as ((key: string, v: unknown) => void) | undefined : scopedChange
 		return (
-			<FieldSelect label={label} description={description} helpText={helpText} options={options} placeholder={placeholder} disabled={disabled} required={required} error={error} hideLabel={hideLabel} size={size} value={String(formData?.[bind] ?? '')} onChange={(v) => onChange?.(bind, v)} />
+			<FieldSelect label={label} description={description} helpText={helpText} options={options} placeholder={placeholder} disabled={disabled} required={required} error={error} hideLabel={hideLabel} size={size} value={String(formData?.[bind] ?? '')} onChange={(v) => { if (typeof bind !== 'string' || bind === '') { console.error('[FieldSelect] changed but the node has no "bind": the edit is lost. Add a bind key (bind: <name>) to the node.'); return; } onChange?.(bind, v); }} />
 		)
 }
 
@@ -640,7 +641,7 @@ function FieldTagsWithContext({ node, ctx }: RegistryRenderProps) {
 		const formData = pageVars ? ctx['$vars'] as Record<string, unknown> | undefined : scopedData
 		const onChange = pageVars ? ctx['$setVar'] as ((key: string, v: unknown) => void) | undefined : scopedChange
 		return (
-			<FieldTags name={name} label={label} description={description} helpText={helpText} required={required} error={error} disabled={disabled} placeholder={placeholder} maxTags={maxTags} allowDuplicates={allowDuplicates} suggestions={suggestions} maxSuggestions={maxSuggestions} countLabel={countLabel} listLabel={listLabel} createLabel={createLabel} addLabel={addLabel} matchCountLabel={matchCountLabel} addAction={addAction} removeAction={removeAction} actionParams={actionParams} onAction={onAction} actionPending={actionPending} value={coerceStringList(formData?.[bind], 'FieldTags.value')} onChange={(v) => onChange?.(bind, v)} />
+			<FieldTags name={name} label={label} description={description} helpText={helpText} required={required} error={error} disabled={disabled} placeholder={placeholder} maxTags={maxTags} allowDuplicates={allowDuplicates} suggestions={suggestions} maxSuggestions={maxSuggestions} countLabel={countLabel} listLabel={listLabel} createLabel={createLabel} addLabel={addLabel} matchCountLabel={matchCountLabel} addAction={addAction} removeAction={removeAction} actionParams={actionParams} onAction={onAction} actionPending={actionPending} value={coerceStringList(formData?.[bind], 'FieldTags.value')} onChange={(v) => { if (typeof bind !== 'string' || bind === '') { console.error('[FieldTags] changed but the node has no "bind": the edit is lost. Add a bind key (bind: <name>) to the node.'); return; } onChange?.(bind, v); }} />
 		)
 }
 
@@ -675,7 +676,7 @@ function FieldTextWithContext({ node, registry, ctx }: RegistryRenderProps) {
 		const formData = pageVars ? ctx['$vars'] as Record<string, unknown> | undefined : scopedData
 		const onChange = pageVars ? ctx['$setVar'] as ((key: string, v: unknown) => void) | undefined : scopedChange
 		return (
-			<FieldText label={label} hideLabel={hideLabel} size={size} width={width} mono={mono} description={description} helpText={helpText} readOnly={readOnly} required={required} error={error} icon={icon ? renderChildren(icon, registry, ctx) : null} counter={counter} title={title} onKeyDown={onKeyDown} onBlur={onBlur} data={data} ariaDescribedBy={ariaDescribedBy} invalid={invalid} spellCheck={spellCheck} autoComplete={autoComplete} combobox={combobox} value={String(formData?.[bind] ?? '')} onChange={(v) => onChange?.(bind, v)} />
+			<FieldText label={label} hideLabel={hideLabel} size={size} width={width} mono={mono} description={description} helpText={helpText} readOnly={readOnly} required={required} error={error} icon={icon ? renderChildren(icon, registry, ctx) : null} counter={counter} title={title} onKeyDown={onKeyDown} onBlur={onBlur} data={data} ariaDescribedBy={ariaDescribedBy} invalid={invalid} spellCheck={spellCheck} autoComplete={autoComplete} combobox={combobox} value={String(formData?.[bind] ?? '')} onChange={(v) => { if (typeof bind !== 'string' || bind === '') { console.error('[FieldText] changed but the node has no "bind": the edit is lost. Add a bind key (bind: <name>) to the node.'); return; } onChange?.(bind, v); }} />
 		)
 }
 
@@ -706,7 +707,7 @@ function FieldTextareaWithContext({ node, ctx }: RegistryRenderProps) {
 		const formData = pageVars ? ctx['$vars'] as Record<string, unknown> | undefined : scopedData
 		const onChange = pageVars ? ctx['$setVar'] as ((key: string, v: unknown) => void) | undefined : scopedChange
 		return (
-			<FieldTextarea label={label} description={description} helpText={helpText} rows={rows} mono={mono} placeholder={placeholder} readOnly={readOnly} disabled={disabled} required={required} error={error} hideLabel={hideLabel} bare={bare} autoGrow={autoGrow} maxRows={maxRows} onKeyDown={onKeyDown} onPaste={onPaste} elementRef={elementRef} value={String(formData?.[bind] ?? '')} onChange={(v) => onChange?.(bind, v)} />
+			<FieldTextarea label={label} description={description} helpText={helpText} rows={rows} mono={mono} placeholder={placeholder} readOnly={readOnly} disabled={disabled} required={required} error={error} hideLabel={hideLabel} bare={bare} autoGrow={autoGrow} maxRows={maxRows} onKeyDown={onKeyDown} onPaste={onPaste} elementRef={elementRef} value={String(formData?.[bind] ?? '')} onChange={(v) => { if (typeof bind !== 'string' || bind === '') { console.error('[FieldTextarea] changed but the node has no "bind": the edit is lost. Add a bind key (bind: <name>) to the node.'); return; } onChange?.(bind, v); }} />
 		)
 }
 
@@ -729,7 +730,7 @@ function FieldTimeWithContext({ node, ctx }: RegistryRenderProps) {
 		const formData = pageVars ? ctx['$vars'] as Record<string, unknown> | undefined : scopedData
 		const onChange = pageVars ? ctx['$setVar'] as ((key: string, v: unknown) => void) | undefined : scopedChange
 		return (
-			<FieldTime label={label} description={description} helpText={helpText} is12Hour={is12Hour} minuteStep={minuteStep} placeholder={placeholder} disabled={disabled} required={required} error={error} value={String(formData?.[bind] ?? '')} onChange={(v) => onChange?.(bind, v)} />
+			<FieldTime label={label} description={description} helpText={helpText} is12Hour={is12Hour} minuteStep={minuteStep} placeholder={placeholder} disabled={disabled} required={required} error={error} value={String(formData?.[bind] ?? '')} onChange={(v) => { if (typeof bind !== 'string' || bind === '') { console.error('[FieldTime] changed but the node has no "bind": the edit is lost. Add a bind key (bind: <name>) to the node.'); return; } onChange?.(bind, v); }} />
 		)
 }
 
@@ -749,7 +750,37 @@ function TimePickerWithContext({ node, ctx }: RegistryRenderProps) {
 		const formData = pageVars ? ctx['$vars'] as Record<string, unknown> | undefined : scopedData
 		const onChange = pageVars ? ctx['$setVar'] as ((key: string, v: unknown) => void) | undefined : scopedChange
 		return (
-			<TimePicker is12Hour={is12Hour} minuteStep={minuteStep} disabled={disabled} placeholder={placeholder} open={open} onOpenChange={onOpenChange} value={String(formData?.[bind] ?? '')} onChange={(v) => onChange?.(bind, v)} />
+			<TimePicker is12Hour={is12Hour} minuteStep={minuteStep} disabled={disabled} placeholder={placeholder} open={open} onOpenChange={onOpenChange} value={String(formData?.[bind] ?? '')} onChange={(v) => { if (typeof bind !== 'string' || bind === '') { console.error('[TimePicker] changed but the node has no "bind": the edit is lost. Add a bind key (bind: <name>) to the node.'); return; } onChange?.(bind, v); }} />
+		)
+}
+
+function SearchBarWithContext({ node, ctx }: RegistryRenderProps) {
+		const bind = node['bind'] as string
+		const urlParam = coerceProp(resolveExpressionValue(node['urlParam'], ctx), 'SearchBar.urlParam', 'string', false) as import('@wadeck-app/dsl-ui/dist/components/table/SearchBar.js').SearchBarProps['urlParam']
+		const resetUrlParams = coerceProp(resolveExpressionValue(node['resetUrlParams'], ctx), 'SearchBar.resetUrlParams', 'array', false) as import('@wadeck-app/dsl-ui/dist/components/table/SearchBar.js').SearchBarProps['resetUrlParams']
+		const placeholder = coerceProp(resolveExpressionValue(node['placeholder'], ctx), 'SearchBar.placeholder', 'string', false) as import('@wadeck-app/dsl-ui/dist/components/table/SearchBar.js').SearchBarProps['placeholder']
+		const debounceMs = coerceProp(resolveExpressionValue(node['debounceMs'], ctx), 'SearchBar.debounceMs', 'primitive', false) as import('@wadeck-app/dsl-ui/dist/components/table/SearchBar.js').SearchBarProps['debounceMs']
+		const focusExpand = coerceProp(resolveExpressionValue(node['focusExpand'], ctx), 'SearchBar.focusExpand', 'primitive', false) as import('@wadeck-app/dsl-ui/dist/components/table/SearchBar.js').SearchBarProps['focusExpand']
+		const size = coerceProp(resolveExpressionValue(node['size'], ctx), 'SearchBar.size', 'primitive', false) as import('@wadeck-app/dsl-ui/dist/components/table/SearchBar.js').SearchBarProps['size']
+		const inputRef = (resolveExpressionValue(node['inputRef'], ctx)) as import('@wadeck-app/dsl-ui/dist/components/table/SearchBar.js').SearchBarProps['inputRef']
+		const onKeyDown = (resolveExpressionValue(node['onKeyDown'], ctx)) as import('@wadeck-app/dsl-ui/dist/components/table/SearchBar.js').SearchBarProps['onKeyDown']
+		const ariaControls = coerceProp(resolveExpressionValue(node['ariaControls'], ctx), 'SearchBar.ariaControls', 'string', false) as import('@wadeck-app/dsl-ui/dist/components/table/SearchBar.js').SearchBarProps['ariaControls']
+		const width = coerceProp(resolveExpressionValue(node['width'], ctx), 'SearchBar.width', 'primitive', false) as import('@wadeck-app/dsl-ui/dist/components/table/SearchBar.js').SearchBarProps['width']
+		const ariaLabel = coerceProp(resolveExpressionValue(node['ariaLabel'], ctx), 'SearchBar.ariaLabel', 'string', false) as import('@wadeck-app/dsl-ui/dist/components/table/SearchBar.js').SearchBarProps['ariaLabel']
+		const ariaDescribedBy = coerceProp(resolveExpressionValue(node['ariaDescribedBy'], ctx), 'SearchBar.ariaDescribedBy', 'string', false) as import('@wadeck-app/dsl-ui/dist/components/table/SearchBar.js').SearchBarProps['ariaDescribedBy']
+		const invalid = coerceProp(resolveExpressionValue(node['invalid'], ctx), 'SearchBar.invalid', 'primitive', false) as import('@wadeck-app/dsl-ui/dist/components/table/SearchBar.js').SearchBarProps['invalid']
+		const onBlur = (resolveExpressionValue(node['onBlur'], ctx)) as import('@wadeck-app/dsl-ui/dist/components/table/SearchBar.js').SearchBarProps['onBlur']
+		const counter = coerceProp(resolveExpressionValue(node['counter'], ctx), 'SearchBar.counter', 'string', false) as import('@wadeck-app/dsl-ui/dist/components/table/SearchBar.js').SearchBarProps['counter']
+		const data = coerceProp(resolveExpressionValue(node['data'], ctx), 'SearchBar.data', 'object', false) as import('@wadeck-app/dsl-ui/dist/components/table/SearchBar.js').SearchBarProps['data']
+		const formCtx = useFormContext()
+		const scopedData = formCtx?.formData ?? (ctx['formData'] ?? ctx['row']) as Record<string, unknown> | undefined
+		const scopedChange = formCtx?.onChange ?? ctx['onChange'] as ((key: string, v: unknown) => void) | undefined
+		// No Form and no table row around the field: it is bound to the page variables ($vars), written through $setVar.
+		const pageVars = scopedData === undefined && scopedChange === undefined
+		const formData = pageVars ? ctx['$vars'] as Record<string, unknown> | undefined : scopedData
+		const onChange = pageVars ? ctx['$setVar'] as ((key: string, v: unknown) => void) | undefined : scopedChange
+		return (
+			<SearchBar urlParam={urlParam} resetUrlParams={resetUrlParams} placeholder={placeholder} debounceMs={debounceMs} focusExpand={focusExpand} size={size} inputRef={inputRef} onKeyDown={onKeyDown} ariaControls={ariaControls} width={width} ariaLabel={ariaLabel} ariaDescribedBy={ariaDescribedBy} invalid={invalid} onBlur={onBlur} counter={counter} data={data} value={String(formData?.[bind] ?? '')} onChange={(v) => { if (typeof bind !== 'string' || bind === '') { console.error('[SearchBar] changed but the node has no "bind": the edit is lost. Add a bind key (bind: <name>) to the node.'); return; } onChange?.(bind, v); }} />
 		)
 }
 
@@ -763,7 +794,7 @@ function JobFilterChipsWithContext({ node, ctx }: RegistryRenderProps) {
 		const formData = pageVars ? ctx['$vars'] as Record<string, unknown> | undefined : scopedData
 		const onChange = pageVars ? ctx['$setVar'] as ((key: string, v: unknown) => void) | undefined : scopedChange
 		return (
-			<JobFilterChips value={String(formData?.[bind] ?? '')} onChange={(v) => onChange?.(bind, v)} />
+			<JobFilterChips value={String(formData?.[bind] ?? '')} onChange={(v) => { if (typeof bind !== 'string' || bind === '') { console.error('[JobFilterChips] changed but the node has no "bind": the edit is lost. Add a bind key (bind: <name>) to the node.'); return; } onChange?.(bind, v); }} />
 		)
 }
 
@@ -1077,6 +1108,27 @@ export const AbTestEntry: ComponentRegistryEntry = {
 	},
 }
 
+export const AlertCardEntry: ComponentRegistryEntry = {
+	name: 'AlertCard', category: 'disposition', tags: ["alert","card","notice","notification","progress","close"],
+	nodeSchema: null as never,
+	propSchema: process.env.NODE_ENV !== 'production' ? (nodeSchemas0 as Record<string, unknown>)['AlertCardNodeSchema'] as ComponentRegistryEntry['propSchema'] : undefined,
+	render: ({ node, registry, ctx }: RegistryRenderProps) => {
+		const items = node['items'] as unknown[] | undefined
+		const tone = coerceProp(resolveExpressionValue(node['tone'], ctx), 'AlertCard.tone', 'primitive', false) as import('@wadeck-app/dsl-ui/dist/components/display/AlertCard.js').AlertCardProps['tone']
+		const title = coerceProp(resolveExpressionValue(node['title'], ctx), 'AlertCard.title', 'string', true) as import('@wadeck-app/dsl-ui/dist/components/display/AlertCard.js').AlertCardProps['title']
+		const meta = coerceProp(resolveExpressionValue(node['meta'], ctx), 'AlertCard.meta', 'string', false) as import('@wadeck-app/dsl-ui/dist/components/display/AlertCard.js').AlertCardProps['meta']
+		const onClose = coerceProp(resolveExpressionValue(node['onClose'], ctx), 'AlertCard.onClose', 'function', false) as import('@wadeck-app/dsl-ui/dist/components/display/AlertCard.js').AlertCardProps['onClose']
+		const closeLabel = coerceProp(resolveExpressionValue(node['closeLabel'], ctx), 'AlertCard.closeLabel', 'string', false) as import('@wadeck-app/dsl-ui/dist/components/display/AlertCard.js').AlertCardProps['closeLabel']
+		const progress = coerceProp(resolveExpressionValue(node['progress'], ctx), 'AlertCard.progress', 'primitive', false) as import('@wadeck-app/dsl-ui/dist/components/display/AlertCard.js').AlertCardProps['progress']
+		const progressLabel = coerceProp(resolveExpressionValue(node['progressLabel'], ctx), 'AlertCard.progressLabel', 'string', false) as import('@wadeck-app/dsl-ui/dist/components/display/AlertCard.js').AlertCardProps['progressLabel']
+		return (
+			<AlertCard tone={tone} title={title} meta={meta} onClose={onClose} closeLabel={closeLabel} progress={progress} progressLabel={progressLabel}>
+				{items ? renderChildren(items, registry, ctx) : null}
+			</AlertCard>
+		)
+	},
+}
+
 export const AvatarEntry: ComponentRegistryEntry = {
 	name: 'Avatar', category: 'atomic', tags: ["avatar","user","profile","image"],
 	nodeSchema: null as never,
@@ -1100,6 +1152,7 @@ export const BadgeEntry: ComponentRegistryEntry = {
 		const hue = (resolveExpressionValue(node['hue'], ctx)) as import('@wadeck-app/dsl-ui/dist/components/display/Badge.js').BadgeProps['hue']
 		const dashed = coerceProp(resolveExpressionValue(node['dashed'], ctx), 'Badge.dashed', 'primitive', false) as import('@wadeck-app/dsl-ui/dist/components/display/Badge.js').BadgeProps['dashed']
 		const loading = coerceProp(resolveExpressionValue(node['loading'], ctx), 'Badge.loading', 'primitive', false) as import('@wadeck-app/dsl-ui/dist/components/display/Badge.js').BadgeProps['loading']
+		const loadingStyle = coerceProp(resolveExpressionValue(node['loadingStyle'], ctx), 'Badge.loadingStyle', 'primitive', false) as import('@wadeck-app/dsl-ui/dist/components/display/Badge.js').BadgeProps['loadingStyle']
 		const icon = coerceProp(resolveExpressionValue(node['icon'], ctx), 'Badge.icon', 'string', false) as import('@wadeck-app/dsl-ui/dist/components/display/Badge.js').BadgeProps['icon']
 		const ariaLabel = coerceProp(resolveExpressionValue(node['ariaLabel'], ctx), 'Badge.ariaLabel', 'string', false) as import('@wadeck-app/dsl-ui/dist/components/display/Badge.js').BadgeProps['ariaLabel']
 		const data = coerceProp(resolveExpressionValue(node['data'], ctx), 'Badge.data', 'object', false) as import('@wadeck-app/dsl-ui/dist/components/display/Badge.js').BadgeProps['data']
@@ -1111,7 +1164,7 @@ export const BadgeEntry: ComponentRegistryEntry = {
 		const removeLabel = coerceProp(resolveExpressionValue(node['removeLabel'], ctx), 'Badge.removeLabel', 'string', false) as import('@wadeck-app/dsl-ui/dist/components/display/Badge.js').BadgeProps['removeLabel']
 		const title = coerceProp(resolveExpressionValue(node['title'], ctx), 'Badge.title', 'string', false) as import('@wadeck-app/dsl-ui/dist/components/display/Badge.js').BadgeProps['title']
 		const focusable = coerceProp(resolveExpressionValue(node['focusable'], ctx), 'Badge.focusable', 'primitive', false) as import('@wadeck-app/dsl-ui/dist/components/display/Badge.js').BadgeProps['focusable']
-		return <Badge label={label} variant={variant} hue={hue} dashed={dashed} loading={loading} icon={icon} ariaLabel={ariaLabel} data={data} tone={tone} size={size} href={href} external={external} onRemove={onRemove} removeLabel={removeLabel} title={title} focusable={focusable} />
+		return <Badge label={label} variant={variant} hue={hue} dashed={dashed} loading={loading} loadingStyle={loadingStyle} icon={icon} ariaLabel={ariaLabel} data={data} tone={tone} size={size} href={href} external={external} onRemove={onRemove} removeLabel={removeLabel} title={title} focusable={focusable} />
 	},
 }
 
@@ -1984,6 +2037,7 @@ export const HorizontalStackEntry: ComponentRegistryEntry = {
 		const fill = coerceProp(resolveExpressionValue(node['fill'], ctx), 'HorizontalStack.fill', 'primitive', false) as import('@wadeck-app/dsl-ui/dist/components/layout/HorizontalStack.js').HorizontalStackProps['fill']
 		const wrap = coerceProp(resolveExpressionValue(node['wrap'], ctx), 'HorizontalStack.wrap', 'primitive', false) as import('@wadeck-app/dsl-ui/dist/components/layout/HorizontalStack.js').HorizontalStackProps['wrap']
 		const oneLine = coerceProp(resolveExpressionValue(node['oneLine'], ctx), 'HorizontalStack.oneLine', 'primitive', false) as import('@wadeck-app/dsl-ui/dist/components/layout/HorizontalStack.js').HorizontalStackProps['oneLine']
+		const reserveControlHeight = coerceProp(resolveExpressionValue(node['reserveControlHeight'], ctx), 'HorizontalStack.reserveControlHeight', 'primitive', false) as import('@wadeck-app/dsl-ui/dist/components/layout/HorizontalStack.js').HorizontalStackProps['reserveControlHeight']
 		const columns = coerceProp(resolveExpressionValue(node['columns'], ctx), 'HorizontalStack.columns', 'array', false) as import('@wadeck-app/dsl-ui/dist/components/layout/HorizontalStack.js').HorizontalStackProps['columns']
 		const minColumn = coerceProp(resolveExpressionValue(node['minColumn'], ctx), 'HorizontalStack.minColumn', 'primitive', false) as import('@wadeck-app/dsl-ui/dist/components/layout/HorizontalStack.js').HorizontalStackProps['minColumn']
 		const as = (resolveExpressionValue(node['as'], ctx)) as import('@wadeck-app/dsl-ui/dist/components/layout/HorizontalStack.js').HorizontalStackProps['as']
@@ -2004,7 +2058,7 @@ export const HorizontalStackEntry: ComponentRegistryEntry = {
 		const ariaDescribedby = coerceProp(resolveExpressionValue(node['aria-describedby'], ctx), 'HorizontalStack.aria-describedby', 'string', false) as import('@wadeck-app/dsl-ui/dist/components/layout/HorizontalStack.js').HorizontalStackProps['aria-describedby']
 		const itemSizes = coerceProp(resolveExpressionValue(node['itemSizes'], ctx), 'HorizontalStack.itemSizes', 'array', false) as import('@wadeck-app/dsl-ui/dist/components/layout/HorizontalStack.js').HorizontalStackProps['itemSizes']
 		return (
-			<HorizontalStack hiddenBelow={hiddenBelow} gap={gap} breakWords={breakWords} gapX={gapX} gapY={gapY} align={align} justify={justify} fill={fill} wrap={wrap} oneLine={oneLine} columns={columns} minColumn={minColumn} as={as} role={role} ariaLabel={ariaLabel} ariaLevel={ariaLevel} ariaSelected={ariaSelected} id={id} padding={padding} paddingX={paddingX} paddingY={paddingY} paddingTop={paddingTop} paddingBottom={paddingBottom} elementRef={elementRef} group={group} reveal={reveal} dimmed={dimmed} aria-describedby={ariaDescribedby} itemSizes={itemSizes}>
+			<HorizontalStack hiddenBelow={hiddenBelow} gap={gap} breakWords={breakWords} gapX={gapX} gapY={gapY} align={align} justify={justify} fill={fill} wrap={wrap} oneLine={oneLine} reserveControlHeight={reserveControlHeight} columns={columns} minColumn={minColumn} as={as} role={role} ariaLabel={ariaLabel} ariaLevel={ariaLevel} ariaSelected={ariaSelected} id={id} padding={padding} paddingX={paddingX} paddingY={paddingY} paddingTop={paddingTop} paddingBottom={paddingBottom} elementRef={elementRef} group={group} reveal={reveal} dimmed={dimmed} aria-describedby={ariaDescribedby} itemSizes={itemSizes}>
 				{items ? renderChildren(items, registry, ctx) : null}
 			</HorizontalStack>
 		)
@@ -2063,9 +2117,10 @@ export const ScrollAreaEntry: ComponentRegistryEntry = {
 		const fill = coerceProp(resolveExpressionValue(node['fill'], ctx), 'ScrollArea.fill', 'primitive', false) as import('@wadeck-app/dsl-ui/dist/components/layout/ScrollArea.js').ScrollAreaProps['fill']
 		const ariaLabel = coerceProp(resolveExpressionValue(node['ariaLabel'], ctx), 'ScrollArea.ariaLabel', 'string', false) as import('@wadeck-app/dsl-ui/dist/components/layout/ScrollArea.js').ScrollAreaProps['ariaLabel']
 		const focusable = coerceProp(resolveExpressionValue(node['focusable'], ctx), 'ScrollArea.focusable', 'primitive', false) as import('@wadeck-app/dsl-ui/dist/components/layout/ScrollArea.js').ScrollAreaProps['focusable']
+		const maxHeight = coerceProp(resolveExpressionValue(node['maxHeight'], ctx), 'ScrollArea.maxHeight', 'primitive', false) as import('@wadeck-app/dsl-ui/dist/components/layout/ScrollArea.js').ScrollAreaProps['maxHeight']
 		const padding = coerceProp(resolveExpressionValue(node['padding'], ctx), 'ScrollArea.padding', 'primitive', false) as import('@wadeck-app/dsl-ui/dist/components/layout/ScrollArea.js').ScrollAreaProps['padding']
 		return (
-			<ScrollArea scheme={scheme} axis={axis} fill={fill} ariaLabel={ariaLabel} focusable={focusable} padding={padding}>
+			<ScrollArea scheme={scheme} axis={axis} fill={fill} ariaLabel={ariaLabel} focusable={focusable} maxHeight={maxHeight} padding={padding}>
 				{items ? renderChildren(items, registry, ctx) : null}
 			</ScrollArea>
 		)
@@ -2671,27 +2726,7 @@ export const SearchBarEntry: ComponentRegistryEntry = {
 	name: 'SearchBar', category: 'composite', tags: ["filter","search"],
 	nodeSchema: null as never,
 	propSchema: process.env.NODE_ENV !== 'production' ? (nodeSchemas0 as Record<string, unknown>)['SearchBarNodeSchema'] as ComponentRegistryEntry['propSchema'] : undefined,
-	render: ({ node, ctx }: RegistryRenderProps) => {
-		const urlParam = coerceProp(resolveExpressionValue(node['urlParam'], ctx), 'SearchBar.urlParam', 'string', false) as import('@wadeck-app/dsl-ui/dist/components/table/SearchBar.js').SearchBarProps['urlParam']
-		const resetUrlParams = coerceProp(resolveExpressionValue(node['resetUrlParams'], ctx), 'SearchBar.resetUrlParams', 'array', false) as import('@wadeck-app/dsl-ui/dist/components/table/SearchBar.js').SearchBarProps['resetUrlParams']
-		const value = coerceProp(resolveExpressionValue(node['value'], ctx), 'SearchBar.value', 'string', false) as import('@wadeck-app/dsl-ui/dist/components/table/SearchBar.js').SearchBarProps['value']
-		const onChange = coerceProp(resolveExpressionValue(node['onChange'], ctx), 'SearchBar.onChange', 'function', false) as import('@wadeck-app/dsl-ui/dist/components/table/SearchBar.js').SearchBarProps['onChange']
-		const placeholder = coerceProp(resolveExpressionValue(node['placeholder'], ctx), 'SearchBar.placeholder', 'string', false) as import('@wadeck-app/dsl-ui/dist/components/table/SearchBar.js').SearchBarProps['placeholder']
-		const debounceMs = coerceProp(resolveExpressionValue(node['debounceMs'], ctx), 'SearchBar.debounceMs', 'primitive', false) as import('@wadeck-app/dsl-ui/dist/components/table/SearchBar.js').SearchBarProps['debounceMs']
-		const focusExpand = coerceProp(resolveExpressionValue(node['focusExpand'], ctx), 'SearchBar.focusExpand', 'primitive', false) as import('@wadeck-app/dsl-ui/dist/components/table/SearchBar.js').SearchBarProps['focusExpand']
-		const size = coerceProp(resolveExpressionValue(node['size'], ctx), 'SearchBar.size', 'primitive', false) as import('@wadeck-app/dsl-ui/dist/components/table/SearchBar.js').SearchBarProps['size']
-		const inputRef = (resolveExpressionValue(node['inputRef'], ctx)) as import('@wadeck-app/dsl-ui/dist/components/table/SearchBar.js').SearchBarProps['inputRef']
-		const onKeyDown = (resolveExpressionValue(node['onKeyDown'], ctx)) as import('@wadeck-app/dsl-ui/dist/components/table/SearchBar.js').SearchBarProps['onKeyDown']
-		const ariaControls = coerceProp(resolveExpressionValue(node['ariaControls'], ctx), 'SearchBar.ariaControls', 'string', false) as import('@wadeck-app/dsl-ui/dist/components/table/SearchBar.js').SearchBarProps['ariaControls']
-		const width = coerceProp(resolveExpressionValue(node['width'], ctx), 'SearchBar.width', 'primitive', false) as import('@wadeck-app/dsl-ui/dist/components/table/SearchBar.js').SearchBarProps['width']
-		const ariaLabel = coerceProp(resolveExpressionValue(node['ariaLabel'], ctx), 'SearchBar.ariaLabel', 'string', false) as import('@wadeck-app/dsl-ui/dist/components/table/SearchBar.js').SearchBarProps['ariaLabel']
-		const ariaDescribedBy = coerceProp(resolveExpressionValue(node['ariaDescribedBy'], ctx), 'SearchBar.ariaDescribedBy', 'string', false) as import('@wadeck-app/dsl-ui/dist/components/table/SearchBar.js').SearchBarProps['ariaDescribedBy']
-		const invalid = coerceProp(resolveExpressionValue(node['invalid'], ctx), 'SearchBar.invalid', 'primitive', false) as import('@wadeck-app/dsl-ui/dist/components/table/SearchBar.js').SearchBarProps['invalid']
-		const onBlur = (resolveExpressionValue(node['onBlur'], ctx)) as import('@wadeck-app/dsl-ui/dist/components/table/SearchBar.js').SearchBarProps['onBlur']
-		const counter = coerceProp(resolveExpressionValue(node['counter'], ctx), 'SearchBar.counter', 'string', false) as import('@wadeck-app/dsl-ui/dist/components/table/SearchBar.js').SearchBarProps['counter']
-		const data = coerceProp(resolveExpressionValue(node['data'], ctx), 'SearchBar.data', 'object', false) as import('@wadeck-app/dsl-ui/dist/components/table/SearchBar.js').SearchBarProps['data']
-		return <SearchBar urlParam={urlParam} resetUrlParams={resetUrlParams} value={value} onChange={onChange} placeholder={placeholder} debounceMs={debounceMs} focusExpand={focusExpand} size={size} inputRef={inputRef} onKeyDown={onKeyDown} ariaControls={ariaControls} width={width} ariaLabel={ariaLabel} ariaDescribedBy={ariaDescribedBy} invalid={invalid} onBlur={onBlur} counter={counter} data={data} />
-	},
+	render: (props: RegistryRenderProps) => <SearchBarWithContext {...props} />,
 }
 
 export const SortableColumnEntry: ComponentRegistryEntry = {
@@ -3045,6 +3080,7 @@ export const allEntries: ComponentRegistryEntry[] = [
 	ThemePickerEntry,
 	ToggleButtonEntry,
 	AbTestEntry,
+	AlertCardEntry,
 	AvatarEntry,
 	BadgeEntry,
 	BannerEntry,
@@ -3207,8 +3243,10 @@ AbTestEntry.mapSlots = {"variants":{"keys":["label","hint","view"],"nodeKey":"vi
 AbTestEntry.knownKeys = process.env.NODE_ENV !== 'production' ? ["id","initial","label","variants"] : [];
 AbTestEntry.providesContext = ["AbParentContext"];
 AbTestEntry.requiresContext = ["AbParentContext","AbExperimentsContext"];
+AlertCardEntry.allowedChildren = {"items":["atomic","composite","disposition","button"]};
+AlertCardEntry.knownKeys = process.env.NODE_ENV !== 'production' ? ["closeLabel","items","meta","onClose","progress","progressLabel","title","tone"] : [];
 AvatarEntry.knownKeys = process.env.NODE_ENV !== 'production' ? ["alt","fallback","size","src"] : [];
-BadgeEntry.knownKeys = process.env.NODE_ENV !== 'production' ? ["ariaLabel","dashed","data","external","focusable","href","hue","icon","label","loading","onRemove","removeLabel","size","title","tone","variant"] : [];
+BadgeEntry.knownKeys = process.env.NODE_ENV !== 'production' ? ["ariaLabel","dashed","data","external","focusable","href","hue","icon","label","loading","loadingStyle","onRemove","removeLabel","size","title","tone","variant"] : [];
 BannerEntry.allowedChildren = {"items":["atomic","composite"],"action":["button"]};
 BannerEntry.knownKeys = process.env.NODE_ENV !== 'production' ? ["action","announce","ariaLabel","data","items","overlay","variant"] : [];
 ChartEntry.knownKeys = process.env.NODE_ENV !== 'production' ? ["ariaLabel","data","fill","height","series","showLegend","showYAxis","tooltipNoteKey","tooltipTitleKey","variant","xAxisKey","xAxisType","xFormat","xLabelKey","xTickInterval","yAllowDecimals","yFormat","yUnit"] : [];
@@ -3291,13 +3329,13 @@ DialogFooterEntry.knownKeys = process.env.NODE_ENV !== 'production' ? ["items"] 
 DialogFooterEntry.providesContext = ["ButtonContext"];
 DividerEntry.knownKeys = process.env.NODE_ENV !== 'production' ? ["label","orientation"] : [];
 HorizontalStackEntry.allowedChildren = {"items":["atomic","composite","disposition"]};
-HorizontalStackEntry.knownKeys = process.env.NODE_ENV !== 'production' ? ["align","aria-describedby","ariaLabel","ariaLevel","ariaSelected","as","breakWords","columns","dimmed","elementRef","fill","gap","gapX","gapY","group","hiddenBelow","id","itemSizes","items","justify","minColumn","oneLine","padding","paddingBottom","paddingTop","paddingX","paddingY","reveal","role","wrap"] : [];
+HorizontalStackEntry.knownKeys = process.env.NODE_ENV !== 'production' ? ["align","aria-describedby","ariaLabel","ariaLevel","ariaSelected","as","breakWords","columns","dimmed","elementRef","fill","gap","gapX","gapY","group","hiddenBelow","id","itemSizes","items","justify","minColumn","oneLine","padding","paddingBottom","paddingTop","paddingX","paddingY","reserveControlHeight","reveal","role","wrap"] : [];
 NavBarEntry.knownKeys = process.env.NODE_ENV !== 'production' ? ["items"] : [];
 NavBarEntry.providesContext = ["ButtonContext"];
 PageContentEntry.allowedChildren = {"sections":["atomic","composite","disposition"]};
 PageContentEntry.knownKeys = process.env.NODE_ENV !== 'production' ? ["maxWidth","sections"] : [];
 PageSectionEntry.knownKeys = process.env.NODE_ENV !== 'production' ? ["actions","items","title"] : [];
-ScrollAreaEntry.knownKeys = process.env.NODE_ENV !== 'production' ? ["ariaLabel","axis","fill","focusable","items","padding","scheme"] : [];
+ScrollAreaEntry.knownKeys = process.env.NODE_ENV !== 'production' ? ["ariaLabel","axis","fill","focusable","items","maxHeight","padding","scheme"] : [];
 SectionEntry.allowedChildren = {"actions":["button","action"],"items":["atomic","composite","disposition"]};
 SectionEntry.knownKeys = process.env.NODE_ENV !== 'production' ? ["actions","boxed","count","fill","hint","icon","id","items","level","title"] : [];
 SplitLayoutEntry.knownKeys = process.env.NODE_ENV !== 'production' ? ["gap","main","side","sideFirstWhenStacked","sidePosition","sideWidth","sticky","stickyTop"] : [];
@@ -3351,8 +3389,8 @@ DataTableEntry.requiresContext = ["RouterContext"];
 FilterBarEntry.knownKeys = process.env.NODE_ENV !== 'production' ? ["filters","onClearAll","onFilterChange","onSearchChange","placeholder","search"] : [];
 FilterChipsEntry.knownKeys = process.env.NODE_ENV !== 'production' ? ["bind","mode","onChange","options","value"] : [];
 PaginationEntry.knownKeys = process.env.NODE_ENV !== 'production' ? ["onPageChange","page","size","total","urlParam"] : [];
-SearchBarEntry.knownKeys = process.env.NODE_ENV !== 'production' ? ["ariaControls","ariaDescribedBy","ariaLabel","counter","data","debounceMs","focusExpand","inputRef","invalid","onBlur","onChange","onKeyDown","placeholder","resetUrlParams","size","urlParam","value","width"] : [];
-SearchBarEntry.requiresOneOf = [["urlParam"],["value"]];
+SearchBarEntry.knownKeys = process.env.NODE_ENV !== 'production' ? ["ariaControls","ariaDescribedBy","ariaLabel","bind","counter","data","debounceMs","focusExpand","inputRef","invalid","onBlur","onKeyDown","placeholder","resetUrlParams","size","urlParam","width"] : [];
+SearchBarEntry.requiresOneOf = [["urlParam"],["bind"]];
 SortableColumnEntry.knownKeys = process.env.NODE_ENV !== 'production' ? ["currentSort","label","onSort","sortKey"] : [];
 AuditEntryIconEntry.knownKeys = process.env.NODE_ENV !== 'production' ? ["entry","event"] : [];
 AuditEntryRowEntry.knownKeys = process.env.NODE_ENV !== 'production' ? ["entry"] : [];

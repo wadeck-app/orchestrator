@@ -10,14 +10,6 @@ $sources:
     url: /api/jobs
     poll: 30s
 
-$brains:
-  updateSearch:
-    $brain: $brains.$ctx.setVar
-    varName: search
-    value: $outputs.jobSearchBar.onChange
-    _event: $outputs.jobSearchBar.onChange
-
-
 $actions:
   # The grid runs the bulk actions itself: they fan out over several jobs, which one action url cannot
   # express. It tells the page when the fan-out is done, so the list refreshes at once rather than after
@@ -58,12 +50,9 @@ sections:
       # the hand-rolled wrapper this replaced had none of. debounceMs 0 keeps the current
       # filter-per-keystroke behaviour instead of dsl-ui's 300ms default.
       - $type: SearchBar
-        $id: jobSearchBar
-        value: $vars.search
+        bind: search
         placeholder: Search jobs...
         debounceMs: 0
-        $outputs:
-          onChange: [value]
       - $type: JobFilterChips
         bind: filter
     onAfterTrigger: $reloadJobs

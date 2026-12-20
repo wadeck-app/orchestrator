@@ -102,20 +102,11 @@ $sources:
   jobs:
     url: GET /api/jobs
 
-$brains:
-  updateSearch:
-    $brain: $brains.$ctx.setVar
-    varName: search
-    value: $outputs.jobSearchBar.onChange
-
 $type: PageContent
 sections:
   - $type: SearchBar
-    $id: jobSearchBar
-    value: $vars.search
+    bind: search
     placeholder: Search jobs...
-    $outputs:
-      onChange: [value]
   - $type: JobFilterChips
     bind: filter
   - $type: JobCardGrid

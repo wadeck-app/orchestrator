@@ -47,6 +47,12 @@ function readKeysByType(): Map<string, Set<string>> {
       continue;
     }
     const keys = new Set([...block.matchAll(/node\['([^']+)'\]/g)].map(m => m[1]!));
+    // A bindable component (`bind: <var>`) is rendered by a generated `<Name>WithContext` function placed before its entry, and
+    // reads its props there.
+    const wrapper = new RegExp(`function ${name}WithContext\\([\\s\\S]*?\\n\\}\\n`).exec(src)?.[0] ?? '';
+    for (const m of wrapper.matchAll(/node\['([^']+)'\]/g)) {
+      keys.add(m[1]!);
+    }
     byType.set(name, keys);
   }
   return byType;
@@ -145,7 +151,7 @@ describe('every prop a page sets is a prop the component receives', () => {
   it('extracted prop keys from the generated registry', () => {
     expect(readKeys.size).toBeGreaterThan(20);
     expect(readKeys.get('HorizontalStack')).toContain('items');
-    expect(readKeys.get('SearchBar')).toContain('value');
+    expect(readKeys.get('SearchBar')).toContain('placeholder');
   });
 });
 
@@ -477,12 +483,11 @@ describe('the new checks are looking at something', () => {
     const sources = all.flatMap(p => entriesOf(p, '$sources'));
     const outputs = all.flatMap(p => walk(p).filter(n => n['$outputs'] !== undefined));
 
-    // Only the search variable is still written by a brain (no replacement yet for a search box).
-    expect(brains.length).toBeGreaterThanOrEqual(1);
+    // No page writes through a brain any more: the search and filter variables are bound (`bind`), the rest are actions.
+    expect(brains.map(([name]) => name)).toEqual([]);
     expect(actions.length).toBeGreaterThan(10);
     expect(sources.length).toBeGreaterThan(5);
-    // The search box is the one node left that publishes an output.
-    expect(outputs.length).toBeGreaterThanOrEqual(1);
+    expect(outputs.map(n => n['$type'])).toEqual([]);
     // A page with a templated url has to be in the set, or the placeholder checks never run.
     expect(actions.some(([, d]) => placeholders(d['url'] ?? d['to']).length > 0)).toBe(true);
   });
