@@ -106,11 +106,4 @@ describe('FailureBanner collapse', () => {
     await user.click(pill);
     expect(screen.getByRole('button', { name: 'Acknowledge' })).toBeTruthy();
   });
-
-  it('the column lets clicks through, only its children take them', () => {
-    renderOne();
-    const region = screen.getByRole('alert', { name: 'Failed jobs' });
-    expect(region.className).toContain('pointer-events-none');
-    expect(region.className).toContain('[&>*]:pointer-events-auto');
-  });
 });

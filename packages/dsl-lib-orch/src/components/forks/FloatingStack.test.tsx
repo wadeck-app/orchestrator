@@ -15,6 +15,15 @@ describe('FloatingStack', () => {
 		expect(region).toHaveTextContent('one');
 	});
 
+	// The column is wider than a small child: its empty width must not block what is under it (another module's send button).
+	it('lets clicks through beside its content, and takes them on its children', () => {
+		render(<FloatingStack label="Notices" align="end"><p>one</p></FloatingStack>);
+		const region = screen.getByRole('alert', { name: 'Notices' });
+		expect(region.className).toContain('pointer-events-none');
+		expect(region.className).toContain('[&>*]:pointer-events-auto');
+		expect(region.className).toContain('items-end');
+	});
+
 	it('renders its children in order and nothing else', () => {
 		render(<FloatingStack label="Notices"><p>first</p><p>second</p></FloatingStack>);
 		const region = screen.getByRole('alert');

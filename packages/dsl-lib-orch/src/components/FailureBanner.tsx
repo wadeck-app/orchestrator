@@ -32,10 +32,8 @@ export function FailureBanner({ failures, onAcknowledge, onAcknowledgeAll }: Fai
   }
   if (collapsed) {
     return (
-      <FloatingStack label="Failed jobs">
-        <div className="self-end">
-          <ButtonAction label={`${failures.length} failed`} variant="danger-outline" size="xs" ariaExpanded={false} onClick={() => setCollapsed(false)} />
-        </div>
+      <FloatingStack label="Failed jobs" align="end">
+        <ButtonAction label={`${failures.length} failed`} variant="danger-outline" size="xs" ariaExpanded={false} onClick={() => setCollapsed(false)} />
       </FloatingStack>
     );
   }
@@ -67,9 +65,9 @@ export function FailureBanner({ failures, onAcknowledge, onAcknowledgeAll }: Fai
           </Card>
         );
       })}
-      <div className="self-end">
+      <HorizontalStack justify="justify-end">
         <ButtonAction label="Hide" variant="ghost" size="xs" ariaExpanded onClick={() => setCollapsed(true)} />
-      </div>
+      </HorizontalStack>
       {failures.length > 1 && (
         <ButtonAction label={`Acknowledge all (${failures.length})`} variant="secondary" size="xs" onClick={onAcknowledgeAll} />
       )}
