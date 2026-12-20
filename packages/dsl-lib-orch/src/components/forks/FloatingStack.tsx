@@ -27,7 +27,8 @@ const CORNER_CLS = {
 	'top-left':     'top-4 left-4',
 } as const;
 // @formatter:on
-const STACK_CLS = 'fixed z-50 flex w-72 max-w-[calc(100vw-2rem)] flex-col gap-2';
+// The column itself lets clicks through: only what it holds takes them, so the empty width beside a small child never blocks the page below.
+const STACK_CLS = 'pointer-events-none fixed z-50 flex w-72 max-w-[calc(100vw-2rem)] flex-col gap-2 [&>*]:pointer-events-auto';
 
 /**
  * A column of notices pinned to a corner of the viewport, above the page. It renders only its children, inside a named

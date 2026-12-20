@@ -93,3 +93,24 @@ describe('FailureBanner acknowledging', () => {
 function renderOne() {
   return render(<MemoryRouter><FailureBanner failures={FAILURES} onAcknowledge={vi.fn()} onAcknowledgeAll={vi.fn()} /></MemoryRouter>);
 }
+
+// The notices float over every module page: a composer's send button sat under "Acknowledge" and could not be clicked.
+describe('FailureBanner collapse', () => {
+  it('Hide folds the stack to one button that says how many failed, and a click brings the notices back', async () => {
+    const user = userEvent.setup();
+    renderOne();
+    await user.click(screen.getByRole('button', { name: 'Hide' }));
+    expect(screen.queryByRole('button', { name: 'Acknowledge' })).toBeNull();
+    const pill = screen.getByRole('button', { name: '1 failed' });
+    expect(pill.getAttribute('aria-expanded')).toBe('false');
+    await user.click(pill);
+    expect(screen.getByRole('button', { name: 'Acknowledge' })).toBeTruthy();
+  });
+
+  it('the column lets clicks through, only its children take them', () => {
+    renderOne();
+    const region = screen.getByRole('alert', { name: 'Failed jobs' });
+    expect(region.className).toContain('pointer-events-none');
+    expect(region.className).toContain('[&>*]:pointer-events-auto');
+  });
+});

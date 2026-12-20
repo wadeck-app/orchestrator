@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { Badge, ButtonAction, Card, HorizontalStack, Text } from '@wadeck-app/dsl-ui';
 import type { RuntimeEntry } from '../types.js';
 import { FloatingStack } from './forks/FloatingStack.js';
@@ -24,8 +24,20 @@ function formatTime(iso: string): string {
 }
 
 export function FailureBanner({ failures, onAcknowledge, onAcknowledgeAll }: FailureBannerProps): React.ReactElement | null {
+  // Collapsed, the stack is one small button: the notices sit over the page of any module, so the user can get them out of the
+  // way of what they are doing (a composer, a send button) without acknowledging a failure they have not looked at yet.
+  const [collapsed, setCollapsed] = useState(false);
   if (failures.length === 0) {
     return null;
+  }
+  if (collapsed) {
+    return (
+      <FloatingStack label="Failed jobs">
+        <div className="self-end">
+          <ButtonAction label={`${failures.length} failed`} variant="danger-outline" size="xs" ariaExpanded={false} onClick={() => setCollapsed(false)} />
+        </div>
+      </FloatingStack>
+    );
   }
 
   return (
@@ -55,6 +67,9 @@ export function FailureBanner({ failures, onAcknowledge, onAcknowledgeAll }: Fai
           </Card>
         );
       })}
+      <div className="self-end">
+        <ButtonAction label="Hide" variant="ghost" size="xs" ariaExpanded onClick={() => setCollapsed(true)} />
+      </div>
       {failures.length > 1 && (
         <ButtonAction label={`Acknowledge all (${failures.length})`} variant="secondary" size="xs" onClick={onAcknowledgeAll} />
       )}
