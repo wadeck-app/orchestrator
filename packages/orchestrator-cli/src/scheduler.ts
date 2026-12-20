@@ -1744,7 +1744,12 @@ export class Scheduler extends EventEmitter {
     }
     // One look at the process table for every supervisor, not one per run: each look costs about a second on
     // Windows, and the daemon is not ready until this is done.
-    const candidates = going.filter(run => !ownedByAnotherLiveDaemon(run.runDir));
+    const candidates: typeof going = [];
+    for (const run of going) {
+      if (!(await this._ownedElsewhere(run.runDir))) {
+        candidates.push(run);
+      }
+    }
     const starts = await this._processStarts(candidates.map(run => run.status.supervisorPid));
     const startOf: ProcessStartFn = async (pid) => starts.get(pid) ?? null;
     for (const run of going) {
@@ -1760,7 +1765,7 @@ export class Scheduler extends EventEmitter {
   private async _followOrReport(
     runDir: string, spec: SupervisedSpec, status: SupervisedStatus, report: RecoveryReport, startOf: ProcessStartFn,
   ): Promise<void> {
-    if (ownedByAnotherLiveDaemon(runDir)) {
+    if (await this._ownedElsewhere(runDir)) {
       report.followedElsewhere++;
       this._watchOwner(`${spec.context.jobId}|${spec.context.startedAt}`, runDir);
       return;
@@ -1797,6 +1802,11 @@ export class Scheduler extends EventEmitter {
    * A run another live daemon follows is left to it, but not forgotten: if that daemon goes away (an update replaces
    * it, it crashes) nobody would follow the run, and it would sit in the history as running with no one watching.
    */
+  /** True when a daemon other than this one, still alive, follows the run (its start is read from the daemon's process table). */
+  private _ownedElsewhere(runDir: string): Promise<boolean> {
+    return ownedByAnotherLiveDaemon(runDir, async pid => (await this._processStarts([pid])).get(pid) ?? null);
+  }
+
   private _watchOwner(key: string, runDir: string): void {
     this._followedElsewhere.set(key, runDir);
     if (this._ownerWatch !== null) {
@@ -1819,7 +1829,7 @@ export class Scheduler extends EventEmitter {
           this._followedElsewhere.delete(key);
           continue;
         }
-        if (ownedByAnotherLiveDaemon(runDir)) {
+        if (await this._ownedElsewhere(runDir)) {
           continue;
         }
         this._followedElsewhere.delete(key);

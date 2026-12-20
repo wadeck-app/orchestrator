@@ -480,6 +480,24 @@ describe('a run that cannot be followed', () => {
     await b.sched.killJob('job');
   });
 
+  // Seen live: a claim from days before named a pid that csrss.exe held since, so "machine" was never started again.
+  test('a run whose owner pid now belongs to a process started after the claim is taken over', async () => {
+    const dir = tmpDir();
+    const job = cronJob(dir, 'setInterval(() => {}, 1000)');
+    await startAndLeave(dir, job);
+    const reused = spawn(process.execPath, ['-e', 'setInterval(() => {}, 1000)'], { stdio: 'ignore' });
+    helpers.push(reused);
+    const runDirs = fs.readdirSync(path.join(dir, 'runs', 'job'));
+    fs.writeFileSync(path.join(dir, 'runs', 'job', runDirs[0], 'owner.json'), JSON.stringify({ pid: reused.pid, startedAt: '2020-01-01T00:00:00.000Z' }));
+    const b = daemon(dir, [job]);
+
+    const report = await b.sched.recoverRuns();
+
+    assert.equal(report.followedElsewhere, 0, 'a recycled pid was taken for the daemon that followed the run');
+    assert.equal(report.adopted, 1);
+    await b.sched.killJob('job');
+  });
+
   test('a run whose owner is a dead daemon is taken over', async () => {
     const dir = tmpDir();
     const job = cronJob(dir, 'setInterval(() => {}, 1000)');

@@ -314,15 +314,32 @@ export function claimRun(runDir: string): void {
 }
 
 /**
+ * How much later than the claimed start a process may have started and still be the daemon that claimed: the claim
+ * dates the start from the daemon's uptime, which differs from the OS creation time by a moment.
+ */
+const OWNER_START_TOLERANCE_MS = 60_000;
+
+/**
  * True when another daemon that is still alive follows this run. A pid that does not answer is a daemon that is
  * gone, and its claim means nothing; a pid that answers "not allowed" is alive, only not ours to signal.
+ * A pid that answers can still be another process that got the number later (the OS reuses pids: a stale claim
+ * named csrss.exe and kept "machine" from starting for a day): the process must have started no later than the claim.
+ * When its start cannot be read, it counts as the daemon: the run is not taken from a daemon that may be alive.
  */
-export function ownedByAnotherLiveDaemon(runDir: string): boolean {
+export async function ownedByAnotherLiveDaemon(runDir: string, startOf: ProcessStartFn = processStartOf): Promise<boolean> {
   const owner = readJsonFile<RunOwner>(path.join(runDir, 'owner.json'));
   if (owner === null || owner.pid === process.pid) {
     return false;
   }
-  return pidExists(owner.pid);
+  if (!pidExists(owner.pid)) {
+    return false;
+  }
+  const claimedAt = Date.parse(owner.startedAt);
+  const startedAt = await startOf(owner.pid);
+  if (startedAt === null || Number.isNaN(claimedAt)) {
+    return true;
+  }
+  return startedAt <= claimedAt + OWNER_START_TOLERANCE_MS;
 }
 
 /**
