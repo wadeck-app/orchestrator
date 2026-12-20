@@ -163,8 +163,10 @@
       "onExport",
       "onImport",
       "onJobClick",
+      "onOpenJob",
       "onRefreshWanted",
       "onToggle",
+      "onToggleJob",
       "search",
       "uptimeMap"
     ],

@@ -333,6 +333,28 @@ describe('JobCardGrid list view', () => {
     expect(onJobClick).toHaveBeenCalledWith('j2');
   });
 
+  // A named $actions handler takes one plain object as its body: positional arguments never reach it.
+  it('clicking a row hands one { id } object to onOpenJob, which wins over onJobClick', async () => {
+    const onOpenJob = vi.fn();
+    const onJobClick = vi.fn();
+    const user = await inListView({ onOpenJob, onJobClick });
+
+    await user.click(screen.getByText('Job B'));
+
+    expect(onOpenJob).toHaveBeenCalledWith({ id: 'j2' });
+    expect(onJobClick).not.toHaveBeenCalled();
+  });
+
+  it('switching a job off hands one { id, action: disable } object to onToggleJob', async () => {
+    const onToggleJob = vi.fn();
+    const user = userEvent.setup();
+    wrap(<JobCardGrid items={ITEMS} onToggleJob={onToggleJob} />);
+
+    await user.click(screen.getAllByRole('switch')[0]);
+
+    expect(onToggleJob).toHaveBeenCalledWith({ id: 'j1', action: 'disable' });
+  });
+
   it('the row checkbox selects without triggering the row click', async () => {
     const onJobClick = vi.fn();
     const user = await inListView({ onJobClick });

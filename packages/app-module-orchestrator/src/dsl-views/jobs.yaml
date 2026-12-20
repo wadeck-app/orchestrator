@@ -21,20 +21,6 @@ $brains:
     value: $outputs.jobFilterChips.onChange
     _event: $outputs.jobFilterChips.onChange
 
-  toggleJob:
-    $brain: $brains.$http.post
-    url: POST /api/modules/orchestrator/api/jobs/{id}/{action}
-    id: $outputs.jobGrid.onToggle.id
-    action: $outputs.jobGrid.onToggle.action
-    _event: $outputs.jobGrid.onToggle
-    $reload: [jobs]
-
-  navigateToJob:
-    $brain: $brains.$ctx.navigate
-    route: /modules/orchestrator/jobs/{id}
-    id: $outputs.jobGrid.onJobClick
-    _event: $outputs.jobGrid.onJobClick
-
 $actions:
   # The grid runs the bulk actions itself: they fan out over several jobs, which one action url cannot
   # express. It tells the page when the fan-out is done, so the list refreshes at once rather than after
@@ -42,20 +28,26 @@ $actions:
   # body saying nothing started, which an action could not tell from a started run.
   reloadJobs:
     reloadSources: [jobs]
+  # The grid hands over one object, { id, action: enable | disable }: it is the body of the action, and its
+  # two fields fill {id} and {action} of the url.
+  toggleJob:
+    $type: http
+    url: POST /api/modules/orchestrator/api/jobs/{id}/{action}
+    strictParams: true
+    reloadSources: [jobs]
+  openJob:
+    $type: navigate
+    to: /modules/orchestrator/jobs/{id}
+    strictParams: true
   newJob:
     $type: navigate
     to: /modules/orchestrator/jobs/new
 
 $type: PageContent
 sections:
-  # Consumes the flash a save left behind. The form pages redirect here, and the navigate brain
-  # assigns window.location.href - a full page load - so the confirmation has to be picked up on
-  # arrival rather than shown before leaving.
-  - $type: orchestrator:MutationFeedback
   - $type: PageHeader
     title: Orchestrator Dashboard
   - $type: orchestrator:JobCardGrid
-    $id: jobGrid
     items: $sources.jobs
     search: $vars.search
     filter: $vars.filter
@@ -83,6 +75,5 @@ sections:
     onRefreshWanted: $reloadJobs
     onAfterBulk: $reloadJobs
     onAddJob: $newJob
-    $outputs:
-      onToggle: [id, action]
-      onJobClick: [id]
+    onToggleJob: $toggleJob
+    onOpenJob: $openJob

@@ -39,7 +39,14 @@ export interface JobCardGridProps {
   uptimeMap?: Record<string, number | null>;
   // DSL $outputs callbacks -- injected via registry-overrides when $id is declared
   onToggle?: (id: string, enabled: boolean) => void;
+  /**
+   * Same event as onToggle, with ONE plain object, which is what a named `$actions` handler takes as its body
+   * (positional arguments never reach an action): `POST /jobs/{id}/{action}`. Wins over onToggle when both are set.
+   */
+  onToggleJob?: (payload: { id: string; action: 'enable' | 'disable' }) => void;
   onJobClick?: (id: string) => void;
+  /** Same event as onJobClick, with one plain object, for a named `$actions` handler. Wins over onJobClick. */
+  onOpenJob?: (payload: { id: string }) => void;
   onAddJob?: () => void;
   onBulkEnable?: (ids: string[]) => void;
   onBulkDisable?: (ids: string[]) => void;
@@ -78,13 +85,13 @@ export interface JobCardGridProps {
  * @registryCategory composite
  * @registryTags job grid cards list
  */
-export function JobCardGrid({ items, loadError, search = '', filter = 'all', filters, uptimeMap, onExport, onImport, onToggle, onJobClick, onAddJob, onBulkEnable, onBulkDisable, onBulkTrigger, onBulkDelete, onAfterBulk, onAfterTrigger, onRefreshWanted }: JobCardGridProps): React.ReactElement {
+export function JobCardGrid({ items, loadError, search = '', filter = 'all', filters, uptimeMap, onExport, onImport, onToggle, onToggleJob, onJobClick, onOpenJob, onAddJob, onBulkEnable, onBulkDisable, onBulkTrigger, onBulkDelete, onAfterBulk, onAfterTrigger, onRefreshWanted }: JobCardGridProps): React.ReactElement {
   const navigate = useNavigate();
   const [viewMode, setViewMode] = useState<ViewMode>(readViewMode);
   const { selected, toggle: toggleSelect, toggleAll, clear } = useJobSelection();
   const { confirm, notify, dialog } = useConfirmNotifyDialog();
   useRefreshPastEta(items, onRefreshWanted);
-  const { handleTrigger, handleRowTrigger, handleToggle } = useJobActions({ onToggle, onAfterTrigger }, { confirm, notify });
+  const { handleTrigger, handleRowTrigger, handleToggle } = useJobActions({ onToggle, onToggleJob, onAfterTrigger }, { confirm, notify });
   const bulk = useBulkActions(selected, clear, { onBulkEnable, onBulkDisable, onBulkTrigger, onBulkDelete, onAfterBulk }, { confirm, notify });
 
   const toggleView = () => {
@@ -92,7 +99,11 @@ export function JobCardGrid({ items, loadError, search = '', filter = 'all', fil
     setViewMode(next);
     writeViewMode(next);
   };
-  const openJob = (id: string) => (onJobClick ? onJobClick(id) : navigate(appPath(`/jobs/${id}`)));
+  const openJob = (id: string) => {
+    if (onOpenJob) { onOpenJob({ id }); return; }
+    if (onJobClick) { onJobClick(id); return; }
+    navigate(appPath(`/jobs/${id}`));
+  };
 
   // dsl-ui's Spinner rather than a hand-rolled div, for the accessible name the raw one lacked.
   if (!items && loadError !== undefined) {

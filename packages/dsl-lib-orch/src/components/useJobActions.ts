@@ -8,11 +8,12 @@ type Dialogs = Pick<ReturnType<typeof useConfirmNotifyDialog>, 'confirm' | 'noti
 
 export interface JobActionCallbacks {
   onToggle?: (id: string, enabled: boolean) => void;
+  onToggleJob?: (payload: { id: string; action: 'enable' | 'disable' }) => void;
   onAfterTrigger?: () => void;
 }
 
 /** The per-job actions of the grid and its list view: Run now (card and row) and the enable toggle. */
-export function useJobActions({ onToggle, onAfterTrigger }: JobActionCallbacks, { confirm, notify }: Dialogs) {
+export function useJobActions({ onToggle, onToggleJob, onAfterTrigger }: JobActionCallbacks, { confirm, notify }: Dialogs) {
   // The card's TriggerButton shows a refusal itself, so this only has to hand the result back. The
   // page is told in `finally`: a refused or failed run can still have changed what the page shows.
   const handleTrigger = useCallback(async (id: string, opts?: { force: true }) => {
@@ -44,10 +45,11 @@ export function useJobActions({ onToggle, onAfterTrigger }: JobActionCallbacks, 
   }, [handleTrigger, confirm, notify]);
 
   const handleToggle = useCallback(async (id: string, enabled: boolean) => {
+    if (onToggleJob) { onToggleJob({ id, action: enabled ? 'enable' : 'disable' }); return; }
     if (onToggle) { onToggle(id, enabled); return; }
     const res = await fetch(`${getApiBase()}/api/jobs/${id}/${enabled ? 'enable' : 'disable'}`, { method: 'POST' });
     if (!res.ok) { throw new Error(await readErrorSentence(res)); }
-  }, [onToggle]);
+  }, [onToggle, onToggleJob]);
 
   return { handleTrigger, handleRowTrigger, handleToggle };
 }
