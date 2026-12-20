@@ -43,6 +43,16 @@ describe('src/dsl-views', () => {
   });
 });
 
+describe('brain parameters', () => {
+  // Only $outputs, $sources, $vars and $brains resolve in a brain: "$route.x" would reach the brain as that literal text.
+  it('never name a $route value (a navigate or http brain already gets the route params)', () => {
+    for (const name of views) {
+      const brains = /^\$brains:\n([\s\S]*?)(?=^\S)/m.exec(read(name))?.[1] ?? '';
+      expect(brains, name).not.toMatch(/\$route\./);
+    }
+  });
+});
+
 describe('the module log page', () => {
   it('shows the progress and estimated end of the running job, polled so it keeps moving', () => {
     const page = read('job-logs.yaml');
@@ -52,13 +62,14 @@ describe('the module log page', () => {
 });
 
 describe('the module edit page', () => {
-  it('gives the Cancel navigation the id it puts in its address', () => {
+  it('fills the Cancel address from the route param, not from a named route value', () => {
     // `to: .../jobs/{id}` has nothing to fill {id} with unless the brain is given it: Cancel went nowhere, and it only
     // seemed to work because the button also submitted the form, whose save navigated to the list.
     const page = read('job-edit.yaml');
     const cancel = /navigateCancel:\n([\s\S]*?)\n\S/.exec(page + '\nend')?.[1] ?? '';
     expect(cancel).toContain('/modules/orchestrator/jobs/{id}');
-    expect(cancel).toMatch(/\n?\s*id:\s*\$route\.id/);
+    // $route is not resolved in a brain parameter: naming it sends the literal text; the route param fills {id}.
+    expect(cancel).not.toMatch(/\$route\./);
   });
 });
 

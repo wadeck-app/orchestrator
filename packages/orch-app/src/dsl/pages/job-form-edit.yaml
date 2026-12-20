@@ -21,8 +21,8 @@ $brains:
   navigateCancel:
     $brain: $brains.$ctx.navigate
     to: /jobs/{id}
-    # {id} is filled from this: the cancel event carries no payload, and a brain is given only what it names.
-    id: $route.id
+    # {id} is the route param: a navigate brain merges the route params itself. Naming it here as a route value
+    # would send that text literally (only outputs, sources, vars and brains values resolve in a brain).
     _event: $outputs.jobForm.onCancel
 
 $type: PageContent

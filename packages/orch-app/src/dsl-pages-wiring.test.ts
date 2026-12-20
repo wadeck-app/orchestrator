@@ -482,8 +482,9 @@ describe('the new checks are looking at something', () => {
 });
 
 describe('a Cancel navigation can fill its own address', () => {
-  // The cancel event carries no payload, so `to: /jobs/{id}` has nothing to fill {id} with unless the brain names it.
-  // Cancel went nowhere on the edit page, and only seemed to work because the button also submitted the form.
+  // The cancel event carries no payload: `to: /jobs/{id}` is filled by the route param of the page (a navigate brain merges
+  // them) or by a value the brain names. A route value named in the brain (`id: $route...`) is not resolved there and
+  // reaches the address as literal text, so it is refused.
   it('gives every placeholder of a cancel brain\'s address a value of its own', () => {
     const checked: string[] = [];
     for (const [file, page] of pages) {
@@ -494,7 +495,8 @@ describe('a Cancel navigation can fill its own address', () => {
         if (!event.endsWith('.onCancel')) { continue; }
         for (const match of to.matchAll(/\{(\w+)\}/g)) {
           checked.push(`${file}:${name}:${match[1]}`);
-          expect(brain[match[1]!], `${file}: brain ${name} navigates to ${to} but gives no ${match[1]} to fill {${match[1]}}`).toBeDefined();
+          expect(String(brain[match[1]!] ?? ''), `${file}: brain ${name} names a route value for {${match[1]}}: it is not resolved in a brain`).not.toMatch(/^\$route\./);
+          expect(routeParams(page).has(match[1]!) || brain[match[1]!] !== undefined, `${file}: brain ${name} navigates to ${to} but nothing fills {${match[1]}}`).toBe(true);
         }
       }
     }
