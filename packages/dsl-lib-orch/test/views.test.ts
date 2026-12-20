@@ -63,13 +63,12 @@ describe('the module log page', () => {
 
 describe('the module edit page', () => {
   it('fills the Cancel address from the route param, not from a named route value', () => {
-    // `to: .../jobs/{id}` has nothing to fill {id} with unless the brain is given it: Cancel went nowhere, and it only
-    // seemed to work because the button also submitted the form, whose save navigated to the list.
+    // `{id}` of the address is filled from the route params by the navigate action, and Cancel is wired to it.
     const page = read('job-edit.yaml');
-    const cancel = /navigateCancel:\n([\s\S]*?)\n\S/.exec(page + '\nend')?.[1] ?? '';
+    const cancel = /  cancel:\n([\s\S]*?)\n\S/.exec(page + '\nend')?.[1] ?? '';
+    expect(cancel).toContain('$type: navigate');
     expect(cancel).toContain('/modules/orchestrator/jobs/{id}');
-    // $route is not resolved in a brain parameter: naming it sends the literal text; the route param fills {id}.
-    expect(cancel).not.toMatch(/\$route\./);
+    expect(page).toMatch(/onCancel:\s*\$cancel/);
   });
 });
 

@@ -33,8 +33,8 @@ export function JobFormSection({ jobId, initial, onSubmit: onSubmitProp, onCance
 
   const handleSubmit = async (data: JobFormPayload) => {
     if (!onSubmitProp) {
-      setError('[JobFormSection] onSubmit is not wired -- add $brains.$http.post to the YAML page');
-      console.error('[JobFormSection] onSubmit prop is required -- wire this component via YAML $brains');
+      setError('[JobFormSection] onSubmit is not wired -- wire it to an $actions entry in the YAML page (onSubmit: $name)');
+      console.error('[JobFormSection] onSubmit prop is required -- wire it to an $actions entry in the YAML page');
       return;
     }
     setError(null);

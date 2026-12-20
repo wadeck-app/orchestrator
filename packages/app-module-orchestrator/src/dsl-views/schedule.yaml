@@ -3,20 +3,16 @@ $sources:
     $type: http
     url: /api/modules/orchestrator/api/schedule
 
-$brains:
+$actions:
   # Run early is posted by the timeline itself: a job at its concurrency limit answers 200 with a body
-  # saying nothing started (and the scheduled firing is NOT skipped), which a brain cannot read.
-  reloadAfterRunEarly:
-    $brain: $brains.$ctx.reload
-    _event: $outputs.scheduleTimeline.onAfterRunEarly
-    $reload: [schedule]
+  # saying nothing started (and the scheduled firing is NOT skipped), which an action could not read.
+  reloadSchedule:
+    reloadSources: [schedule]
 
 $type: PageContent
 sections:
   - $type: PageHeader
     title: Upcoming schedule
   - $type: orchestrator:ScheduleTimeline
-    $id: scheduleTimeline
     firings: $sources.schedule
-    $outputs:
-      onAfterRunEarly: [_]
+    onAfterRunEarly: $reloadSchedule
