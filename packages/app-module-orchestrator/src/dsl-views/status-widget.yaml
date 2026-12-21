@@ -2,6 +2,7 @@
 $sources:
   health:
     $type: http
+    response: HealthFigures
     url: /api/modules/orchestrator/api/health
     poll: 30s
 

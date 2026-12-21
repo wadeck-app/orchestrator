@@ -5,6 +5,7 @@ $vars:
 $sources:
   jobs:
     $type: http
+    response: JobList
     url: /api/modules/orchestrator/api/jobs
     poll: 30s
 

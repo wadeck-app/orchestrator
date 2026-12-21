@@ -1,6 +1,7 @@
 $sources:
   schedule:
     $type: http
+    response: ScheduleList
     url: /api/modules/orchestrator/api/schedule
 
 $actions:

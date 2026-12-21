@@ -1,6 +1,7 @@
 $sources:
   jobData:
     $type: http
+    response: JobWithHistory
     url: /api/modules/orchestrator/api/jobs/{id}
     strictParams: true
     params:
