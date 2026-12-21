@@ -12,10 +12,11 @@ import { fakeAppCore } from './helpers/app-core-fakes.js';
  * because "the dashboard module did not show up in app-core" is otherwise a mystery with no trace.
  */
 
+let getAppCoreConfigDir;
 let findAppModuleManifest;
 let registerOnStart;
 before(async () => {
-  ({ findAppModuleManifest, registerOnStart } = await import('../dist/app-core-registration.js'));
+  ({ getAppCoreConfigDir, findAppModuleManifest, registerOnStart } = await import('../dist/app-core-registration.js'));
 });
 
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'orch-appcore-'));
@@ -127,5 +128,32 @@ describe('registerOnStart', () => {
     const { lines, log } = collect();
     await assert.doesNotReject(registerOnStart({ enabled: true, devInstance: false, packageRoot: packageWithModule(), orchConfigDir: freshDir('orch-bad'), moduleStamp: 'v1', appCoreConfigDir: freshDir('cfg-badport'), env: { APP_CORE_PORT: 'not-a-port' }, log }));
     assert.match(lines[0], /registration failed.*APP_CORE_PORT/s);
+  });
+});
+
+describe('getAppCoreConfigDir', () => {
+  it('is the dev folder when no profile is set', () => {
+    assert.equal(getAppCoreConfigDir({}), path.join(os.homedir(), '.config', 'app-core-dev'));
+    assert.equal(getAppCoreConfigDir({ APP_CORE_PROFILE: '' }), path.join(os.homedir(), '.config', 'app-core-dev'));
+    assert.equal(getAppCoreConfigDir({ APP_CORE_PROFILE: 'dev' }), path.join(os.homedir(), '.config', 'app-core-dev'));
+  });
+
+  it('is the prod folder only when the profile says prod', () => {
+    assert.equal(getAppCoreConfigDir({ APP_CORE_PROFILE: 'prod' }), path.join(os.homedir(), '.config', 'app-core'));
+  });
+
+  it('lets APP_CORE_CONFIG_DIR win over the profile', () => {
+    assert.equal(getAppCoreConfigDir({ APP_CORE_CONFIG_DIR: '/x/y', APP_CORE_PROFILE: 'prod' }), '/x/y');
+  });
+
+  it('refuses an unknown profile instead of landing on the other app', () => {
+    assert.throws(() => getAppCoreConfigDir({ APP_CORE_PROFILE: 'prd' }), /Invalid APP_CORE_PROFILE: "prd"/);
+  });
+
+  it('logs the refusal of an unknown profile and registers nothing', async () => {
+    const lines = [];
+    await registerOnStart({ enabled: true, devInstance: false, packageRoot: path.join(freshDir('empty-pkg2'), 'orchestrator-cli'), env: { APP_CORE_PROFILE: 'prd' }, log: m => lines.push(m) });
+    // The package has no module, which is checked after the dir: the profile error must come first.
+    assert.ok(lines.some(l => l.includes('Invalid APP_CORE_PROFILE')), lines.join('\n'));
   });
 });

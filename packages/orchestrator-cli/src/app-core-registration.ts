@@ -10,10 +10,22 @@ import { getErrorMessage } from './fsUtil.js';
  * package knows: where its module is, copying it out of the npm folder, and when to register.
  */
 
-/** app-core's config dir, which APP_CORE_CONFIG_DIR overrides the way app-core itself honours it. */
+/**
+ * app-core's config dir, resolved the way app-core does (its resolveConfigDir, not exported by the SDK yet, so
+ * mirrored here): APP_CORE_CONFIG_DIR, else the folder of the profile: dev when APP_CORE_PROFILE is unset, prod only
+ * when it says so. An invalid profile is refused as app-core refuses it, never guessed.
+ */
 export function getAppCoreConfigDir(env: NodeJS.ProcessEnv = process.env): string {
-  // violations-suppress: shared/no-out-of-repo-path ~/.config/app-core IS app-core's config dir, and APP_CORE_CONFIG_DIR is the override it offers
-  return env['APP_CORE_CONFIG_DIR'] ?? path.join(os.homedir(), '.config', 'app-core');
+  const override = env['APP_CORE_CONFIG_DIR'];
+  if (override !== undefined) {
+    return override;
+  }
+  const profile = env['APP_CORE_PROFILE'];
+  if (profile !== undefined && profile !== '' && profile !== 'prod' && profile !== 'dev') {
+    throw new Error(`Invalid APP_CORE_PROFILE: "${profile}" -- must be "prod" or "dev" (unset means dev)`);
+  }
+  // violations-suppress: shared/no-out-of-repo-path ~/.config/app-core[-dev] IS app-core's config dir, and APP_CORE_CONFIG_DIR is the override it offers
+  return path.join(os.homedir(), '.config', profile === 'prod' ? 'app-core' : 'app-core-dev');
 }
 
 /**
@@ -152,7 +164,6 @@ export const APP_CORE_MODULE_ID = 'orchestrator';
  */
 export async function registerOnStart(options: RegisterOnStartOptions): Promise<void> {
   const { enabled, devInstance, packageRoot, log, env = process.env } = options;
-  const appCoreConfigDir = options.appCoreConfigDir ?? getAppCoreConfigDir(env);
 
   if (!enabled) {
     log('app-core: registration turned off (appCore: false in config.yml)');
@@ -160,6 +171,13 @@ export async function registerOnStart(options: RegisterOnStartOptions): Promise<
   }
   if (devInstance) {
     log('app-core: not registering a development instance (ORCH_DEV_INSTANCE=1), so a checkout cannot replace the installed module');
+    return;
+  }
+  let appCoreConfigDir: string;
+  try {
+    appCoreConfigDir = options.appCoreConfigDir ?? getAppCoreConfigDir(env);
+  } catch (err) {
+    log(describeRegistrationFailure(err));
     return;
   }
 
@@ -186,8 +204,9 @@ export async function registerOnStart(options: RegisterOnStartOptions): Promise<
       copy = { orchConfigDir, stamp: moduleStamp };
     }
 
-    // The SDK reads the config dir from the environment, as app-core itself does.
-    const outcome = await registerModule({ id: APP_CORE_MODULE_ID, manifestPath, env: { ...env, APP_CORE_CONFIG_DIR: appCoreConfigDir } });
+    // The SDK resolves the config dir, the profile and the port from the environment, as app-core itself does:
+    // only a dir a caller chose explicitly (tests) is forced.
+    const outcome = await registerModule({ id: APP_CORE_MODULE_ID, manifestPath, env: options.appCoreConfigDir === undefined ? env : { ...env, APP_CORE_CONFIG_DIR: options.appCoreConfigDir } });
     log(describeRegistration(outcome, APP_CORE_MODULE_ID));
 
     // Older copies go only once app-core holds the new path (accepted now, or left as the file it reads

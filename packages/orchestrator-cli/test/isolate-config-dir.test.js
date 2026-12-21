@@ -28,7 +28,7 @@ function envAfterPreload(extraEnv = {}) {
 describe('the test preload', () => {
   test('points app-core at a folder that does not exist, so a daemon started by a test registers nothing', () => {
     const { appCore } = envAfterPreload();
-    assert.ok(appCore, 'APP_CORE_CONFIG_DIR is not set: a daemon started by a test would use ~/.config/app-core');
+    assert.ok(appCore, 'APP_CORE_CONFIG_DIR is not set: a daemon started by a test would use the live app-core config dir');
     assert.equal(fs.existsSync(appCore), false, `${appCore} exists, so a daemon would find an app-core to register with`);
   });
 

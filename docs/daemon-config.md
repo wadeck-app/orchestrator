@@ -685,7 +685,7 @@ At every start the daemon tells app-core where the dashboard module lives
 setup. It is best effort and never delays the daemon; each outcome is one line in `orch logs`:
 
 ```
-app-core: module "orchestrator" registered (app-core on port 4850)
+app-core: module "orchestrator" registered (app-core on port 4860)
 app-core: not running, left <app-core config dir>/modules/orchestrator.json for its next start
 app-core: module "orchestrator" not registered, app-core is not installed (<dir> does not exist)
 app-core: refused module "orchestrator" (HTTP 400): <app-core's reason>. Fix the manifest it names, ...
@@ -716,8 +716,10 @@ app-core: refused module "orchestrator" (HTTP 400): <app-core's reason>. Fix the
 - Nothing is copied on a machine without app-core. A source checkout registers
   `app-module-orchestrator/dist-module/manifest.json` in place, so run the `package` command above first;
   without it the daemon logs where it looked and how to build it.
-- app-core's port is `APP_CORE_PORT` if set, else the port app-core wrote in its own config dir
-  (`server.port.json`), else `4850`. The config dir is `~/.config/app-core`, or `APP_CORE_CONFIG_DIR`.
+- app-core is the dev instance unless `APP_CORE_PROFILE=prod`: port `APP_CORE_PORT` if set, else the port app-core wrote in its
+  own config dir (`server.port.json`), else `4860`; config dir `~/.config/app-core-dev`, or `APP_CORE_CONFIG_DIR`. No env is
+  needed on a machine that runs only the dev instance. A prod app-core (port 4850, `~/.config/app-core`) is reached only with
+  `APP_CORE_PROFILE=prod` in the daemon environment; a value other than `dev` or `prod` is logged as a failure and nothing is registered.
 - When app-core is not running but was installed, the daemon leaves the registration in app-core's
   `modules/` folder, which app-core reads at its next start. When app-core was never installed it
   writes nothing at all.
