@@ -1,7 +1,6 @@
 import fs from 'node:fs';
-import os from 'node:os';
 import path from 'node:path';
-import { describeRegistration, describeRegistrationFailure, registerModule } from '@wadeck-app/app-core-sdk/register';
+import { describeRegistration, describeRegistrationFailure, registerModule, resolveConfigDir } from '@wadeck-app/app-core-sdk/register';
 import { getErrorMessage } from './fsUtil.js';
 
 /*
@@ -11,21 +10,11 @@ import { getErrorMessage } from './fsUtil.js';
  */
 
 /**
- * app-core's config dir, resolved the way app-core does (its resolveConfigDir, not exported by the SDK yet, so
- * mirrored here): APP_CORE_CONFIG_DIR, else the folder of the profile: dev when APP_CORE_PROFILE is unset, prod only
- * when it says so. An invalid profile is refused as app-core refuses it, never guessed.
+ * app-core's config dir, resolved by app-core's own rule (SDK): APP_CORE_CONFIG_DIR, else the folder of the
+ * profile (dev when APP_CORE_PROFILE is unset, prod only when it says so). An unknown profile throws.
  */
 export function getAppCoreConfigDir(env: NodeJS.ProcessEnv = process.env): string {
-  const override = env['APP_CORE_CONFIG_DIR'];
-  if (override !== undefined) {
-    return override;
-  }
-  const profile = env['APP_CORE_PROFILE'];
-  if (profile !== undefined && profile !== '' && profile !== 'prod' && profile !== 'dev') {
-    throw new Error(`Invalid APP_CORE_PROFILE: "${profile}" -- must be "prod" or "dev" (unset means dev)`);
-  }
-  // violations-suppress: shared/no-out-of-repo-path ~/.config/app-core[-dev] IS app-core's config dir, and APP_CORE_CONFIG_DIR is the override it offers
-  return path.join(os.homedir(), '.config', profile === 'prod' ? 'app-core' : 'app-core-dev');
+  return resolveConfigDir(env);
 }
 
 /**
