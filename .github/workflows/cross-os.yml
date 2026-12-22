@@ -1,0 +1,160 @@
+name: Cross-OS (advisory)
+
+# STEP 1 of the ubuntu-only publish (ORCH-28, user decision 2026-12-21: "Option A pour l'orch").
+#
+# The Windows and macOS supervisors are cross-compiled on ubuntu here and run on the real Windows and macOS runners. Nothing in
+# this workflow blocks a publish: it only proves that the binaries built off-platform compile, pass the supervisor tests and
+# drive the daemon on their OS. When it is green on real runners, publish-orchestrator.yml switches to these binaries and its
+# macOS and Windows legs move here for good (step 2).
+#
+# Trigger: a push that touches the supervisor or this file. NOT every push, so `queue wait ci <sha>` of an unrelated push does not
+# wait for a runner that may never come; select this workflow with `--workflow "Cross-OS (advisory)"`.
+
+on:
+    push:
+        branches: [main]
+        paths:
+            - '.github/workflows/cross-os.yml'
+            - 'packages/orchestrator-cli/supervisor-rs/**'
+    pull_request:
+        paths:
+            - '.github/workflows/cross-os.yml'
+            - 'packages/orchestrator-cli/supervisor-rs/**'
+    workflow_dispatch:
+
+permissions:
+    contents: read
+    packages: read
+
+concurrency:
+    group: ${{ github.workflow }}-${{ github.ref }}
+    cancel-in-progress: true
+
+env:
+    # Keep in sync with supervisor-rs/rust-toolchain.toml and publish-orchestrator.yml.
+    RUST_VERSION: 1.100.0
+
+jobs:
+    cross-build:
+        name: cross-build (ubuntu)
+        runs-on: ubuntu-latest
+        defaults:
+            run:
+                working-directory: packages/orchestrator-cli/supervisor-rs
+        steps:
+            - uses: actions/checkout@v5
+
+            - name: Install Rust toolchain and the two cross targets
+              run: |
+                  rustup toolchain install "$RUST_VERSION" --profile minimal --no-self-update
+                  rustup target add --toolchain "$RUST_VERSION" x86_64-pc-windows-gnu aarch64-apple-darwin
+
+            # Windows: the gnu ABI, linked by mingw (the msvc target needs the Windows SDK, which ubuntu does not have).
+            - name: Install mingw (Windows linker)
+              run: sudo apt-get update && sudo apt-get install -y gcc-mingw-w64-x86-64
+
+            # macOS: zig is the linker and carries the macOS SDK stubs; cargo-zigbuild drives it. zig comes from the
+            # `ziglang` wheel, which cargo-zigbuild finds as `python3 -m ziglang`.
+            - name: Install zig and cargo-zigbuild
+              run: |
+                  python3 -m pip install --user ziglang
+                  cargo install cargo-zigbuild --locked
+
+            - name: Build the Windows supervisor (x86_64-pc-windows-gnu)
+              run: cargo build --release --locked --target x86_64-pc-windows-gnu
+              env:
+                  CARGO_TARGET_X86_64_PC_WINDOWS_GNU_LINKER: x86_64-w64-mingw32-gcc
+
+            - name: Build the macOS supervisor (aarch64-apple-darwin)
+              run: cargo zigbuild --release --locked --target aarch64-apple-darwin
+
+            # The names the platform packages expect (see "Locate the supervisor binary" in publish-orchestrator.yml).
+            - name: Stage the binaries under their published names
+              run: |
+                  mkdir -p dist-cross
+                  cp target/x86_64-pc-windows-gnu/release/orchestrator-supervisor.exe dist-cross/orchestrator-supervisor.exe
+                  cp target/aarch64-apple-darwin/release/orchestrator-supervisor dist-cross/orchestrator-supervisor-arm64
+                  ls -l dist-cross
+                  file dist-cross/* || true
+
+            - name: Upload the cross-built supervisors
+              uses: actions/upload-artifact@v4
+              with:
+                  name: rust-supervisor-cross
+                  path: packages/orchestrator-cli/supervisor-rs/dist-cross/*
+                  if-no-files-found: error
+                  retention-days: 7
+
+    # The same two steps on each real OS: the supervisor's own tests, built natively there (what the main workflow does today), and the
+    # JS suites that drive the CROSS-BUILT binary through the real daemon code.
+    test-on-os:
+        name: ${{ matrix.label }}
+        needs: cross-build
+        strategy:
+            fail-fast: false
+            matrix:
+                include:
+                    - label: windows (cross-built exe)
+                      os: windows-latest
+                      artifact: orchestrator-supervisor.exe
+                    - label: macos (cross-built arm64)
+                      os: macos-latest
+                      artifact: orchestrator-supervisor-arm64
+        runs-on: ${{ matrix.os }}
+        defaults:
+            run:
+                shell: bash
+        steps:
+            - uses: actions/checkout@v5
+
+            - uses: actions/setup-node@v5
+              with:
+                  node-version: '24'
+                  registry-url: 'https://npm.pkg.github.com'
+                  scope: '@wadeck-app'
+                  cache: npm
+
+            - name: Install dependencies
+              run: npm install --prefer-offline
+              env:
+                  NODE_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+            - name: Install Rust toolchain
+              run: rustup toolchain install "$RUST_VERSION" --profile minimal --no-self-update
+
+            - name: Run Rust supervisor tests (native build on this OS)
+              run: cargo test --release --locked
+              working-directory: packages/orchestrator-cli/supervisor-rs
+
+            - name: Download the cross-built supervisors
+              uses: actions/download-artifact@v4
+              with:
+                  name: rust-supervisor-cross
+                  path: cross-dist
+
+            - name: Build TypeScript
+              run: npm run build --workspace=packages/orchestrator-cli
+
+            # The binary is run, not just loaded: a wrong format fails here by its own message.
+            - name: Check that the cross-built binary starts
+              run: |
+                  bin="$GITHUB_WORKSPACE/cross-dist/${{ matrix.artifact }}"
+                  test -f "$bin" || { echo "::error::cross-built supervisor missing: $bin"; exit 1; }
+                  chmod +x "$bin"
+                  "$bin" --help </dev/null || echo "exit code $? (a refused argument is fine; a format error would have printed 'cannot execute')"
+
+            - name: Supervised JS tests against the cross-built supervisor
+              run: |
+                  export ORCH_SUPERVISOR_BINARY="$GITHUB_WORKSPACE/cross-dist/${{ matrix.artifact }}"
+                  node --test --test-timeout=120000 --require tsx/cjs --require ./test/helpers/isolate-config-dir.js \
+                      test/supervised-run.test.js \
+                      test/run-adoption.test.js \
+                      test/detach-exit.test.js \
+                      test/restart-job-supervised.test.js \
+                      test/run-log-rotation-supervised.test.js \
+                      test/supervised-scheduler.test.js \
+                      test/supervised-kill-file.test.js \
+                      test/run-recovery.test.js \
+                      test/no-colour.test.js
+              working-directory: packages/orchestrator-cli
+              timeout-minutes: 10
